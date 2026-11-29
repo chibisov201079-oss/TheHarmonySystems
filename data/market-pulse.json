@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-28T19:49:29.902692Z",
-  "next_update_at": "2026-11-28T20:19:29.902692Z",
+  "updated_at": "2026-11-29T01:07:55.263737Z",
+  "next_update_at": "2026-11-29T01:37:55.263737Z",
   "forex_updated_at": "2026-08-17T00:00:00Z",
   "assets": {
     "BTC": {
@@ -25,13 +25,13 @@
         0,
         0,
         0,
-        0,
+        20,
         20,
         20
       ],
       "price_context": {
-        "prev_day_high": 62248.91,
-        "prev_day_low": 58792.37,
+        "prev_day_high": 60266.01,
+        "prev_day_low": 58934.56,
         "session_high": 60266.01,
         "session_low": 58934.56
       },
@@ -58,14 +58,14 @@
         0,
         0,
         0,
-        0,
+        20,
         20,
         20,
         20
       ],
       "price_context": {
-        "prev_day_high": 1755.22,
-        "prev_day_low": 1634.03,
+        "prev_day_high": 1672.8,
+        "prev_day_low": 1634.62,
         "session_high": 1672.8,
         "session_low": 1634.62
       },
@@ -139,68 +139,68 @@
     }
   },
   "fear_greed": {
-    "value": 10,
+    "value": 11,
     "label": "Extreme Fear"
   },
   "market_analytics": {
-    "total_market_cap_usd": 2063350165547.4658,
-    "market_cap_change_24h_pct": -3.59,
-    "total_volume_24h_usd": 45532440275.1588,
-    "btc_dominance_pct": 57.73,
-    "eth_dominance_pct": 9.73,
+    "total_market_cap_usd": 2060707518381.8423,
+    "market_cap_change_24h_pct": -3.69,
+    "total_volume_24h_usd": 42809972705.70574,
+    "btc_dominance_pct": 57.7,
+    "eth_dominance_pct": 9.72,
     "top_volume_distribution": [
       {
         "symbol": "BTC",
-        "volume_24h_usd": 15578413527.61878,
-        "share_pct": 64.2
+        "volume_24h_usd": 14016189863.965797,
+        "share_pct": 63.2
       },
       {
         "symbol": "ETH",
-        "volume_24h_usd": 7218332057.575187,
-        "share_pct": 29.8
+        "volume_24h_usd": 6758644461.52253,
+        "share_pct": 30.5
       },
       {
         "symbol": "SOL",
-        "volume_24h_usd": 1458396241.138357,
-        "share_pct": 6.0
+        "volume_24h_usd": 1402817357.2452543,
+        "share_pct": 6.3
       }
     ],
-    "updated_at": "2026-11-28T19:49:29.902692Z"
+    "updated_at": "2026-11-29T01:07:55.263737Z"
   },
   "capital_flows": {
     "risk_tiers": {
       "low": [
         {
           "symbol": "ETH",
-          "tvl_usd": 36148053138.0,
-          "change_7d_pct": 4.23,
-          "change_30d_pct": -20.9
+          "tvl_usd": 36040394725.0,
+          "change_7d_pct": 1.04,
+          "change_30d_pct": -15.51
         },
         {
           "symbol": "SOL",
-          "tvl_usd": 4547896344.0,
-          "change_7d_pct": -0.04,
-          "change_30d_pct": -20.14
+          "tvl_usd": 4552926474.0,
+          "change_7d_pct": -0.92,
+          "change_30d_pct": -14.79
         }
       ],
       "medium": [
         {
           "symbol": "HYPE",
-          "tvl_usd": 2238277919.0,
-          "change_7d_pct": 5.13,
-          "change_30d_pct": -7.26
+          "tvl_usd": 2235609069.0,
+          "change_7d_pct": 3.63,
+          "change_30d_pct": -14.27
         },
         {
           "symbol": "TON",
-          "tvl_usd": 38555038.0,
-          "change_7d_pct": -10.44,
-          "change_30d_pct": -17.1
+          "tvl_usd": 38550550.0,
+          "change_7d_pct": -9.79,
+          "change_30d_pct": -11.75
         },
         {
           "symbol": "MNT",
-          "tvl_usd": 78017804.0,
-          "change_7d_pct": 1.12,
-          "change_30d_pct": -31.64
+          "tvl_usd": 77866874.0,
+          "change_7d_pct": -1.37,
+          "change_30d_pct": -23.91
         }
       ],
       "high": [
@@ -212,14 +212,14 @@
         },
         {
           "symbol": "ENA",
-          "tvl_usd": 5217829835.45429,
-          "change_7d_pct": 0.77,
-          "change_30d_pct": 5.31
+          "tvl_usd": 5216813385.85567,
+          "change_7d_pct": 0.75,
+          "change_30d_pct": 5.29
         }
       ]
     },
-    "dex_volume_24h_usd": 6463099501.63,
-    "stablecoin_mcap_usd": 281315158035.57,
-    "updated_at": "2026-11-28T19:49:29.902692Z"
+    "dex_volume_24h_usd": 5669539443.609999,
+    "stablecoin_mcap_usd": 280755043440.69,
+    "updated_at": "2026-11-29T01:07:55.263737Z"
   }
 }
