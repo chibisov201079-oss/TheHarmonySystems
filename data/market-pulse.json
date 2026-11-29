@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-29T09:16:02.306304Z",
-  "next_update_at": "2026-11-29T09:46:02.306304Z",
+  "updated_at": "2026-11-29T18:08:10.463225Z",
+  "next_update_at": "2026-11-29T18:38:10.463225Z",
   "forex_updated_at": "2026-08-17T00:00:00Z",
   "assets": {
     "BTC": {
@@ -32,8 +32,8 @@
       "price_context": {
         "prev_day_high": 60266.01,
         "prev_day_low": 58934.56,
-        "session_high": 59711.08,
-        "session_low": 58440.28
+        "session_high": 60241.19,
+        "session_low": 58237.0
       },
       "symbol": "BTCUSDT"
     },
@@ -66,8 +66,8 @@
       "price_context": {
         "prev_day_high": 1672.8,
         "prev_day_low": 1634.62,
-        "session_high": 1657.25,
-        "session_low": 1610.06
+        "session_high": 1668.03,
+        "session_low": 1603.23
       },
       "symbol": "ETHUSDT"
     },
@@ -143,64 +143,64 @@
     "label": "Extreme Fear"
   },
   "market_analytics": {
-    "total_market_cap_usd": 2013129834533.8303,
-    "market_cap_change_24h_pct": -5.26,
-    "total_volume_24h_usd": 36427786476.82938,
-    "btc_dominance_pct": 58.46,
-    "eth_dominance_pct": 9.83,
+    "total_market_cap_usd": 2055405814020.2332,
+    "market_cap_change_24h_pct": -3.08,
+    "total_volume_24h_usd": 43644476271.69099,
+    "btc_dominance_pct": 58.63,
+    "eth_dominance_pct": 9.84,
     "top_volume_distribution": [
       {
         "symbol": "BTC",
-        "volume_24h_usd": 12972349175.365385,
-        "share_pct": 63.8
+        "volume_24h_usd": 17145828678.375053,
+        "share_pct": 67.2
       },
       {
         "symbol": "ETH",
-        "volume_24h_usd": 5903558103.823983,
-        "share_pct": 29.0
+        "volume_24h_usd": 6585941167.056598,
+        "share_pct": 25.8
       },
       {
         "symbol": "SOL",
-        "volume_24h_usd": 1458094747.1287622,
-        "share_pct": 7.2
+        "volume_24h_usd": 1775841925.4372065,
+        "share_pct": 7.0
       }
     ],
-    "updated_at": "2026-11-29T09:16:02.306304Z"
+    "updated_at": "2026-11-29T18:08:10.463225Z"
   },
   "capital_flows": {
     "risk_tiers": {
       "low": [
         {
           "symbol": "ETH",
-          "tvl_usd": 36076872165.0,
-          "change_7d_pct": 1.14,
-          "change_30d_pct": -15.42
+          "tvl_usd": 36211874566.0,
+          "change_7d_pct": 1.52,
+          "change_30d_pct": -15.11
         },
         {
           "symbol": "SOL",
-          "tvl_usd": 4547973387.0,
-          "change_7d_pct": -1.03,
-          "change_30d_pct": -14.89
+          "tvl_usd": 4603141482.0,
+          "change_7d_pct": 0.17,
+          "change_30d_pct": -13.85
         }
       ],
       "medium": [
         {
           "symbol": "HYPE",
-          "tvl_usd": 2241823234.0,
-          "change_7d_pct": 3.91,
-          "change_30d_pct": -14.03
+          "tvl_usd": 2315227041.0,
+          "change_7d_pct": 7.32,
+          "change_30d_pct": -11.21
         },
         {
           "symbol": "TON",
-          "tvl_usd": 37759793.0,
-          "change_7d_pct": -11.64,
-          "change_30d_pct": -13.56
+          "tvl_usd": 40439034.0,
+          "change_7d_pct": -5.37,
+          "change_30d_pct": -7.43
         },
         {
           "symbol": "MNT",
-          "tvl_usd": 76756821.0,
-          "change_7d_pct": -2.77,
-          "change_30d_pct": -25.0
+          "tvl_usd": 77407750.0,
+          "change_7d_pct": -1.95,
+          "change_30d_pct": -24.36
         }
       ],
       "high": [
@@ -212,14 +212,14 @@
         },
         {
           "symbol": "ENA",
-          "tvl_usd": 5217997752.78576,
-          "change_7d_pct": 0.77,
-          "change_30d_pct": 5.31
+          "tvl_usd": 5221282720.91828,
+          "change_7d_pct": 0.94,
+          "change_30d_pct": 5.33
         }
       ]
     },
-    "dex_volume_24h_usd": 5463104379.920002,
-    "stablecoin_mcap_usd": 280742488636.43,
-    "updated_at": "2026-11-29T09:16:02.306304Z"
+    "dex_volume_24h_usd": 5255611335.920003,
+    "stablecoin_mcap_usd": 280756791287.01,
+    "updated_at": "2026-11-29T18:08:10.463225Z"
   }
 }
