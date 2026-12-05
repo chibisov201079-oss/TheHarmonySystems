@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-05T08:16:59.792478Z",
-  "next_update_at": "2026-12-05T08:46:59.792478Z",
+  "updated_at": "2026-12-05T17:26:02.386693Z",
+  "next_update_at": "2026-12-05T17:56:02.386693Z",
   "forex_updated_at": "2026-08-17T00:00:00Z",
   "assets": {
     "BTC": {
@@ -32,8 +32,8 @@
       "price_context": {
         "prev_day_high": 53637.54,
         "prev_day_low": 42000.0,
-        "session_high": 52762.34,
-        "session_low": 42000.0
+        "session_high": 50679.72,
+        "session_low": 40832.87
       },
       "symbol": "BTCUSDT"
     },
@@ -66,8 +66,8 @@
       "price_context": {
         "prev_day_high": 1627.41,
         "prev_day_low": 1300.0,
-        "session_high": 1597.87,
-        "session_low": 1300.0
+        "session_high": 1564.19,
+        "session_low": 1243.2
       },
       "symbol": "ETHUSDT"
     },
@@ -143,64 +143,64 @@
     "label": "Extreme Fear"
   },
   "market_analytics": {
-    "total_market_cap_usd": 1691103474909.318,
-    "market_cap_change_24h_pct": -10.23,
-    "total_volume_24h_usd": 217853771385.78058,
-    "btc_dominance_pct": 53.39,
-    "eth_dominance_pct": 10.17,
+    "total_market_cap_usd": 1711360538282.363,
+    "market_cap_change_24h_pct": -12.47,
+    "total_volume_24h_usd": 263729498011.2004,
+    "btc_dominance_pct": 53.59,
+    "eth_dominance_pct": 9.84,
     "top_volume_distribution": [
       {
         "symbol": "BTC",
-        "volume_24h_usd": 106631512586.53455,
-        "share_pct": 69.4
+        "volume_24h_usd": 122228888493.35812,
+        "share_pct": 67.6
       },
       {
         "symbol": "ETH",
-        "volume_24h_usd": 37074263515.54861,
-        "share_pct": 24.1
+        "volume_24h_usd": 48045485112.417175,
+        "share_pct": 26.6
       },
       {
         "symbol": "SOL",
-        "volume_24h_usd": 9903495544.588974,
-        "share_pct": 6.4
+        "volume_24h_usd": 10551700680.624033,
+        "share_pct": 5.8
       }
     ],
-    "updated_at": "2026-12-05T08:16:59.792478Z"
+    "updated_at": "2026-12-05T17:26:02.386693Z"
   },
   "capital_flows": {
     "risk_tiers": {
       "low": [
         {
           "symbol": "ETH",
-          "tvl_usd": 31627254463.0,
-          "change_7d_pct": -13.01,
-          "change_30d_pct": -30.62
+          "tvl_usd": 30102483386.0,
+          "change_7d_pct": -17.21,
+          "change_30d_pct": -33.96
         },
         {
           "symbol": "SOL",
-          "tvl_usd": 3988307715.0,
-          "change_7d_pct": -13.51,
-          "change_30d_pct": -27.93
+          "tvl_usd": 3862761545.0,
+          "change_7d_pct": -16.24,
+          "change_30d_pct": -30.2
         }
       ],
       "medium": [
         {
           "symbol": "HYPE",
-          "tvl_usd": 2108975790.0,
-          "change_7d_pct": -6.13,
-          "change_30d_pct": -17.28
+          "tvl_usd": 2061549222.0,
+          "change_7d_pct": -8.25,
+          "change_30d_pct": -19.14
         },
         {
           "symbol": "TON",
-          "tvl_usd": 32724449.0,
-          "change_7d_pct": -14.55,
-          "change_30d_pct": -27.01
+          "tvl_usd": 32525406.0,
+          "change_7d_pct": -15.07,
+          "change_30d_pct": -27.45
         },
         {
           "symbol": "MNT",
-          "tvl_usd": 50350167.0,
-          "change_7d_pct": -35.81,
-          "change_30d_pct": -50.97
+          "tvl_usd": 49449213.0,
+          "change_7d_pct": -36.95,
+          "change_30d_pct": -51.85
         }
       ],
       "high": [
@@ -212,14 +212,14 @@
         },
         {
           "symbol": "ENA",
-          "tvl_usd": 4950738653.17077,
-          "change_7d_pct": -5.44,
-          "change_30d_pct": -0.35
+          "tvl_usd": 4930062854.74829,
+          "change_7d_pct": -5.5,
+          "change_30d_pct": -0.58
         }
       ]
     },
-    "dex_volume_24h_usd": 14516713113.380003,
-    "stablecoin_mcap_usd": 278849511459.62,
-    "updated_at": "2026-12-05T08:16:59.792478Z"
+    "dex_volume_24h_usd": 14508312831.380003,
+    "stablecoin_mcap_usd": 278908006993.57,
+    "updated_at": "2026-12-05T17:26:02.386693Z"
   }
 }
