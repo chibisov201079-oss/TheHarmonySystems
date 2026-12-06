@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-06T04:13:31.038992Z",
-  "next_update_at": "2026-12-06T04:43:31.038992Z",
+  "updated_at": "2026-12-06T13:51:27.645730Z",
+  "next_update_at": "2026-12-06T14:21:27.645730Z",
   "forex_updated_at": "2026-08-17T00:00:00Z",
   "assets": {
     "BTC": {
@@ -32,8 +32,8 @@
       "price_context": {
         "prev_day_high": 45937.5,
         "prev_day_low": 40832.87,
-        "session_high": 45427.81,
-        "session_low": 40832.87
+        "session_high": 47314.31,
+        "session_low": 41968.62
       },
       "symbol": "BTCUSDT"
     },
@@ -66,8 +66,8 @@
       "price_context": {
         "prev_day_high": 1429.44,
         "prev_day_low": 1243.2,
-        "session_high": 1424.1,
-        "session_low": 1243.2
+        "session_high": 1454.21,
+        "session_low": 1273.13
       },
       "symbol": "ETHUSDT"
     },
@@ -143,64 +143,64 @@
     "label": "Extreme Fear"
   },
   "market_analytics": {
-    "total_market_cap_usd": 1671566856734.146,
-    "market_cap_change_24h_pct": -2.35,
-    "total_volume_24h_usd": 166952712485.87524,
-    "btc_dominance_pct": 53.07,
-    "eth_dominance_pct": 10.17,
+    "total_market_cap_usd": 1688108370276.0408,
+    "market_cap_change_24h_pct": 3.5,
+    "total_volume_24h_usd": 125160248275.27667,
+    "btc_dominance_pct": 54.61,
+    "eth_dominance_pct": 10.22,
     "top_volume_distribution": [
       {
         "symbol": "BTC",
-        "volume_24h_usd": 75923750124.63924,
-        "share_pct": 65.8
+        "volume_24h_usd": 56959669426.860504,
+        "share_pct": 66.6
       },
       {
         "symbol": "ETH",
-        "volume_24h_usd": 32553432101.27094,
-        "share_pct": 28.2
+        "volume_24h_usd": 23070057760.056847,
+        "share_pct": 27.0
       },
       {
         "symbol": "SOL",
-        "volume_24h_usd": 6877796187.01453,
-        "share_pct": 6.0
+        "volume_24h_usd": 5482684040.079609,
+        "share_pct": 6.4
       }
     ],
-    "updated_at": "2026-12-06T04:13:31.038992Z"
+    "updated_at": "2026-12-06T13:51:27.645730Z"
   },
   "capital_flows": {
     "risk_tiers": {
       "low": [
         {
           "symbol": "ETH",
-          "tvl_usd": 30449566002.0,
-          "change_7d_pct": -15.49,
-          "change_30d_pct": -29.22
+          "tvl_usd": 31750160060.0,
+          "change_7d_pct": -11.88,
+          "change_30d_pct": -26.2
         },
         {
           "symbol": "SOL",
-          "tvl_usd": 3958044174.0,
-          "change_7d_pct": -12.91,
-          "change_30d_pct": -24.76
+          "tvl_usd": 4095366334.0,
+          "change_7d_pct": -9.89,
+          "change_30d_pct": -22.15
         }
       ],
       "medium": [
         {
           "symbol": "HYPE",
-          "tvl_usd": 2112873374.0,
-          "change_7d_pct": -5.52,
-          "change_30d_pct": -11.43
+          "tvl_usd": 2164208055.0,
+          "change_7d_pct": -3.23,
+          "change_30d_pct": -9.28
         },
         {
           "symbol": "TON",
-          "tvl_usd": 33307818.0,
-          "change_7d_pct": -13.54,
-          "change_30d_pct": -22.3
+          "tvl_usd": 33989843.0,
+          "change_7d_pct": -11.77,
+          "change_30d_pct": -20.71
         },
         {
           "symbol": "MNT",
-          "tvl_usd": 49818745.0,
-          "change_7d_pct": -36.02,
-          "change_30d_pct": -51.77
+          "tvl_usd": 50969517.0,
+          "change_7d_pct": -34.54,
+          "change_30d_pct": -50.66
         }
       ],
       "high": [
@@ -212,14 +212,14 @@
         },
         {
           "symbol": "ENA",
-          "tvl_usd": 4918943446.62909,
-          "change_7d_pct": -5.71,
-          "change_30d_pct": -0.8
+          "tvl_usd": 4919377301.43103,
+          "change_7d_pct": -5.8,
+          "change_30d_pct": -7.12
         }
       ]
     },
-    "dex_volume_24h_usd": 14805715347.859999,
-    "stablecoin_mcap_usd": 278042833984.5,
-    "updated_at": "2026-12-06T04:13:31.038992Z"
+    "dex_volume_24h_usd": 14973889254.859999,
+    "stablecoin_mcap_usd": 278071153546.89,
+    "updated_at": "2026-12-06T13:51:27.645730Z"
   }
 }
