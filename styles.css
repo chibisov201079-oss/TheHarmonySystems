@@ -1372,7 +1372,7 @@ html {
 .mp-cta{display:block;margin-top:18px;font-family:var(--mono);font-size:11px;color:var(--green);letter-spacing:.3px;}
 .mp-cta:hover{color:var(--white);}
 
-/* ===== MARKET CONTEXT — Fear & Greed / рыночная аналитика / потоки капитала ===== */
+/* ===== MARKET CONTEXT - Fear & Greed / рыночная аналитика / потоки капитала ===== */
 .mctx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
 .mctx-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:26px 24px 22px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;transition:border-color .25s,box-shadow .25s;}
 .mctx-card:hover{border-color:rgba(38,166,154,.35);box-shadow:0 0 0 1px rgba(38,166,154,.08),0 12px 40px rgba(0,0,0,.35);}
@@ -1380,7 +1380,7 @@ html {
 .mctx-card-title{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--white);text-align:left;}
 .mctx-card-tag{font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);padding:3px 8px;border-radius:20px;flex-shrink:0;}
 
-/* Fear & Greed gauge — та же геометрия, что mp-gauge, но с трёхзонным цветом */
+/* Fear & Greed gauge - та же геометрия, что mp-gauge, но с трёхзонным цветом */
 .fg-gauge-wrap{position:relative;width:190px;max-width:100%;}
 .fg-gauge{width:100%;display:block;}
 .fg-gauge-bg{fill:none;stroke:var(--bg4);stroke-width:14;stroke-linecap:round;}
@@ -1404,7 +1404,7 @@ html {
 .mctx-card.mctx-soon{justify-content:center;min-height:260px;border-style:dashed;opacity:.55;}
 .mctx-soon-txt{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:.4px;}
 
-/* Рыночная аналитика (CoinGecko) — карточка пошире, свои цвета для BTC/ETH/SOL */
+/* Рыночная аналитика (CoinGecko) - карточка пошире, свои цвета для BTC/ETH/SOL */
 .mctx-card-wide{grid-column:span 2;align-items:stretch;text-align:left;}
 @media(max-width:720px){.mctx-card-wide{grid-column:span 1;}}
 
@@ -1441,7 +1441,7 @@ html {
 .an-vol-leg.eth::before{content:'';width:8px;height:8px;border-radius:2px;background:#8a92ff;display:inline-block;margin-right:2px;}
 .an-vol-leg.sol::before{content:'';width:8px;height:8px;border-radius:2px;background:#14f195;display:inline-block;margin-right:2px;}
 
-/* Потоки капитала — риск-карта DefiLlama */
+/* Потоки капитала - риск-карта DefiLlama */
 .mctx-card-full{grid-column:1/-1;align-items:stretch;text-align:left;}
 
 .cf-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:20px;}
@@ -1502,7 +1502,7 @@ html {
 
 .ico{width:1em;height:1em;display:inline-block;vertical-align:-0.15em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 
-/* ══ GRAIN OVERLAY — едва заметный шум поверх всего сайта, как у Linear/Vercel ══ */
+/* ══ GRAIN OVERLAY - едва заметный шум поверх всего сайта, как у Linear/Vercel ══ */
 .grain-overlay{
   position:fixed;inset:0;z-index:9998;pointer-events:none;
   opacity:.035;mix-blend-mode:overlay;
@@ -1528,7 +1528,7 @@ html {
 .consent-decline:hover{color:var(--white);border-color:var(--text2);}
 @media(max-width:640px){.consent-banner{flex-direction:column;align-items:stretch;}.consent-btns{justify-content:stretch;}.consent-btn{flex:1;}}
 
-/* THS WEBSITE 2.0 — stage 01: hero refinement.
+/* THS WEBSITE 2.0 - stage 01: hero refinement.
    Scoped to the hero. No markup or JS changes. */
 .hero {
   --ths-champagne: #ead8ad;
@@ -1581,7 +1581,7 @@ html {
   .hero h1 em { background: none; color: LinkText; -webkit-text-fill-color: currentColor; }
 }
 
-/* THS WEBSITE 2.0 — stage 02: dimensional champagne glass.
+/* THS WEBSITE 2.0 - stage 02: dimensional champagne glass.
    Shared optical materials. Preserve market status colors, layout and JS tilt. */
 :root {
   --ths-glass-face: radial-gradient(ellipse at 12% 0%, rgba(238,218,176,.12), transparent 52%),
@@ -1685,7 +1685,7 @@ html {
 }
 
 
-/* THS WEBSITE 2.0 — stage 03: coordinated motion and optical reflections.
+/* THS WEBSITE 2.0 - stage 03: coordinated motion and optical reflections.
    Reuse existing reveal/tilt controllers; no extra hidden sections. */
 :root {
   --ths-motion-ease: cubic-bezier(.22,1,.36,1);
@@ -1779,7 +1779,7 @@ body.ths-motion-hidden .tier-pl {
 }
 
 
-/* THS WEBSITE 2.0 — stage 04: interactive lab; native radio controls, no JS. */
+/* THS WEBSITE 2.0 - stage 04: interactive lab; native radio controls, no JS. */
 .ths-lab { scroll-margin-top: 70px; }
 .ths-lab .section-sub { max-width: 760px; color: #b6bac5; }
 .ths-lab-frame {
@@ -1825,7 +1825,7 @@ body.ths-motion-hidden .tier-pl {
 @media(max-width: 760px) { .ths-lab-panel { grid-template-columns: minmax(0,1fr); } }
 @media(forced-colors: active) { .ths-lab-frame,.ths-lab-chart,.ths-lab-tabs label { background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; } .ths-lab-decision { color: CanvasText; } }
 
-/* THS WEBSITE 2.0 — stage 05: project showcases and editorial pages */
+/* THS WEBSITE 2.0 - stage 05: project showcases and editorial pages */
 .ths-projects { scroll-margin-top: 70px; }
 .ths-projects .section-sub { max-width: 740px; color: #b6bac5; }
 .ths-project-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
@@ -1864,7 +1864,7 @@ body.ths-motion-hidden .tier-pl {
 @media(max-width:420px){ .ths-risk-fields { grid-template-columns: minmax(0,1fr); } }
 @media(forced-colors:active){ .ths-project-card,.ths-article-head,.ths-formulas,.ths-risk-form { background:Canvas; border:1px solid CanvasText; box-shadow:none; } }
 
-/* THS WEBSITE 2.0 — stage 06: mobile navigation and touch accessibility. */
+/* THS WEBSITE 2.0 - stage 06: mobile navigation and touch accessibility. */
 :root { --text2:#a8adb9; --text3:#9298a6; --ths-header-offset:88px; }
 html { scroll-padding-top:var(--ths-header-offset); }
 .ths-skip { position:fixed; top:8px; left:8px; z-index:11000; padding:10px 16px; background:#ead8ad; color:#101419; transform:translateY(-150%); }
@@ -1954,7 +1954,7 @@ html { scroll-padding-top:var(--ths-header-offset); }
 }
 
 
-/* THS DIGITAL UNIVERSE — lightweight cinematic scene, authentic logo. */
+/* THS DIGITAL UNIVERSE - lightweight cinematic scene, authentic logo. */
 .ths-universe {
   position:relative; z-index:3; width:min(100%,760px); margin:0 auto 24px;
   border:1px solid var(--ths-glass-edge,#74654b); border-radius:18px;
