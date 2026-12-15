@@ -1,27 +1,3 @@
-function toggleBento(card){card.classList.toggle('open');card.setAttribute('aria-expanded',card.classList.contains('open'));}
-function showTier(t){
-  document.querySelectorAll('.tier-pw').forEach(function(el){el.classList.remove('active');el.setAttribute('aria-expanded','false');});
-  document.querySelectorAll('.tier-pn').forEach(function(el){el.classList.remove('active');});
-  var hint=document.getElementById('tierHint');if(hint)hint.style.display='none';
-  var pw=document.querySelector('.tier-pw[data-tier="'+t+'"]');if(pw){pw.classList.add('active');pw.setAttribute('aria-expanded','true');}
-  var pn=document.getElementById('tp-'+t);if(pn)pn.classList.add('active');
-  /* stop cursor demo once user interacts */
-  var cur=document.getElementById('tierCursor');if(cur)cur.style.display='none';
-  window._tierDemoStopped=true;
-}
-function closeTier(){
-  var previous=document.querySelector('.tier-pw.active');
-  document.querySelectorAll('.tier-pw').forEach(function(el){el.classList.remove('active');el.setAttribute('aria-expanded','false');});
-  document.querySelectorAll('.tier-pn').forEach(function(el){el.classList.remove('active');});
-  var hint=document.getElementById('tierHint');if(hint)hint.style.display='block';
-  if(previous)previous.focus();
-}
-/* Tier panels are opened only by user interaction. */
-document.querySelectorAll('.tier-pw').forEach(function(el){
-  el.addEventListener('keydown',function(e){
-    if(e.key==='Enter'||e.key===' '){e.preventDefault();showTier(el.dataset.tier);}
-  });
-});
 const lbData=[
   {src:'assets/img-009.webp',cap:'Apex Zenith Pro v10.1 - Flagship · BTCUSDT'},
   {src:'assets/img-032.webp',cap:'Harmony Engine v10.2.0 - MAX ALPHA · AI Score'},
@@ -370,20 +346,12 @@ const newLbData = {
   turtle_x_v14: {src:'assets/img-035.webp', cap:'Turtle X Terminal v14.6 - Adaptive Scoring · SMC v3 · MAX ALPHA'},
   smart_flow: {src:'assets/img-018.webp', cap:'Smart Flow [THS] - SCALP SNIPER · Flow/Confluence · Cluster зоны · Free'}
 };
+lbData.push(...Object.values(newLbData));
 function openLbNew(key){
-  const d = newLbData[key];
-  if(!d) return;
-  const img = document.getElementById('lb-img');
-  const cap = document.getElementById('lb-cap');
-  const lb = document.getElementById('lb');
-  lbLastFocus = document.activeElement;
-  if(img) img.src = d.src;
-  if(cap) cap.textContent = d.cap;
-  if(lb) lb.classList.add('open');
-  document.body.style.overflow = 'hidden';
-  var c = document.querySelector('.lb-close');
-  if(c) c.focus();
+  const data = newLbData[key];
+  if (data) openLb(lbData.indexOf(data));
 }
+
 
 // ══ PARTICLE BURST on CTA click ══
 (function(){
@@ -1103,7 +1071,7 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
  const v=document.getElementById('ths-universe-video'),b=document.getElementById('ths-film-toggle'),s=document.getElementById('ths-film-status'),stage=document.getElementById('ths-film-stage');
  if(!v||!b||!s||!stage)return;
  const mq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
- let ready=false,loading=false,wanted=!(mq&&mq.matches),url=null,stallTimer=0,loadingGeneration=0,manualRetry=false,showingVideo=false;
+ let ready=false,loading=false,wanted=false,url=null,stallTimer=0,loadingGeneration=0,manualRetry=false,showingVideo=false;
  function state(message){s.textContent=message;}
  function fallback(message){stage.classList.remove('ths-film-playing');showingVideo=false;v.pause();b.textContent='▶ Видео';state(message);}
  function clearStall(){clearTimeout(stallTimer);stallTimer=0;}
@@ -1138,12 +1106,46 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
    finally{clearTimeout(timer);if(generation===loadingGeneration)loading=false;}
  }
  v.defaultMuted=true;v.muted=true;v.playsInline=true;
- v.addEventListener('playing',()=>{clearStall();if(!wanted){v.pause();return;}state('Видео воспроизводится');b.textContent='Ⅱ Пауза';});
- v.addEventListener('timeupdate',()=>{if(!v.paused&&wanted){clearStall();if(!showingVideo){showingVideo=true;stage.classList.add('ths-film-playing');}state('Видео воспроизводится');}});
+ v.addEventListener('playing',()=>{clearStall();if(!wanted){v.pause();return;}state('');b.textContent='Ⅱ Пауза';});
+ v.addEventListener('timeupdate',()=>{if(!v.paused&&wanted){clearStall();if(!showingVideo){showingVideo=true;stage.classList.add('ths-film-playing');}state('');}});
  v.addEventListener('waiting',()=>{if(!wanted||v.paused||stallTimer)return;stallTimer=setTimeout(()=>{stallTimer=0;if(!wanted||v.paused)return;wanted=false;fallback('Воспроизведение прервано. Нажмите ▶ для повтора.');},2000);});
  v.addEventListener('error',()=>{clearStall();ready=false;wanted=false;fallback('Ошибка видео. Нажмите ▶ для повтора.');});
  b.addEventListener('click',()=>{if(wanted){wanted=false;pause(loading?'Загрузка продолжается…':'Пауза');return;}wanted=true;if(ready){play();}else if(!loading){prepare();}else{b.textContent='Ⅱ Пауза';}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearStall();v.pause();}else if(wanted&&ready)play();});
  window.addEventListener('pagehide',e=>{if(!e.persisted&&url)URL.revokeObjectURL(url);});
- if(wanted)prepare();else{b.textContent='▶ Видео';state('Автозапуск отключён настройками устройства.');}
+ if(wanted)prepare();else{b.textContent='▶ Видео';state('');}
+})();
+
+(() => {
+  const chart = document.querySelector('.expand');
+  const tabs = document.querySelectorAll('[data-chart]');
+  const notes = {
+    5: document.querySelector('.note p').textContent,
+    8: 'Где изменилась структура рынка? Проверьте последние пробои и возврат цены в отмеченную зону.',
+    2: 'Совпадают ли направления на разных таймфреймах? Сравните показания панели с движением цены.'
+  };
+  let selected = 5;
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    selected = Number(tab.dataset.chart);
+    tabs.forEach(item => item.setAttribute('aria-pressed', String(item === tab)));
+    chart.querySelector('img').src = lbData[selected].src;
+    chart.querySelector('img').alt = tab.textContent + ' на графике TradingView';
+    document.querySelector('.note p').textContent = notes[selected];
+  }));
+  chart.addEventListener('click', () => openLb(selected));
+  function revealResource() {
+    const target = document.getElementById(location.hash.slice(1));
+    const group = target?.closest('#resources details');
+    if (group) {
+      group.open = true;
+      target.scrollIntoView();
+    }
+  }
+  window.addEventListener('hashchange', revealResource);
+  revealResource();
+  document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', () => {
+    const target = document.getElementById(link.hash.slice(1));
+    const group = target?.closest('#resources details');
+    if (group) group.open = true;
+  }));
 })();
