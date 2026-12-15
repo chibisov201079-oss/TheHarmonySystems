@@ -687,6 +687,10 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
       var container = document.getElementById(tierMap[tier]);
       if (!container) return;
       var rows = (cf.risk_tiers && cf.risk_tiers[tier]) || [];
+      if(tier === "high") {
+        rows = rows.filter(r => r.symbol !== "TAO");
+        if(!rows.some(r => r.symbol === "SUI")) rows = [{symbol:"SUI",tvl_usd:null,change_7d_pct:null}, ...rows];
+      }
       if (!rows.length) return; // для этого тира данные не пришли - не затираем прежнее
 
       var html = rows.map(function(r){

@@ -58,7 +58,7 @@ CAPITAL_FLOW_CHAINS = {
     "HYPE": "hyperliquid-l1",
     "TON": "ton",
     "MNT": "mantle",
-    "TAO": "bittensor",
+    "SUI": "sui",
 }
 CAPITAL_FLOW_PROTOCOLS = {
     "ENA": "ethena",
@@ -66,7 +66,7 @@ CAPITAL_FLOW_PROTOCOLS = {
 CAPITAL_FLOW_RISK_TIERS = {
     "low": ["ETH", "SOL"],
     "medium": ["HYPE", "TON", "MNT"],
-    "high": ["TAO", "ENA"],
+    "high": ["SUI", "ENA"],
 }
 
 WEIGHTS = {"macd": 0.2, "adx": 0.2, "rsi": 0.2, "mfi": 0.2, "bb": 0.2}
@@ -358,6 +358,7 @@ def fetch_capital_flows() -> dict:
         print(f"[warn] Stablecoin mcap fetch failed: {e}", file=sys.stderr)
 
     return {
+        "universe_version": "sui-v1",
         "risk_tiers": tiers,
         "dex_volume_24h_usd": dex_vol,
         "stablecoin_mcap_usd": stable_mcap,
@@ -535,6 +536,8 @@ def should_refresh_capital_flows(existing: dict) -> bool:
     """Потоки капитала (DefiLlama) — тоже не чаще раза в час: 9 запросов за
     прогон (6 сетей + Ethena + DEX volume + stablecoins), бережём лимиты."""
     cf = existing.get("capital_flows") or {}
+    if cf.get("universe_version") != "sui-v1":
+        return True
     ts = cf.get("updated_at")
     if not ts:
         return True
