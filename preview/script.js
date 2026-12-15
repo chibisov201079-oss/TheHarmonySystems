@@ -1073,25 +1073,52 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
 })();
 
 
-/* Native video playback with explicit user gesture and truthful status. */
+/* Download the complete short film before playback. No streaming on loop. */
 (function(){
  const v=document.getElementById('ths-universe-video'),b=document.getElementById('ths-film-toggle'),s=document.getElementById('ths-film-status'),stage=document.getElementById('ths-film-stage');
  if(!v||!b||!s||!stage)return;
- const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- let userPaused=false, started=false, attempted=false, lastTime=0, advanced=false;
+ const mq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+ let ready=false,loading=false,wanted=!(mq&&mq.matches),url=null,stallTimer=0,loadingGeneration=0,manualRetry=false,showingVideo=false;
  function state(message){s.textContent=message;}
- function playing(){stage.classList.add('ths-film-playing');b.textContent='Ⅱ Пауза';state('Видео воспроизводится');}
- function fallback(message){stage.classList.remove('ths-film-playing');b.textContent='▶ Видео';state(message);}
- v.muted=true;v.defaultMuted=true;v.playsInline=true;
- v.addEventListener('timeupdate',()=>{if(v.currentTime>lastTime+.04){advanced=true;playing();}lastTime=v.currentTime;});
- v.addEventListener('playing',()=>{started=true;b.textContent='Ⅱ Пауза';state('Воспроизведение…');});
- v.addEventListener('pause',()=>{b.textContent='▶ Видео';if(advanced)state('Пауза');});
- v.addEventListener('waiting',()=>state('Буферизация…'));
- v.addEventListener('error',()=>fallback('Видео недоступно. Показана резервная анимация.'));
- function play(manual){if(manual){userPaused=false;if(v.error){v.load();} } attempted=true;v.muted=true;const promise=v.play();if(promise&&promise.catch)promise.catch(()=>fallback('Нажмите ▶ Видео для запуска.'));}
- b.addEventListener('click',()=>{if(!v.paused){userPaused=true;v.pause();}else play(true);});
- if(!reduced){play(false);v.addEventListener('canplay',()=>{if(!userPaused&&v.paused&&!started)play(false);},{once:true});}
- else{v.autoplay=false;v.pause();fallback('Автоанимация отключена настройками устройства.');}
- setTimeout(()=>{if(!advanced&&!userPaused&&!reduced)fallback('Нет движения видео. Нажмите ▶ Видео.');},4500);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause();else if(!userPaused&&!reduced&&started)play(false);});
+ function fallback(message){stage.classList.remove('ths-film-playing');showingVideo=false;v.pause();b.textContent='▶ Видео';state(message);}
+ function clearStall(){clearTimeout(stallTimer);stallTimer=0;}
+ function pause(message){clearStall();v.pause();b.textContent='▶ Видео';if(message)state(message);}
+ function play(){if(!ready||!wanted||document.hidden)return;v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{wanted=false;fallback('Нажмите ▶ Видео для запуска.');});}
+ async function prepare(){
+   if(ready||loading)return;
+   loading=true;const generation=++loadingGeneration;state('Загрузка короткого ролика…');b.textContent='Ⅱ Пауза';
+   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+   const candidates=[{file:v.dataset.mp4,type:'video/mp4',codec:'video/mp4; codecs="avc1.42E01E"'},{file:v.dataset.webm,type:'video/webm',codec:'video/webm; codecs="vp9"'}];
+   try{
+     let downloaded=null;
+     for(const item of candidates){
+       if(!item.file||!v.canPlayType(item.codec))continue;
+       try{
+         const response=await fetch(item.file,{cache:'force-cache',signal:abort.signal});
+         if(!response.ok)throw Error('HTTP '+response.status);
+         const bytes=await response.arrayBuffer();
+         if(bytes.byteLength<1024||bytes.byteLength>5*1024*1024)throw Error('Unexpected media size');
+         const header=new Uint8Array(bytes,0,Math.min(12,bytes.byteLength));
+         if(item.type==='video/mp4'&&String.fromCharCode(...header.slice(4,8))!=='ftyp')throw Error('Invalid MP4');
+         if(item.type==='video/webm'&&!(header[0]===26&&header[1]===69&&header[2]===223&&header[3]===163))throw Error('Invalid WebM');
+         downloaded=new Blob([bytes],{type:item.type});break;
+       }catch(e){if(abort.signal.aborted)throw e;}
+     }
+     if(!downloaded)throw Error('No supported media');
+     if(generation!==loadingGeneration)return;
+     if(url)URL.revokeObjectURL(url);
+     url=URL.createObjectURL(downloaded);v.src=url;v.load();ready=true;state('Видео загружено полностью');
+     if(wanted)play();else pause('Видео готово. Нажмите ▶');
+   }catch(e){if(generation===loadingGeneration){wanted=false;fallback('Видео не загружено. Резервная анимация.');}}
+   finally{clearTimeout(timer);if(generation===loadingGeneration)loading=false;}
+ }
+ v.defaultMuted=true;v.muted=true;v.playsInline=true;
+ v.addEventListener('playing',()=>{clearStall();if(!wanted){v.pause();return;}state('Видео воспроизводится');b.textContent='Ⅱ Пауза';});
+ v.addEventListener('timeupdate',()=>{if(!v.paused&&wanted){clearStall();if(!showingVideo){showingVideo=true;stage.classList.add('ths-film-playing');}state('Видео воспроизводится');}});
+ v.addEventListener('waiting',()=>{if(!wanted||v.paused||stallTimer)return;stallTimer=setTimeout(()=>{stallTimer=0;if(!wanted||v.paused)return;wanted=false;fallback('Воспроизведение прервано. Нажмите ▶ для повтора.');},2000);});
+ v.addEventListener('error',()=>{clearStall();ready=false;wanted=false;fallback('Ошибка видео. Нажмите ▶ для повтора.');});
+ b.addEventListener('click',()=>{if(wanted){wanted=false;pause(loading?'Загрузка продолжается…':'Пауза');return;}wanted=true;if(ready){play();}else if(!loading){prepare();}else{b.textContent='Ⅱ Пауза';}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearStall();v.pause();}else if(wanted&&ready)play();});
+ window.addEventListener('pagehide',e=>{if(!e.persisted&&url)URL.revokeObjectURL(url);});
+ if(wanted)prepare();else{b.textContent='▶ Видео';state('Автозапуск отключён настройками устройства.');}
 })();

@@ -2125,3 +2125,7 @@ html { scroll-padding-top:var(--ths-header-offset); }
 .ths-film-orbit{box-sizing:border-box;}
 .hero h1{overflow-wrap:normal;}
 @media(max-width:640px){.hero h1{font-size:clamp(28px,7.8vw,42px);line-height:1.14;}}
+
+/* Smooth video 9: avoid background painting while the film runs. */
+.ths-film-playing .ths-film-fallback{display:none;}
+.ths-film-playing .ths-universe-video{will-change:auto;}

@@ -129,3 +129,7 @@ shutil.copyfile(OUT/"universe-core6-poster.jpg",OUT/"universe-poster.jpg")
 # Generate a separately named browser-compatible pair for preview 7.
 shutil.copyfile(OUT/"universe-core6.mp4",OUT/"universe-core7.mp4")
 subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(OUT/"universe-core7.mp4"),"-c:v","libvpx-vp9","-b:v","0","-crf","34","-an",str(OUT/"universe-core7.webm")],check=True)
+
+# Compact H.264 baseline version for mobile hardware decoding.
+subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(OUT/"universe-core6.mp4"),"-vf","scale=640:280,fps=20","-c:v","libx264","-profile:v","baseline","-level:v","3.0","-preset","fast","-crf","25","-pix_fmt","yuv420p","-an","-movflags","+faststart",str(OUT/"universe-lite9.mp4")],check=True)
+subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_name,profile,width,height:format=duration,size","-of","json",str(OUT/"universe-lite9.mp4")],check=True)
