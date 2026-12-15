@@ -80,16 +80,22 @@
 }
   </script>
 </head>
-<body>
+<body id="ths-top">
+<a class="ths-skip" href="#ths-main">Перейти к содержанию</a>
 <div id="progress-bar"></div>
 <header class="nav">
-  <div class="nav-logo"><span class="nav-dot"></span>THE HARMONY SYSTEMS</div>
-  <nav class="nav-links">
+  <a class="nav-logo ths-brand" href="#ths-top" aria-label="The Harmony Systems — начало страницы"><img src="logo_hs.png" alt="" width="32" height="32"><span>THE HARMONY SYSTEMS</span></a>
+  <nav class="nav-links" aria-label="Основная навигация">
     <a href="#indicators">ИНДИКАТОРЫ</a><a href="#ths-lab">THS LAB</a><a href="#signals">СИГНАЛЫ</a>
     <a href="#pricing">ЦЕНЫ</a><a href="#faq">FAQ</a>
     <a href="https://t.me/TheHarmonySystems/1" target="_blank" class="nav-cta" rel="noopener noreferrer" >ПОЛУЧИТЬ ДОСТУП</a>
   </nav>
-  
+  <details class="ths-mobile-menu" id="ths-mobile-menu">
+    <summary aria-label="Меню сайта"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span>Меню</span></summary>
+    <nav aria-label="Мобильная навигация">
+      <a href="#ths-lab">THS Research Lab</a><a href="#market-pulse">Market Pulse</a><a href="#market-context">Рыночный контекст</a><a href="#indicators">Индикаторы</a><a href="#signals">Классы сигналов</a><a href="#ths-projects">RADAR и ARGUS</a><a href="#ths-expertise">Экспертные материалы</a><a href="#library">Книги THS</a><a href="#calculator">Калькулятор</a><a href="#pricing">Тарифы</a><a href="#faq">FAQ</a><a href="https://t.me/TheHarmonySystems/1" target="_blank" rel="noopener noreferrer" class="ths-mobile-cta">Получить доступ</a>
+    </nav>
+  </details>
 </header>
 
 <div class="ticker">
@@ -115,7 +121,7 @@
   </div>
 </div>
 
-<section class="hero">
+<section class="hero" id="ths-main" tabindex="-1">
   <div class="hero-aurora"></div>
   <div class="hero-bg"></div>
   <!-- PLANET + AURORA background like TradingView website -->
@@ -282,13 +288,13 @@
       <p>Выбери свою орбиту — от первого шага до полной экосистемы</p>
     </div>
     <div class="tier-row">
-      <div class="tier-pw" data-tier="free" onclick="showTier('free')">
+      <div class="tier-pw" data-tier="free" role="button" tabindex="0" aria-expanded="false" aria-controls="tp-free" onclick="showTier('free')">
         <div class="tier-pl" style="width:52px;height:52px;background:radial-gradient(circle at 35% 35%,#7ec8a0,#2d6b4f,#163828);--tier-glow:rgba(126,200,160,.4)"></div>
         <div class="tier-label">FREE</div>
         <div class="tier-price">$0</div>
         <div class="tier-badge" style="background:rgba(126,200,160,.15);color:#7ec8a0">open source</div>
       </div>
-      <div class="tier-pw" data-tier="start" onclick="showTier('start')">
+      <div class="tier-pw" data-tier="start" role="button" tabindex="0" aria-expanded="false" aria-controls="tp-start" onclick="showTier('start')">
         <div class="tier-pl" style="width:68px;height:68px;background:radial-gradient(circle at 35% 35%,#5db8e8,#2266a0,#0e2d52);--tier-glow:rgba(93,184,232,.4)">
           <div class="tier-ring" style="width:90px;height:90px"></div>
         </div>
@@ -296,7 +302,7 @@
         <div class="tier-price">$60/мес</div>
         <div class="tier-badge" style="background:rgba(93,184,232,.12);color:#5db8e8">invite-only</div>
       </div>
-      <div class="tier-pw" data-tier="pro" onclick="showTier('pro')">
+      <div class="tier-pw" data-tier="pro" role="button" tabindex="0" aria-expanded="false" aria-controls="tp-pro" onclick="showTier('pro')">
         <div class="tier-pl" style="width:86px;height:86px;background:radial-gradient(circle at 35% 35%,#c084e8,#7b3aad,#3a1560);--tier-glow:rgba(192,132,232,.4)">
           <div class="tier-ring" style="width:112px;height:112px"></div>
         </div>
@@ -304,7 +310,7 @@
         <div class="tier-price">$115/мес</div>
         <div class="tier-badge" style="background:rgba(192,132,232,.15);color:#c084e8">most popular</div>
       </div>
-      <div class="tier-pw" data-tier="max" onclick="showTier('max')">
+      <div class="tier-pw" data-tier="max" role="button" tabindex="0" aria-expanded="false" aria-controls="tp-max" onclick="showTier('max')">
         <div class="tier-pl" style="width:106px;height:106px;background:radial-gradient(circle at 35% 35%,#f0c060,#d4822a,#8b4513);--tier-glow:rgba(240,192,96,.5)">
           <div class="tier-ring" style="width:136px;height:136px;border-color:rgba(240,192,96,.18)"></div>
         </div>
@@ -320,7 +326,7 @@
     </div>
 
     <div class="tier-panel-area">
-      <div class="tier-hint" id="tierHint">▸ Нажми на планету, чтобы увидеть пакет</div>
+      <div class="tier-hint" id="tierHint">▸ Выберите планету, чтобы увидеть пакет</div>
 
       <!-- FREE -->
       <div class="tier-pn" id="tp-free">
@@ -1509,7 +1515,7 @@
 <footer>
   <div class="footer-inner">
     <div>
-      <div class="footer-logo"><span style="width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block;box-shadow:0 0 8px var(--green);"></span>THE HARMONY SYSTEMS</div>
+      <div class="footer-logo ths-brand"><img src="logo_hs.png" alt="" width="36" height="36" loading="lazy"><span>THE HARMONY SYSTEMS</span></div>
       <p class="footer-desc">Профессиональная экосистема 21 индикатор для TradingView. SMC/ICT, кластерный анализ, нейронный sentiment.</p>
       <div class="footer-socials">
         <a href="https://t.me/TheHarmonySystems/1" target="_blank" class="social-btn" rel="noopener noreferrer" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.5 12l6 2.2m13-9.7L17 20l-8.5-6.2m13-9.3L8.5 13.8m0 0v5.7l3.2-3.4"/></svg></a>
@@ -1536,7 +1542,7 @@
     <button type="button" class="lb-close" onclick="closeLb()" aria-label="Закрыть">✕</button>
     <button type="button" class="lb-nav lb-prev" onclick="event.stopPropagation();navLb(-1)" aria-label="Предыдущее изображение">‹</button>
     <button type="button" class="lb-nav lb-next" onclick="event.stopPropagation();navLb(1)" aria-label="Следующее изображение">›</button>
-    <img class="lb-img" id="lb-img" src="" alt="The Harmony Systems — профессиональные индикаторы TradingView">
+    <img class="lb-img" id="lb-img" alt="The Harmony Systems — профессиональные индикаторы TradingView">
     <div class="lb-cap" id="lb-cap"></div>
   </div>
 </div>
