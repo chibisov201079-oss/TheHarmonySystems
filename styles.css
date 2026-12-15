@@ -2141,3 +2141,11 @@ html { scroll-padding-top:var(--ths-header-offset); }
   .nav-cta:hover {background:var(--green)!important;}
   .btn-primary,.nav-cta,.ths-mobile-cta {transition:none;}
 }
+
+/* Analytics choices on the home page and in research articles. */
+#consentBanner[hidden], #privacySettings[hidden]{display:none}
+#privacySettings{display:block;margin:16px auto 0;background:transparent;border:0;color:#dfc28c;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:10px}
+#consentBanner{max-height:80vh;overflow:auto;z-index:1100;transition:none}
+#consentBanner .consent-text{color:#d7dce5;font:14px/1.45 var(--sans);margin:0}
+#consentBanner .consent-btn{color:#f0dfbd;border:1px solid #a8936e;background:#191e27;min-height:44px;font:500 14px var(--sans);padding:9px 12px}
+#consentBanner .consent-btn:hover{background:#39342c}

@@ -3,13 +3,13 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"/>
-<!-- Web analytics disabled. -->
+
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>The Harmony Systems (THS) - индикаторы TradingView и анализ рынка</title>
 <meta content="Авторская экосистема THS: индикаторы TradingView на Pine Script v6, анализ структуры SMC/ICT, ликвидности и тренда, Market Pulse, демонстрация сценариев и калькулятор." name="description"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=studio21" rel="stylesheet"/>
+<link href="styles.css?v=consent1" rel="stylesheet"/>
 <meta content="website" property="og:type"/>
 <meta content="https://chibisov201079-oss.github.io/TheHarmonySystems/" property="og:url"/>
 <meta content="The Harmony Systems (THS) - индикаторы TradingView и анализ рынка" property="og:title"/>
@@ -30,7 +30,7 @@
        дают только настоящие HTTP-заголовки сервера (недоступно на
        статическом GitHub Pages без прокси вроде Cloudflare). -->
 <meta content="strict-origin-when-cross-origin" http-equiv="Referrer-Policy"/>
-<meta content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com https://www.googletagmanager.com https://mc.yandex.ru https://*.yandex.ru; img-src 'self' data: https:; media-src 'self' blob: data:; connect-src 'self' https://raw.githubusercontent.com https://www.google-analytics.com https://*.google-analytics.com https://mc.yandex.ru https://*.yandex.ru https://data-api.binance.vision; frame-src https://mc.yandex.ru;" http-equiv="Content-Security-Policy"/>
+<meta content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com https://mc.yandex.ru https://*.yandex.ru; img-src 'self' data: https:; media-src 'self' blob: data:; connect-src 'self' https://raw.githubusercontent.com https://mc.yandex.ru https://*.yandex.ru https://data-api.binance.vision; frame-src https://mc.yandex.ru;" http-equiv="Content-Security-Policy"/>
 <link href="https://chibisov201079-oss.github.io/TheHarmonySystems/" rel="canonical"/>
 <script type="application/ld+json">
 {
@@ -801,6 +801,7 @@
 <div class="footer-copy">© 2025-2026 THE HARMONY SYSTEMS · All Rights Reserved · ENGINEERED FOR PRECISION</div>
 <div class="footer-note">Trading involves risk. Past performance is not indicative of future results. Indicators are analysis tools, not financial advice.</div>
 </div>
+<button type="button" class="ths-privacy" id="privacySettings" aria-controls="consentBanner" aria-expanded="false" hidden>Настройки аналитики</button>
 </footer>
 <div aria-label="Просмотр изображения индикатора" aria-modal="true" class="lb" id="lb" onclick="closeLb(event)" role="dialog">
 <div class="lb-inner">
@@ -813,5 +814,6 @@
 </div>
 <!-- ══ COOKIE / ANALYTICS CONSENT ══ -->
 
-<script src="script.js?v=studio21"></script>
+<script src="script.js?v=consent1"></script>
+<script src="metrika.js?v=1"></script>
 </body></html>

@@ -913,8 +913,6 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
 })();
 
 
-/* Analytics remain disabled; no tracking without a new consent configuration. */
-function handleConsent(){document.getElementById('consentBanner')?.classList.remove('show');}
 
 /* ══ Клавиатурная доступность карточек каталога индикаторов ══ */
 (function(){
