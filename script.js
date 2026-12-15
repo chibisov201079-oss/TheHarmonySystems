@@ -1,45 +1,27 @@
 function toggleBento(card){card.classList.toggle('open');card.setAttribute('aria-expanded',card.classList.contains('open'));}
 function showTier(t){
-  document.querySelectorAll('.tier-pw').forEach(function(el){el.classList.remove('active');});
+  document.querySelectorAll('.tier-pw').forEach(function(el){el.classList.remove('active');el.setAttribute('aria-expanded','false');});
   document.querySelectorAll('.tier-pn').forEach(function(el){el.classList.remove('active');});
   var hint=document.getElementById('tierHint');if(hint)hint.style.display='none';
-  var pw=document.querySelector('.tier-pw[data-tier="'+t+'"]');if(pw)pw.classList.add('active');
+  var pw=document.querySelector('.tier-pw[data-tier="'+t+'"]');if(pw){pw.classList.add('active');pw.setAttribute('aria-expanded','true');}
   var pn=document.getElementById('tp-'+t);if(pn)pn.classList.add('active');
   /* stop cursor demo once user interacts */
   var cur=document.getElementById('tierCursor');if(cur)cur.style.display='none';
   window._tierDemoStopped=true;
 }
 function closeTier(){
-  document.querySelectorAll('.tier-pw').forEach(function(el){el.classList.remove('active');});
+  var previous=document.querySelector('.tier-pw.active');
+  document.querySelectorAll('.tier-pw').forEach(function(el){el.classList.remove('active');el.setAttribute('aria-expanded','false');});
   document.querySelectorAll('.tier-pn').forEach(function(el){el.classList.remove('active');});
   var hint=document.getElementById('tierHint');if(hint)hint.style.display='block';
+  if(previous)previous.focus();
 }
-/* Cursor demo — auto-clicks PRO planet after 3s */
-(function(){
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var timer=setTimeout(function(){
-    if(window._tierDemoStopped)return;
-    var proPlanet=document.querySelector('.tier-pw[data-tier="pro"] .tier-pl');
-    var cursor=document.getElementById('tierCursor');
-    if(!proPlanet||!cursor)return;
-    var rect=proPlanet.getBoundingClientRect();
-    var parent=cursor.parentElement.getBoundingClientRect();
-    cursor.style.left=(rect.left-parent.left+rect.width/2)+'px';
-    cursor.style.top=(rect.top-parent.top+rect.height/2)+'px';
-    cursor.style.opacity='1';
-    cursor.style.animation='cursorDemo 3s ease forwards';
-    setTimeout(function(){
-      if(!window._tierDemoStopped)showTier('pro');
-    },1800);
-  },3000);
-  /* stop demo on any tier click */
-  document.addEventListener('click',function(e){
-    if(e.target.closest&&e.target.closest('.tier-pw')){
-      clearTimeout(timer);
-      window._tierDemoStopped=true;
-    }
+/* Tier panels are opened only by user interaction. */
+document.querySelectorAll('.tier-pw').forEach(function(el){
+  el.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();showTier(el.dataset.tier);}
   });
-})();
+});
 const lbData=[
   {src:'assets/img-009.webp',cap:'Apex Zenith Pro v10.1 — Flagship · BTCUSDT'},
   {src:'assets/img-032.webp',cap:'Harmony Engine v10.2.0 — MAX ALPHA · AI Score'},
@@ -1043,4 +1025,32 @@ function handleConsent(accepted){
   function syncVisibility(){ document.body.classList.toggle('ths-motion-hidden', document.hidden); }
   document.addEventListener('visibilitychange', syncVisibility);
   syncVisibility();
+})();
+
+/* THS WEBSITE 2.0 — stage 06: responsive navigation */
+(function(){
+  const menu=document.getElementById('ths-mobile-menu');
+  if(!menu)return;
+  const summary=menu.querySelector('summary');
+  const nav=menu.querySelector('nav');
+  nav.addEventListener('click',function(e){
+    const link=e.target.closest('a');
+    if(!link)return;
+    menu.open=false;
+    if(link.hash && link.getAttribute('href').startsWith('#')){
+      const target=document.getElementById(link.hash.slice(1));
+      if(target){
+        target.setAttribute('tabindex','-1');
+        target.focus({preventScroll:true});
+      }
+    }
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&menu.open){menu.open=false;summary.focus();}
+  });
+  document.addEventListener('pointerdown',function(e){
+    if(menu.open&&!menu.contains(e.target))menu.open=false;
+  });
+  const wide=window.matchMedia&&window.matchMedia('(min-width:1025px)');
+  if(wide&&wide.addEventListener)wide.addEventListener('change',function(e){if(e.matches)menu.open=false;});
 })();
