@@ -1693,3 +1693,97 @@ html {
   }
   .ind-card::before { display: none; }
 }
+
+
+/* THS WEBSITE 2.0 — stage 03: coordinated motion and optical reflections.
+   Reuse existing reveal/tilt controllers; no extra hidden sections. */
+:root {
+  --ths-motion-ease: cubic-bezier(.22,1,.36,1);
+}
+body.ready .fade-up {
+  transition-timing-function: var(--ths-motion-ease);
+  transition-duration: .55s;
+}
+.ind-card:not(.tilting) {
+  transition: opacity .5s var(--ths-motion-ease), transform .5s var(--ths-motion-ease),
+              box-shadow .3s ease, border-color .3s ease;
+}
+.hero .hero-chart::after, .hero .hero-benefit::after, .price-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 36%, rgba(255,240,207,.15) 49%, transparent 62%);
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.hero .hero-chart::after { z-index: 6; }
+.hero .hero-benefit, .price-head { position: relative; }
+@keyframes thsGlassReflection {
+  0% { background-position: 100% 0; opacity: 0; }
+  20% { opacity: .65; }
+  80% { opacity: .65; }
+  100% { background-position: 0 0; opacity: 0; }
+}
+@keyframes thsBadgeArrival {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .hero .hero-chart::after { animation: thsGlassReflection 1.7s 1.7s ease-in-out both; }
+  .hero .class-badge { animation: thsBadgeArrival .65s .35s var(--ths-motion-ease) both; }
+  .hero .hero-btns { animation: thsBadgeArrival .55s .15s var(--ths-motion-ease) both; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero .hero-benefit:hover::after, .price-card:hover .price-head::after {
+    animation: thsGlassReflection 1.1s ease-in-out;
+  }
+  .hero .hero-chart {
+    box-shadow: var(--ths-glass-depth), 0 0 36px rgba(203,167,106,.12);
+  }
+  .hero .hero-chart.ths-pointer-light::after {
+    animation: none;
+    opacity: 1;
+    background: radial-gradient(ellipse at var(--ths-light-x,50%) var(--ths-light-y,50%),
+                rgba(255,240,207,.11), transparent 60%);
+  }
+}
+/* Decorative loops only: leave data gauges, catalog and controls alone. */
+.ths-motion-offscreen .hero-aurora::before,
+.ths-motion-offscreen .hero-aurora::after,
+.hero.ths-motion-offscreen::after,
+.ths-motion-offscreen .aurora-group *,
+.ths-motion-offscreen .ticker-track,
+.ths-motion-offscreen .tier-pl {
+  animation-play-state: paused !important;
+}
+body.ths-motion-hidden .hero-aurora::before,
+body.ths-motion-hidden .hero-aurora::after,
+body.ths-motion-hidden .hero::after,
+body.ths-motion-hidden .aurora-group *,
+body.ths-motion-hidden .ticker-track,
+body.ths-motion-hidden .tier-pl {
+  animation-play-state: paused !important;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .ind-card:not(.filter-hiding):hover, .price-card:not(.featured):hover {
+    transform: none;
+  }
+  .hero .hero-benefit::after, .price-head::after { display: none; }
+  .hero-aurora, .hero-bg, .planet-wrap, .ind-card { will-change: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ready .fade-up, .ind-card:not(.filter-hiding) {
+    opacity: 1; transform: none;
+  }
+  .mask-reveal { -webkit-mask-image: none; mask-image: none; }
+  .hero .hero-chart::after, .hero .hero-benefit::after, .price-head::after {
+    display: none;
+  }
+  .hero-aurora, .hero-bg, .planet-wrap, .tier-row { transform: none !important; }
+}
+@media (forced-colors: active) {
+  .hero .hero-chart::after, .hero .hero-benefit::after, .price-head::after { display: none; }
+}
