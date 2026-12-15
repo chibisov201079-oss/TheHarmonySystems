@@ -1834,3 +1834,42 @@ body.ths-motion-hidden .tier-pl {
 }
 @media(max-width: 760px) { .ths-lab-panel { grid-template-columns: minmax(0,1fr); } }
 @media(forced-colors: active) { .ths-lab-frame,.ths-lab-chart,.ths-lab-tabs label { background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; } .ths-lab-decision { color: CanvasText; } }
+
+/* THS WEBSITE 2.0 — stage 05: project showcases and editorial pages */
+.ths-projects { scroll-margin-top: 70px; }
+.ths-projects .section-sub { max-width: 740px; color: #b6bac5; }
+.ths-project-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.ths-project-card { background: var(--ths-glass-face,#1a1f2e); border: 1px solid var(--ths-glass-edge,#645846); box-shadow: var(--ths-glass-depth); border-radius: 16px; padding: clamp(18px,3vw,32px); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; min-width: 0; }
+.ths-project-card h3 { color: #ead8ad; font-size: clamp(21px,3vw,30px); line-height: 1.2; }
+.ths-project-card p:not(.ths-lab-kicker) { color: #d1d4dc; font-size: 14px; }
+.ths-project-card .ths-project-note { font-size: 12px; flex: 1; }
+.ths-project-icon { width: 96px; height: 96px; color: #d2b477; }
+.ths-radar-beam { transform-origin: 50px 50px; }
+@media(prefers-reduced-motion:no-preference) and (hover:hover) { .ths-project-card:hover .ths-radar-beam { animation: thsProjectScan 1.3s ease-in-out 1; } @keyframes thsProjectScan { to { transform: rotate(360deg); } } }
+.ths-expert-card { max-width: 840px; }
+.ths-research-page { background: radial-gradient(ellipse at 20% 0%,#302a27,transparent 42%),var(--bg); }
+.ths-article { max-width: 860px; margin: 0 auto; padding: clamp(18px,5vw,52px); color: #d1d4dc; }
+.ths-article a { color: #ead8ad; text-decoration: underline; text-underline-offset: 3px; }
+.ths-article .ths-back { display: inline-block; margin-bottom: 24px; }
+.ths-article-head { background: var(--ths-glass-face,#1a1f2e); border: 1px solid var(--ths-glass-edge,#645846); box-shadow: var(--ths-glass-depth); padding: clamp(18px,4vw,34px); border-radius: 16px; }
+.ths-article-head img { object-fit: contain; border-radius: 8px; margin-bottom: 12px; }
+.ths-article h1 { font-size: clamp(26px,5vw,42px); color: #f5e5c7; line-height: 1.2; margin: 8px 0 12px; }
+.ths-article h2 { font-size: clamp(20px,3vw,27px); color: #ead8ad; margin-bottom: 12px; line-height: 1.3; }
+.ths-article p { margin: 0 0 12px; line-height: 1.75; }
+.ths-article-byline { color: #b6bac5; font-size: 12px; }
+.ths-article-toc { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 24px 0; font-size: 13px; }
+.ths-article article section { margin: 32px 0; scroll-margin-top: 18px; }
+.ths-article ol { padding-left: 24px; margin: 12px 0; }
+.ths-article li { margin-bottom: 8px; }
+.ths-formulas, .ths-risk-form { background: var(--ths-glass-face,#1a1f2e); border: 1px solid var(--ths-glass-edge,#645846); box-shadow: var(--ths-glass-depth); border-radius: 14px; padding: clamp(14px,3vw,24px); margin: 16px 0; }
+.ths-risk-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.ths-risk-fields label { display: grid; gap: 5px; color: #ead8ad; font-size: 13px; }
+.ths-risk-fields input,.ths-risk-fields select { min-width: 0; width: 100%; background: #11151d; color: #fff; border: 1px solid #756447; border-radius: 8px; padding: 11px; font: 16px var(--mono); }
+.ths-risk-form button { border: 0; cursor: pointer; animation: none; }
+.ths-risk-output { border-top: 1px solid var(--ths-glass-edge); margin-top: 16px; padding-top: 12px; overflow-wrap: anywhere; }
+.ths-risk-output p { margin: 4px 0; }.ths-risk-output strong { color: #ead8ad; }
+.ths-article details { padding: 12px 0; border-bottom: 1px solid var(--border2); }.ths-article summary { cursor: pointer; color: #ead8ad; }.ths-article details p { margin-top: 8px; }
+.ths-article-end { border-top: 1px solid var(--border2); padding: 24px 0; color: #b6bac5; }
+@media(max-width:760px){ .ths-project-grid { grid-template-columns: minmax(0,1fr); } }
+@media(max-width:420px){ .ths-risk-fields { grid-template-columns: minmax(0,1fr); } }
+@media(forced-colors:active){ .ths-project-card,.ths-article-head,.ths-formulas,.ths-risk-form { background:Canvas; border:1px solid CanvasText; box-shadow:none; } }
