@@ -2053,3 +2053,75 @@ html { scroll-padding-top:var(--ths-header-offset); }
 .ths-film-help{padding:0 12px 9px;font-size:11px;text-align:right;}.ths-film-help a{color:#bfae8b;text-decoration:underline;}
 #ths-film-status{letter-spacing:0;color:#b6bac5;max-width:240px;}
 @media(prefers-reduced-motion:reduce){.ths-film-orbit b{animation:none;}.ths-film-orbit.orbit-two b{left:90%;top:25%;}.ths-film-orbit.orbit-three b{left:40%;top:100%;}}
+
+/* SYSTEM 8: circular-to-elliptic geometry; continuous fallback orbit */
+@keyframes thsFallbackOrbit {
+0.0000%{left:100.00000%;top:50.00000%;transform:translate(-50%,-50%);}
+1.5625%{left:99.75924%;top:54.90086%;transform:translate(-50%,-50%);}
+3.1250%{left:99.03926%;top:59.75452%;transform:translate(-50%,-50%);}
+4.6875%{left:97.84702%;top:64.51423%;transform:translate(-50%,-50%);}
+6.2500%{left:96.19398%;top:69.13417%;transform:translate(-50%,-50%);}
+7.8125%{left:94.09606%;top:73.56984%;transform:translate(-50%,-50%);}
+9.3750%{left:91.57348%;top:77.77851%;transform:translate(-50%,-50%);}
+10.9375%{left:88.65052%;top:81.71966%;transform:translate(-50%,-50%);}
+12.5000%{left:85.35534%;top:85.35534%;transform:translate(-50%,-50%);}
+14.0625%{left:81.71966%;top:88.65052%;transform:translate(-50%,-50%);}
+15.6250%{left:77.77851%;top:91.57348%;transform:translate(-50%,-50%);}
+17.1875%{left:73.56984%;top:94.09606%;transform:translate(-50%,-50%);}
+18.7500%{left:69.13417%;top:96.19398%;transform:translate(-50%,-50%);}
+20.3125%{left:64.51423%;top:97.84702%;transform:translate(-50%,-50%);}
+21.8750%{left:59.75452%;top:99.03926%;transform:translate(-50%,-50%);}
+23.4375%{left:54.90086%;top:99.75924%;transform:translate(-50%,-50%);}
+25.0000%{left:50.00000%;top:100.00000%;transform:translate(-50%,-50%);}
+26.5625%{left:45.09914%;top:99.75924%;transform:translate(-50%,-50%);}
+28.1250%{left:40.24548%;top:99.03926%;transform:translate(-50%,-50%);}
+29.6875%{left:35.48577%;top:97.84702%;transform:translate(-50%,-50%);}
+31.2500%{left:30.86583%;top:96.19398%;transform:translate(-50%,-50%);}
+32.8125%{left:26.43016%;top:94.09606%;transform:translate(-50%,-50%);}
+34.3750%{left:22.22149%;top:91.57348%;transform:translate(-50%,-50%);}
+35.9375%{left:18.28034%;top:88.65052%;transform:translate(-50%,-50%);}
+37.5000%{left:14.64466%;top:85.35534%;transform:translate(-50%,-50%);}
+39.0625%{left:11.34948%;top:81.71966%;transform:translate(-50%,-50%);}
+40.6250%{left:8.42652%;top:77.77851%;transform:translate(-50%,-50%);}
+42.1875%{left:5.90394%;top:73.56984%;transform:translate(-50%,-50%);}
+43.7500%{left:3.80602%;top:69.13417%;transform:translate(-50%,-50%);}
+45.3125%{left:2.15298%;top:64.51423%;transform:translate(-50%,-50%);}
+46.8750%{left:0.96074%;top:59.75452%;transform:translate(-50%,-50%);}
+48.4375%{left:0.24076%;top:54.90086%;transform:translate(-50%,-50%);}
+50.0000%{left:0.00000%;top:50.00000%;transform:translate(-50%,-50%);}
+51.5625%{left:0.24076%;top:45.09914%;transform:translate(-50%,-50%);}
+53.1250%{left:0.96074%;top:40.24548%;transform:translate(-50%,-50%);}
+54.6875%{left:2.15298%;top:35.48577%;transform:translate(-50%,-50%);}
+56.2500%{left:3.80602%;top:30.86583%;transform:translate(-50%,-50%);}
+57.8125%{left:5.90394%;top:26.43016%;transform:translate(-50%,-50%);}
+59.3750%{left:8.42652%;top:22.22149%;transform:translate(-50%,-50%);}
+60.9375%{left:11.34948%;top:18.28034%;transform:translate(-50%,-50%);}
+62.5000%{left:14.64466%;top:14.64466%;transform:translate(-50%,-50%);}
+64.0625%{left:18.28034%;top:11.34948%;transform:translate(-50%,-50%);}
+65.6250%{left:22.22149%;top:8.42652%;transform:translate(-50%,-50%);}
+67.1875%{left:26.43016%;top:5.90394%;transform:translate(-50%,-50%);}
+68.7500%{left:30.86583%;top:3.80602%;transform:translate(-50%,-50%);}
+70.3125%{left:35.48577%;top:2.15298%;transform:translate(-50%,-50%);}
+71.8750%{left:40.24548%;top:0.96074%;transform:translate(-50%,-50%);}
+73.4375%{left:45.09914%;top:0.24076%;transform:translate(-50%,-50%);}
+75.0000%{left:50.00000%;top:0.00000%;transform:translate(-50%,-50%);}
+76.5625%{left:54.90086%;top:0.24076%;transform:translate(-50%,-50%);}
+78.1250%{left:59.75452%;top:0.96074%;transform:translate(-50%,-50%);}
+79.6875%{left:64.51423%;top:2.15298%;transform:translate(-50%,-50%);}
+81.2500%{left:69.13417%;top:3.80602%;transform:translate(-50%,-50%);}
+82.8125%{left:73.56984%;top:5.90394%;transform:translate(-50%,-50%);}
+84.3750%{left:77.77851%;top:8.42652%;transform:translate(-50%,-50%);}
+85.9375%{left:81.71966%;top:11.34948%;transform:translate(-50%,-50%);}
+87.5000%{left:85.35534%;top:14.64466%;transform:translate(-50%,-50%);}
+89.0625%{left:88.65052%;top:18.28034%;transform:translate(-50%,-50%);}
+90.6250%{left:91.57348%;top:22.22149%;transform:translate(-50%,-50%);}
+92.1875%{left:94.09606%;top:26.43016%;transform:translate(-50%,-50%);}
+93.7500%{left:96.19398%;top:30.86583%;transform:translate(-50%,-50%);}
+95.3125%{left:97.84702%;top:35.48577%;transform:translate(-50%,-50%);}
+96.8750%{left:99.03926%;top:40.24548%;transform:translate(-50%,-50%);}
+98.4375%{left:99.75924%;top:45.09914%;transform:translate(-50%,-50%);}
+100.0000%{left:100.00000%;top:50.00000%;transform:translate(-50%,-50%);}
+}
+.ths-film-orbit{box-sizing:border-box;}
+.hero h1{overflow-wrap:normal;}
+@media(max-width:640px){.hero h1{font-size:clamp(28px,7.8vw,42px);line-height:1.14;}}

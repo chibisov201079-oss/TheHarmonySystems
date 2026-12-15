@@ -153,7 +153,7 @@ function toggleCatalog(){
       box.style.maxHeight = '0px';
     });
     btn.setAttribute('aria-expanded', 'false');
-    text.textContent = 'Показать каталог (21 индикатор)';
+    text.textContent = 'Показать каталог индикаторов';
   } else {
     box.classList.add('open');
     box.style.maxHeight = box.scrollHeight + 'px';
