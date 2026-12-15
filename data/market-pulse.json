@@ -1,7 +1,11 @@
 {
-  "updated_at": "2026-12-15T13:31:37.595084Z",
-  "next_update_at": "2026-12-15T14:01:37.595084Z",
-  "forex_updated_at": "2026-08-17T00:00:00Z",
+  "updated_at": "2026-12-15T13:36:18.097445Z",
+  "next_update_at": "2026-12-15T14:06:18.097445Z",
+  "forex_updated_at": "2026-12-15T13:36:18.097445Z",
+  "fx_attempts": {
+    "XAU": "2026-12-15T13:36:18.097445Z",
+    "EURUSD": "2026-12-15T13:36:18.097445Z"
+  },
   "assets": {
     "BTC": {
       "score": 20,
@@ -72,70 +76,80 @@
       "symbol": "ETHUSDT"
     },
     "XAU": {
-      "score": 50,
+      "score": 38,
       "status": "flat",
       "indicators": {
-        "macd": "neutral",
-        "adx": "neutral",
-        "rsi": "neutral",
+        "macd": "buy",
+        "adx": "sell",
+        "rsi": "sell",
         "mfi": "neutral",
         "bb": "neutral"
       },
       "history_14d": [
+        0,
+        25,
+        25,
+        25,
         50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50
+        62,
+        62,
+        62,
+        62,
+        62,
+        38,
+        62,
+        62,
+        38
       ],
       "price_context": {
-        "prev_day_high": 0,
-        "prev_day_low": 0,
-        "session_high": 0,
-        "session_low": 0
-      }
+        "prev_day_high": 3741.088,
+        "prev_day_low": 3725.995,
+        "session_high": 3747.42,
+        "session_low": 3652.415
+      },
+      "source": "Dukascopy BID",
+      "method": "D1 closed; MACD/ADX/RSI/BB (4 factors); MFI excluded",
+      "candle_date": "2026-12-14",
+      "updated_at": "2026-12-15T13:36:18.097445Z",
+      "data_kind": "closed_daily"
     },
     "EURUSD": {
-      "score": 50,
-      "status": "flat",
+      "score": 12,
+      "status": "short",
       "indicators": {
         "macd": "neutral",
-        "adx": "neutral",
-        "rsi": "neutral",
+        "adx": "sell",
+        "rsi": "sell",
         "mfi": "neutral",
-        "bb": "neutral"
+        "bb": "sell"
       },
       "history_14d": [
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50
+        12,
+        12,
+        0,
+        0,
+        0,
+        0,
+        0,
+        12,
+        12,
+        38,
+        12,
+        12,
+        12,
+        12
       ],
       "price_context": {
-        "prev_day_high": 0,
-        "prev_day_low": 0,
-        "session_high": 0,
-        "session_low": 0
-      }
+        "prev_day_high": 1.07917,
+        "prev_day_low": 1.07798,
+        "session_high": 1.07904,
+        "session_low": 1.07368
+      },
+      "source": "Dukascopy BID",
+      "method": "D1 closed; MACD/ADX/RSI/BB (4 factors); MFI excluded",
+      "candle_date": "2026-12-14",
+      "updated_at": "2026-12-15T13:36:18.097445Z",
+      "data_kind": "closed_daily"
     }
   },
   "fear_greed": {
