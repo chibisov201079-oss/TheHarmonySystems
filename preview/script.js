@@ -23,23 +23,23 @@ document.querySelectorAll('.tier-pw').forEach(function(el){
   });
 });
 const lbData=[
-  {src:'assets/img-009.webp',cap:'Apex Zenith Pro v10.1 — Flagship · BTCUSDT'},
-  {src:'assets/img-032.webp',cap:'Harmony Engine v10.2.0 — MAX ALPHA · AI Score'},
-  {src:'assets/img-011.webp',cap:'Radar Harmony v9.2 — SHORT 84% · ETH/USDT'},
-  {src:'assets/img-012.webp',cap:'ANP v4.4 CRYPTO — BOS · SWEEP · AUTO TP/SL'},
-  {src:'assets/img-013.webp',cap:'ASM v3.3 PRO — Adaptive Scalp Master · 263 сделки'},
-  {src:'assets/img-014.webp',cap:'Apex Orca v2.3 — Whale Tracker · Cluster · ETH/USDT'},
-  {src:'assets/img-015.webp',cap:'ORB Ultimate v2.5 — Opening Range Breakout · ETH/USDT'},
-  {src:'assets/img-016.webp',cap:'AZP v5.2 Full — LONG Signal · TP1/TP2/TP3 · ETH/USDT'},
-  {src:'assets/img-017.webp',cap:'LCE ATA v2.4.4 — SMC: CHoCH · BOS · Auto-Analysis'},
-  {src:'assets/img-019.webp',cap:'Stoch Ultimate — BEARISH · Hidden Divergence · MTF'},
-  {src:'assets/img-020.webp',cap:'Apex Zenith TrendFlow Pro v7.3 — Order Flow · LONG MED 63%'},
-  {src:'assets/img-021.webp',cap:'Oracle Goyaline v7.0 — CRYPTO · BTC/USDT · Daily'},
-  {src:'assets/img-022.webp',cap:'Octopus Scanner v25.1 — Multi-Asset · IMPULSE UP · FET/NEAR'},
-  {src:'assets/img-023.webp',cap:'BTC DCA v3.7 — STRONG DCA · Score 11/23 · Weekly'},
-  {src:'assets/img-033.webp',cap:'Turtle X Terminal v7.0 — SCORE 70f · H4 · READY'},
-  {src:'assets/img-027.webp',cap:'Apex Execution Framework v1.2 — STAGE A · ACTIVE LONG'},
-  {src:'assets/img-028.webp',cap:'EMA v2 Cloud Squeeze — BEAR SWEEP · Cloud · BTC/USDT'},
+  {src:'assets/img-009.webp',cap:'Apex Zenith Pro v10.1 - Flagship · BTCUSDT'},
+  {src:'assets/img-032.webp',cap:'Harmony Engine v10.2.0 - MAX ALPHA · AI Score'},
+  {src:'assets/img-011.webp',cap:'Radar Harmony v9.2 - SHORT 84% · ETH/USDT'},
+  {src:'assets/img-012.webp',cap:'ANP v4.4 CRYPTO - BOS · SWEEP · AUTO TP/SL'},
+  {src:'assets/img-013.webp',cap:'ASM v3.3 PRO - Adaptive Scalp Master · 263 сделки'},
+  {src:'assets/img-014.webp',cap:'Apex Orca v2.3 - Whale Tracker · Cluster · ETH/USDT'},
+  {src:'assets/img-015.webp',cap:'ORB Ultimate v2.5 - Opening Range Breakout · ETH/USDT'},
+  {src:'assets/img-016.webp',cap:'AZP v5.2 Full - LONG Signal · TP1/TP2/TP3 · ETH/USDT'},
+  {src:'assets/img-017.webp',cap:'LCE ATA v2.4.4 - SMC: CHoCH · BOS · Auto-Analysis'},
+  {src:'assets/img-019.webp',cap:'Stoch Ultimate - BEARISH · Hidden Divergence · MTF'},
+  {src:'assets/img-020.webp',cap:'Apex Zenith TrendFlow Pro v7.3 - Order Flow · LONG MED 63%'},
+  {src:'assets/img-021.webp',cap:'Oracle Goyaline v7.0 - CRYPTO · BTC/USDT · Daily'},
+  {src:'assets/img-022.webp',cap:'Octopus Scanner v25.1 - Multi-Asset · IMPULSE UP · FET/NEAR'},
+  {src:'assets/img-023.webp',cap:'BTC DCA v3.7 - STRONG DCA · Score 11/23 · Weekly'},
+  {src:'assets/img-033.webp',cap:'Turtle X Terminal v7.0 - SCORE 70f · H4 · READY'},
+  {src:'assets/img-027.webp',cap:'Apex Execution Framework v1.2 - STAGE A · ACTIVE LONG'},
+  {src:'assets/img-028.webp',cap:'EMA v2 Cloud Squeeze - BEAR SWEEP · Cloud · BTC/USDT'},
 ];
 let lbIdx=0;
 function openLb(i){lbIdx=i||0;lbLastFocus=document.activeElement;document.getElementById('lb-img').src=lbData[lbIdx].src;document.getElementById('lb-cap').textContent=lbData[lbIdx].cap;document.getElementById('lb').classList.add('open');document.body.style.overflow='hidden';var c=document.querySelector('.lb-close');if(c)c.focus();}
@@ -90,7 +90,7 @@ function filterInds(cat,btn){
         c.style.display = '';
         if (!reduceMotion && wasHidden) c.classList.add('filter-entering');
       } else if (!wasHidden){
-        // была видна — сначала плавно уходим, потом уже display:none
+        // была видна - сначала плавно уходим, потом уже display:none
         if (reduceMotion){
           c.style.display = 'none';
         } else {
@@ -114,7 +114,7 @@ function filterInds(cat,btn){
     allCards.forEach(function(c){
       if (c.style.display === 'none' || c.classList.contains('filter-hiding')) return;
       var first = firstRects.get(c);
-      if (!first) return; // была скрыта — за неё отвечает filter-entering
+      if (!first) return; // была скрыта - за неё отвечает filter-entering
       var last = c.getBoundingClientRect();
       var dx = first.left - last.left;
       var dy = first.top - last.top;
@@ -183,7 +183,7 @@ document.body.classList.add('ready');
 // ══ SCROLL ANIMATIONS ══
 document.body.classList.add('ready');
 
-// ══ PARALLAX (hero layers) — очень лёгкий, уважает prefers-reduced-motion ══
+// ══ PARALLAX (hero layers) - очень лёгкий, уважает prefers-reduced-motion ══
 (function(){
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var aurora = document.querySelector('.hero-aurora');
@@ -196,7 +196,7 @@ document.body.classList.add('ready');
   var ticking = false;
   function updateParallax(){
     var rect = hero.getBoundingClientRect();
-    // работаем только пока hero виден на экране — экономим на расчётах ниже
+    // работаем только пока hero виден на экране - экономим на расчётах ниже
     if (rect.bottom < 0 || rect.top > window.innerHeight){ ticking = false; return; }
     var scrolled = Math.max(0, Math.min(400, -rect.top)); // 0 в начале, растёт по мере скролла вниз
     if (aurora) aurora.style.transform = 'translateY(' + (scrolled * 0.12) + 'px)';
@@ -361,14 +361,14 @@ setTimeout(() => {
 
 // ══ NEW INDICATORS LIGHTBOX ══
 const newLbData = {
-  cluster_radar: {src:'assets/img-008.webp', cap:'Apex Cluster Radar v2.7 — CVD · Delta · Whales · Volume Profile · MAX ALPHA'},
+  cluster_radar: {src:'assets/img-008.webp', cap:'Apex Cluster Radar v2.7 - CVD · Delta · Whales · Volume Profile · MAX ALPHA'},
 
   turtle_x_v7: {src:'assets/img-026.webp', cap:'Turtle X Terminal v7.0 - STRONG TREND - SCORE 70 - H4 - Protected Free'},
 
-  apex_core: {src:'assets/img-024.webp', cap:'Apex Core v3.7 [THS] — Full Execution · JSON TA Bridge · Protected Free'},
-  harmony_trinity: {src:'assets/img-034.webp', cap:'Harmony Trinity HMS v2.4.1 — ТС1·ТС2·ТС3 · HTF Confluence · Free'},
-  turtle_x_v14: {src:'assets/img-035.webp', cap:'Turtle X Terminal v14.6 — Adaptive Scoring · SMC v3 · MAX ALPHA'},
-  smart_flow: {src:'assets/img-018.webp', cap:'Smart Flow [THS] — SCALP SNIPER · Flow/Confluence · Cluster зоны · Free'}
+  apex_core: {src:'assets/img-024.webp', cap:'Apex Core v3.7 [THS] - Full Execution · JSON TA Bridge · Protected Free'},
+  harmony_trinity: {src:'assets/img-034.webp', cap:'Harmony Trinity HMS v2.4.1 - ТС1·ТС2·ТС3 · HTF Confluence · Free'},
+  turtle_x_v14: {src:'assets/img-035.webp', cap:'Turtle X Terminal v14.6 - Adaptive Scoring · SMC v3 · MAX ALPHA'},
+  smart_flow: {src:'assets/img-018.webp', cap:'Smart Flow [THS] - SCALP SNIPER · Flow/Confluence · Cluster зоны · Free'}
 };
 function openLbNew(key){
   const d = newLbData[key];
@@ -430,7 +430,7 @@ function openLbNew(key){
   const cards = document.querySelectorAll('.ind-card');
   if(!cards.length || !window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
 
-  const MAX_TILT = 5; // degrees — subtle, not dizzying
+  const MAX_TILT = 5; // degrees - subtle, not dizzying
 
   cards.forEach(card => {
     const img = card.querySelector('.ind-img');
@@ -497,7 +497,7 @@ function openLbNew(key){
   });
 })();
 
-// ══ RIPPLE — вспышка от точки клика на кнопках ══
+// ══ RIPPLE - вспышка от точки клика на кнопках ══
 document.querySelectorAll('.btn-outline').forEach(function(btn){
   btn.addEventListener('pointerdown', function(e){
     var rect = btn.getBoundingClientRect();
@@ -508,7 +508,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
   });
 });
 
-// ══ MAGNETIC BUTTONS — только для точных указателей (мышь), не для touch ══
+// ══ MAGNETIC BUTTONS - только для точных указателей (мышь), не для touch ══
 (function(){
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
@@ -551,7 +551,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
   var mpGaugePath = document.getElementById('mpGaugeFill');
   var mpGaugeLen = mpGaugePath ? mpGaugePath.getTotalLength() : 0;
   var mpCardRevealed = false;
-  var mpPendingGauge = null; // {frac, color} — ждёт появления карточки в вьюпорте
+  var mpPendingGauge = null; // {frac, color} - ждёт появления карточки в вьюпорте
   var mpCountdownTimer = null;
 
   // ── Fear & Greed gauge (тот же полукруг, отдельная карточка "Рыночный контекст") ──
@@ -628,7 +628,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
 
     if (!an){
       // Данных ещё нет (например, бэкенд обновили, но Action с новым
-      // полем market_analytics ещё не запускался) — ничего не трогаем,
+      // полем market_analytics ещё не запускался) - ничего не трогаем,
       // чтобы не мешать реальные и демо-цифры в одной карточке.
       return;
     }
@@ -680,14 +680,14 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
   function mctxRenderCapitalFlows(cf, fallbackUpdatedIso){
     var card = document.getElementById('mctxCf');
     if (!card) return;
-    if (!cf) return; // данных ещё нет — не мешаем реальные и демо-цифры
+    if (!cf) return; // данных ещё нет - не мешаем реальные и демо-цифры
 
     var tierMap = {low: 'cfRowsLow', medium: 'cfRowsMedium', high: 'cfRowsHigh'};
     Object.keys(tierMap).forEach(function(tier){
       var container = document.getElementById(tierMap[tier]);
       if (!container) return;
       var rows = (cf.risk_tiers && cf.risk_tiers[tier]) || [];
-      if (!rows.length) return; // для этого тира данные не пришли — не затираем прежнее
+      if (!rows.length) return; // для этого тира данные не пришли - не затираем прежнее
 
       var html = rows.map(function(r){
         var chg = r.change_7d_pct;
@@ -717,7 +717,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     if (!scoreEl || !labelEl) return;
 
     if (!fearGreed){
-      // Аналогично market_analytics: не трогаем DOM, если данных нет —
+      // Аналогично market_analytics: не трогаем DOM, если данных нет -
       // лучше оставить последнее валидное состояние, чем показать разнобой.
       return;
     }
@@ -794,7 +794,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
         mpGaugePath.style.stroke = gaugeColor;
         mpGaugePath.style.strokeDasharray = (mpGaugeLen*frac) + ' ' + mpGaugeLen;
       } else {
-        // Карточка ещё не в зоне видимости — держим gauge на нуле и
+        // Карточка ещё не в зоне видимости - держим gauge на нуле и
         // запоминаем целевое значение; заполнение анимируется, когда
         // пользователь реально доскроллит (см. IntersectionObserver ниже).
         mpPendingGauge = {frac: frac, color: gaugeColor};
@@ -829,11 +829,11 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     if (!MP_DATA || this.disabled || mpLoadFailed || Date.now()-Date.parse(MP_DATA.assets[mpCurrentAsset]?.updated_at || (['XAU','EURUSD'].includes(mpCurrentAsset)?MP_DATA.forex_updated_at:MP_DATA.updated_at))>3600000) return;
     var data = MP_DATA.assets[mpCurrentAsset];
     if (!data) return;
-    var text = 'THS Market Pulse — ' + mpCurrentAsset + ': ' + data.score + '% (' + STATUS_LABELS[data.status] + ')';
+    var text = 'THS Market Pulse - ' + mpCurrentAsset + ': ' + data.score + '% (' + STATUS_LABELS[data.status] + ')';
     if (navigator.share){
       navigator.share({ title:'THS Market Pulse', text:text, url: location.href }).catch(function(){});
     } else if (navigator.clipboard){
-      navigator.clipboard.writeText(text + ' — ' + location.href);
+      navigator.clipboard.writeText(text + ' - ' + location.href);
       var btn = document.getElementById('mpShare');
       var old = btn.textContent;
       btn.textContent = '✓ Скопировано';
@@ -898,7 +898,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
           mpCardRevealed = true;
           mpCard.classList.add('in-view');
           if (mpPendingGauge && mpGaugePath){
-            // небольшая задержка — чтобы браузер успел применить strokeDasharray:0
+            // небольшая задержка - чтобы браузер успел применить strokeDasharray:0
             // до перехода на целевое значение, иначе transition не сыграет
             requestAnimationFrame(function(){
               if (!mpPendingGauge) return;
@@ -912,7 +912,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     }, {threshold: 0.35});
     mpGaugeObs.observe(mpCard);
   } else {
-    mpCardRevealed = true; // без поддержки IntersectionObserver — просто показываем сразу
+    mpCardRevealed = true; // без поддержки IntersectionObserver - просто показываем сразу
     if (mpCard) mpCard.classList.add('in-view');
   }
 
@@ -975,7 +975,7 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
   });
 })();
 
-/* THS WEBSITE 2.0 — stage 03: optical pointer reflection and idle motion. */
+/* THS WEBSITE 2.0 - stage 03: optical pointer reflection and idle motion. */
 (function(){
   const hero = document.querySelector('.hero');
   const chart = document.querySelector('.hero-chart');
@@ -1014,7 +1014,7 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
   syncVisibility();
 })();
 
-/* THS WEBSITE 2.0 — stage 06: responsive navigation */
+/* THS WEBSITE 2.0 - stage 06: responsive navigation */
 (function(){
   const menu=document.getElementById('ths-mobile-menu');
   if(!menu)return;
