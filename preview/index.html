@@ -15,7 +15,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=core6">
+<link rel="stylesheet" href="styles.css?v=video7">
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://chibisov201079-oss.github.io/TheHarmonySystems/preview/">
@@ -38,7 +38,7 @@
        дают только настоящие HTTP-заголовки сервера (недоступно на
        статическом GitHub Pages без прокси вроде Cloudflare). -->
   <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com https://www.googletagmanager.com https://mc.yandex.ru https://*.yandex.ru; img-src 'self' data: https:; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://mc.yandex.ru https://*.yandex.ru https://data-api.binance.vision; frame-src https://mc.yandex.ru;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com https://www.googletagmanager.com https://mc.yandex.ru https://*.yandex.ru; img-src 'self' data: https:; media-src 'self' blob: data:; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://mc.yandex.ru https://*.yandex.ru https://data-api.binance.vision; frame-src https://mc.yandex.ru;">
   
 </head>
 <body id="ths-top">
@@ -83,7 +83,7 @@
 </div>
 
 <section class="hero" id="ths-main" tabindex="-1">
-<div style="position:relative;z-index:5;margin:0 auto 16px;padding:8px 14px;border:1px solid #786548;border-radius:8px;color:#ead8ad;background:#181c24;font:600 12px/1.5 sans-serif;text-align:center;">THS WEBSITE 2.0 · ROUND CORE 6 — <a href="../" style="color:#ead8ad;text-decoration:underline;">действующий сайт</a></div>
+<div style="position:relative;z-index:5;margin:0 auto 16px;padding:8px 14px;border:1px solid #786548;border-radius:8px;color:#ead8ad;background:#181c24;font:600 12px/1.5 sans-serif;text-align:center;">THS WEBSITE 2.0 · VIDEO FIX 7 — <a href="../" style="color:#ead8ad;text-decoration:underline;">действующий сайт</a></div>
   <div class="hero-aurora"></div>
   <div class="hero-bg"></div>
   <!-- PLANET + AURORA background like TradingView website -->
@@ -245,14 +245,16 @@
 
   <!-- THS DIGITAL UNIVERSE — 15-second MP4 film -->
   <figure class="ths-universe" aria-label="Технологическая вселенная The Harmony Systems">
-    <input type="checkbox" id="ths-universe-pause" class="ths-universe-pause">
-    <div class="ths-universe-stage">
-      <video class="ths-universe-video" id="ths-universe-video" muted loop playsinline preload="auto" poster="universe-core6-poster.jpg" aria-label="15-секундная космическая заставка THS">
-        <source src="universe-core6.mp4" type="video/mp4">
+    <div class="ths-universe-stage" id="ths-film-stage">
+      <div class="ths-film-fallback" aria-hidden="true"><i class="ths-film-orbit orbit-one"><b></b></i><i class="ths-film-orbit orbit-two"><b></b></i><i class="ths-film-orbit orbit-three"><b></b></i><div class="ths-film-nucleus"></div></div>
+      <video class="ths-universe-video" id="ths-universe-video" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="universe-core6-poster.jpg?rev=7" aria-label="15-секундная космическая заставка THS">
+        <source src="universe-core7.mp4" type="video/mp4">
+        <source src="universe-core7.webm" type="video/webm">
       </video>
       <span class="ths-u-stage-mark" aria-hidden="true">THS · DIGITAL UNIVERSE · FILM</span>
     </div>
-    <figcaption class="ths-u-caption"><span>THE HARMONY SYSTEMS <small>ENGINEERED FOR PRECISION</small></span><label for="ths-universe-pause" class="ths-u-pause-label"><span class="ths-u-pause-on">Ⅱ Пауза</span><span class="ths-u-pause-off">▶ Продолжить</span></label></figcaption>
+    <figcaption class="ths-u-caption"><span>THE HARMONY SYSTEMS <small>ENGINEERED FOR PRECISION</small><small id="ths-film-status" role="status">Загрузка видео…</small></span><button type="button" id="ths-film-toggle" class="ths-u-pause-label">▶ Видео</button></figcaption>
+    <div class="ths-film-help"><a href="universe-core7.mp4" target="_blank" rel="noopener">Открыть MP4 отдельно</a></div>
   </figure>
 
   <!-- TIER PLANETS — 4 пакета на орбите планеты-рынка -->
@@ -1530,7 +1532,7 @@
     <button type="button" class="consent-btn consent-decline" onclick="handleConsent(false)">Отклонить</button>
   </div>
 </div>
-<script src="script.js?v=core6"></script>
+<script src="script.js?v=video7"></script>
 
 </body>
 </html>

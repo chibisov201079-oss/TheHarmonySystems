@@ -125,3 +125,7 @@ subprocess.run(["ffprobe","-v","error","-show_entries","format=duration,size","-
 # Keep the earlier direct links functional as aliases.
 shutil.copyfile(OUT/"universe-core6.mp4",OUT/"universe.mp4")
 shutil.copyfile(OUT/"universe-core6-poster.jpg",OUT/"universe-poster.jpg")
+
+# Generate a separately named browser-compatible pair for preview 7.
+shutil.copyfile(OUT/"universe-core6.mp4",OUT/"universe-core7.mp4")
+subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(OUT/"universe-core7.mp4"),"-c:v","libvpx-vp9","-b:v","0","-crf","34","-an",str(OUT/"universe-core7.webm")],check=True)

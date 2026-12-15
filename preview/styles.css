@@ -2035,3 +2035,21 @@ html { scroll-padding-top:var(--ths-header-offset); }
 .ths-universe-video{z-index:1;}
 .ths-u-stage-mark{z-index:2;}
 .ths-universe-video.ths-media-failed{visibility:hidden;}
+
+/* Film always has a moving procedural fallback, until real frames advance. */
+.ths-universe-stage::before{display:none;}
+.ths-film-fallback{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#294238 0%,#101820 38%,#090d14 78%);}
+.ths-film-nucleus{position:absolute;left:50%;top:48%;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#12211d url("logo_hs.png") center/122% auto no-repeat;border:2px solid #dfb675;box-shadow:0 0 25px #46d99755,inset 0 0 10px #d3ad69;z-index:1;}
+.ths-film-orbit{position:absolute;left:50%;top:48%;width:77%;height:64%;transform:translate(-50%,-50%);border:1px solid #a88b5b70;border-radius:50%;}
+.ths-film-orbit b{position:absolute;left:50%;top:50%;width:9%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff0c5,#c09759 28%,#675137 65%,#171a20 96%);box-shadow:0 0 8px #d3ad6960;animation:thsFallbackOrbit 15s linear infinite;}
+.ths-film-orbit.orbit-two{width:60%;height:46%;}.orbit-two b{background:radial-gradient(circle at 28% 25%,#c5ffe8,#5baa93 34%,#12392f 96%);animation-delay:-5s;animation-duration:19s;}
+.ths-film-orbit.orbit-three{width:43%;height:29%;}.orbit-three b{background:radial-gradient(circle at 28% 25%,#e0f5ff,#849ba3 34%,#243640 96%);animation-delay:-9s;animation-duration:23s;}
+@keyframes thsFallbackOrbit{0%,100%{left:0%;top:50%;transform:translate(-50%,-50%);}25%{left:50%;top:0%;transform:translate(-50%,-50%);}50%{left:100%;top:50%;transform:translate(-50%,-50%);}75%{left:50%;top:100%;transform:translate(-50%,-50%);}}
+.ths-universe-video{opacity:0;pointer-events:none;}
+.ths-film-playing .ths-universe-video{opacity:1;}
+.ths-film-playing .ths-film-fallback{visibility:hidden;}
+.ths-film-playing .ths-film-orbit b{animation-play-state:paused;}
+.ths-u-pause-label{display:flex!important;background:#20232b;min-width:90px;}
+.ths-film-help{padding:0 12px 9px;font-size:11px;text-align:right;}.ths-film-help a{color:#bfae8b;text-decoration:underline;}
+#ths-film-status{letter-spacing:0;color:#b6bac5;max-width:240px;}
+@media(prefers-reduced-motion:reduce){.ths-film-orbit b{animation:none;}.ths-film-orbit.orbit-two b{left:90%;top:25%;}.ths-film-orbit.orbit-three b{left:40%;top:100%;}}

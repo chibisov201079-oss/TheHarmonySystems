@@ -1072,18 +1072,26 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
   });
 })();
 
-/* Preview film playback; silent inline on phones, respect reduced motion. */
-(function(){
-  const video=document.getElementById('ths-universe-video'),pause=document.getElementById('ths-universe-pause');
-  if(!video||!pause)return;
-  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
-  let visible=true;
-  function sync(){if(reduce.matches||pause.checked||document.hidden||!visible){video.pause();return;}video.muted=true;video.play().catch(()=>{pause.checked=true;});}
-  pause.addEventListener('change',sync);
-  document.addEventListener('visibilitychange',sync);
-  if(reduce.addEventListener)reduce.addEventListener('change',sync);
-  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:.1}).observe(video);
-  sync();
-})();
 
-(function(){const v=document.getElementById('ths-universe-video');if(!v)return;const fail=()=>{v.classList.add('ths-media-failed');};v.addEventListener('error',fail);v.querySelector('source')?.addEventListener('error',fail);v.addEventListener('loadeddata',()=>v.classList.remove('ths-media-failed'));})();
+/* Native video playback with explicit user gesture and truthful status. */
+(function(){
+ const v=document.getElementById('ths-universe-video'),b=document.getElementById('ths-film-toggle'),s=document.getElementById('ths-film-status'),stage=document.getElementById('ths-film-stage');
+ if(!v||!b||!s||!stage)return;
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let userPaused=false, started=false, attempted=false, lastTime=0, advanced=false;
+ function state(message){s.textContent=message;}
+ function playing(){stage.classList.add('ths-film-playing');b.textContent='Ⅱ Пауза';state('Видео воспроизводится');}
+ function fallback(message){stage.classList.remove('ths-film-playing');b.textContent='▶ Видео';state(message);}
+ v.muted=true;v.defaultMuted=true;v.playsInline=true;
+ v.addEventListener('timeupdate',()=>{if(v.currentTime>lastTime+.04){advanced=true;playing();}lastTime=v.currentTime;});
+ v.addEventListener('playing',()=>{started=true;b.textContent='Ⅱ Пауза';state('Воспроизведение…');});
+ v.addEventListener('pause',()=>{b.textContent='▶ Видео';if(advanced)state('Пауза');});
+ v.addEventListener('waiting',()=>state('Буферизация…'));
+ v.addEventListener('error',()=>fallback('Видео недоступно. Показана резервная анимация.'));
+ function play(manual){if(manual){userPaused=false;if(v.error){v.load();} } attempted=true;v.muted=true;const promise=v.play();if(promise&&promise.catch)promise.catch(()=>fallback('Нажмите ▶ Видео для запуска.'));}
+ b.addEventListener('click',()=>{if(!v.paused){userPaused=true;v.pause();}else play(true);});
+ if(!reduced){play(false);v.addEventListener('canplay',()=>{if(!userPaused&&v.paused&&!started)play(false);},{once:true});}
+ else{v.autoplay=false;v.pause();fallback('Автоанимация отключена настройками устройства.');}
+ setTimeout(()=>{if(!advanced&&!userPaused&&!reduced)fallback('Нет движения видео. Нажмите ▶ Видео.');},4500);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause();else if(!userPaused&&!reduced&&started)play(false);});
+})();
