@@ -16,6 +16,7 @@ function closeTier(){
 }
 /* Cursor demo — auto-clicks PRO planet after 3s */
 (function(){
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var timer=setTimeout(function(){
     if(window._tierDemoStopped)return;
     var proPlanet=document.querySelector('.tier-pw[data-tier="pro"] .tier-pl');
@@ -215,7 +216,7 @@ document.body.classList.add('ready');
     var rect = hero.getBoundingClientRect();
     // работаем только пока hero виден на экране — экономим на расчётах ниже
     if (rect.bottom < 0 || rect.top > window.innerHeight){ ticking = false; return; }
-    var scrolled = -rect.top; // 0 в начале, растёт по мере скролла вниз
+    var scrolled = Math.max(0, Math.min(400, -rect.top)); // 0 в начале, растёт по мере скролла вниз
     if (aurora) aurora.style.transform = 'translateY(' + (scrolled * 0.12) + 'px)';
     if (bg) bg.style.transform = 'translateY(' + (scrolled * 0.06) + 'px)';
     if (planet) planet.style.transform = 'translateY(' + (scrolled * 0.18) + 'px)';
@@ -230,12 +231,16 @@ document.body.classList.add('ready');
   }, {passive:true});
 })();
 
-const obs = new IntersectionObserver(entries => {
+const thsReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const thsCanObserve = 'IntersectionObserver' in window && !thsReducedMotion;
+const obs = thsCanObserve ? new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); }
   });
-}, { threshold: .08, rootMargin: '0px 0px -30px 0px' });
-document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
+}, { threshold: 0 }) : null;
+document.querySelectorAll('.fade-up').forEach(el => {
+  if (obs) obs.observe(el); else el.classList.add('in');
+});
 setTimeout(() => {
   document.querySelectorAll('.fade-up').forEach(el => {
     if (el.getBoundingClientRect().top < window.innerHeight + 50) el.classList.add('in');
@@ -246,6 +251,7 @@ setTimeout(() => {
 (function () {
   const cards = document.querySelectorAll('.ind-card');
   if (!cards.length) return;
+  if (!thsCanObserve) { cards.forEach(card => card.classList.add('visible')); return; }
   const obsCards = new IntersectionObserver(entries => {
     entries.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('visible'); obsCards.unobserve(e.target); }
@@ -277,6 +283,13 @@ setTimeout(() => {
   }
   const els = document.querySelectorAll('[data-counter]');
   if (!els.length) return;
+  if (!thsCanObserve) {
+    els.forEach(el => {
+      const n = Number(el.dataset.counter);
+      if (Number.isFinite(n)) el.textContent = (el.dataset.prefix || '') + n.toFixed(parseInt(el.dataset.decimals) || 0) + (el.dataset.suffix || '');
+    });
+    return;
+  }
   const obsCounter = new IntersectionObserver(entries => {
     entries.forEach(e => {
       if (e.isIntersecting) { animateCounter(e.target); obsCounter.unobserve(e.target); }
@@ -391,9 +404,10 @@ function openLbNew(key){
 
 // ══ PARTICLE BURST on CTA click ══
 (function(){
-  const colors = ['#26a69a', '#2962ff', '#00e5cc', '#f0b90b'];
+  const colors = ['#26a69a', '#ead8ad', '#cba76a'];
   function burst(x, y){
-    const count = 14;
+    if (!Element.prototype.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const count = 7;
     for(let i = 0; i < count; i++){
       const p = document.createElement('div');
       p.className = 'particle';
@@ -421,7 +435,7 @@ function openLbNew(key){
   // Attach to all primary CTA buttons
   document.addEventListener('click', function(e){
     const btn = e.target.closest('.btn-primary, .nav-cta, .price-btn');
-    if(btn){
+    if(btn && e.detail > 0){
       burst(e.clientX, e.clientY);
     }
   });
@@ -431,9 +445,9 @@ function openLbNew(key){
 // ══ TILT 3D CARDS ══
 (function(){
   const cards = document.querySelectorAll('.ind-card');
-  if(!cards.length) return;
+  if(!cards.length || !window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
 
-  const MAX_TILT = 8; // degrees — subtle, not dizzying
+  const MAX_TILT = 5; // degrees — subtle, not dizzying
 
   cards.forEach(card => {
     const img = card.querySelector('.ind-img');
@@ -470,9 +484,9 @@ function openLbNew(key){
 // ══ TILT 3D PRICING CARDS ══
 (function(){
   const cards = document.querySelectorAll('.price-card');
-  if(!cards.length) return;
+  if(!cards.length || !window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
 
-  const MAX_TILT = 6; // slightly gentler for bigger cards
+  const MAX_TILT = 4; // slightly gentler for bigger cards
 
   cards.forEach(card => {
     card.addEventListener('mousemove', (e) => {
@@ -1023,4 +1037,43 @@ function handleConsent(accepted){
       }
     });
   });
+})();
+
+/* THS WEBSITE 2.0 — stage 03: optical pointer reflection and idle motion. */
+(function(){
+  const hero = document.querySelector('.hero');
+  const chart = document.querySelector('.hero-chart');
+  const motion = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  if (chart && motion) {
+    let frame = 0, x = 0, y = 0;
+    function reset() {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      chart.classList.remove('ths-pointer-light');
+    }
+    chart.addEventListener('pointermove', function(e) {
+      if (!motion.matches || e.pointerType !== 'mouse') return;
+      x = e.clientX; y = e.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(function(){
+        frame = 0;
+        const rect = chart.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        chart.style.setProperty('--ths-light-x', Math.max(0, Math.min(100, (x - rect.left) / rect.width * 100)) + '%');
+        chart.style.setProperty('--ths-light-y', Math.max(0, Math.min(100, (y - rect.top) / rect.height * 100)) + '%');
+        chart.classList.add('ths-pointer-light');
+      });
+    }, {passive:true});
+    chart.addEventListener('pointerleave', reset);
+    if (motion.addEventListener) motion.addEventListener('change', reset);
+  }
+  if ('IntersectionObserver' in window) {
+    const idle = new IntersectionObserver(entries => {
+      entries.forEach(e => e.target.classList.toggle('ths-motion-offscreen', !e.isIntersecting));
+    });
+    [hero, document.querySelector('.ticker')].filter(Boolean).forEach(el => idle.observe(el));
+  }
+  function syncVisibility(){ document.body.classList.toggle('ths-motion-hidden', document.hidden); }
+  document.addEventListener('visibilitychange', syncVisibility);
+  syncVisibility();
 })();
