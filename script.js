@@ -417,7 +417,7 @@ function openLbNew(key){
 
   // Attach to all primary CTA buttons
   document.addEventListener('click', function(e){
-    const btn = e.target.closest('.btn-primary, .nav-cta, .price-btn');
+    const btn = e.target.closest('.price-btn');
     if(btn && e.detail > 0){
       burst(e.clientX, e.clientY);
     }
@@ -498,7 +498,7 @@ function openLbNew(key){
 })();
 
 // ══ RIPPLE — вспышка от точки клика на кнопках ══
-document.querySelectorAll('.btn-primary, .btn-outline').forEach(function(btn){
+document.querySelectorAll('.btn-outline').forEach(function(btn){
   btn.addEventListener('pointerdown', function(e){
     var rect = btn.getBoundingClientRect();
     var rx = ((e.clientX - rect.left) / rect.width * 100).toFixed(1) + '%';
@@ -515,7 +515,7 @@ document.querySelectorAll('.btn-primary, .btn-outline').forEach(function(btn){
   if (reduceMotion || !finePointer) return;
 
   var MAX_PULL = 8; // px, максимальное притяжение к курсору
-  document.querySelectorAll('.btn-primary, .btn-outline').forEach(function(btn){
+  document.querySelectorAll('.btn-outline').forEach(function(btn){
     // сохраняем базовый hover-подъём (-2px), чтобы магнит его не перекрывал
     btn.addEventListener('mousemove', function(e){
       var rect = btn.getBoundingClientRect();
