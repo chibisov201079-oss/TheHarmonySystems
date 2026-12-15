@@ -1787,3 +1787,50 @@ body.ths-motion-hidden .tier-pl {
 @media (forced-colors: active) {
   .hero .hero-chart::after, .hero .hero-benefit::after, .price-head::after { display: none; }
 }
+
+
+/* THS WEBSITE 2.0 — stage 04: interactive lab; native radio controls, no JS. */
+.ths-lab { scroll-margin-top: 70px; }
+.ths-lab .section-sub { max-width: 760px; color: #b6bac5; }
+.ths-lab-frame {
+  min-inline-size: 0; padding: clamp(14px,3vw,30px);
+  background: var(--ths-glass-face, #1a1f2e);
+  border: 1px solid var(--ths-glass-edge, #645846); border-radius: 16px;
+  box-shadow: var(--ths-glass-depth);
+}
+.ths-lab-frame legend { padding: 0 9px; color: #ead8ad; font: 600 12px var(--mono); }
+.ths-lab-radio { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ths-lab-tabs { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; margin: 0 0 22px; }
+.ths-lab-tabs label { text-align: center; padding: 12px 4px; cursor: pointer; border: 1px solid var(--border2); border-radius: 8px; color: #c3c6cf; font: 600 clamp(10px,2vw,13px) var(--mono); background: rgba(10,13,18,.55); }
+#ths-lab-bull:checked ~ .ths-lab-tabs label[for="ths-lab-bull"] { color: #81e3c5; border-color: #26a69a; background: rgba(38,166,154,.14); }
+#ths-lab-bear:checked ~ .ths-lab-tabs label[for="ths-lab-bear"] { color: #ffa5a3; border-color: #ef5350; background: rgba(239,83,80,.12); }
+#ths-lab-wait:checked ~ .ths-lab-tabs label[for="ths-lab-wait"] { color: #ead8ad; border-color: #cba76a; background: rgba(203,167,106,.13); }
+#ths-lab-bull:focus-visible ~ .ths-lab-tabs label[for="ths-lab-bull"],
+#ths-lab-bear:focus-visible ~ .ths-lab-tabs label[for="ths-lab-bear"],
+#ths-lab-wait:focus-visible ~ .ths-lab-tabs label[for="ths-lab-wait"] { outline: 2px solid #fff; outline-offset: 3px; }
+.ths-lab-panel { display: none; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: clamp(16px,3vw,32px); align-items: center; }
+#ths-lab-bull:checked ~ .ths-lab-panels .ths-lab-bull,
+#ths-lab-bear:checked ~ .ths-lab-panels .ths-lab-bear,
+#ths-lab-wait:checked ~ .ths-lab-panels .ths-lab-wait { display: grid; }
+.ths-lab-bull { --lab-accent: #81e3c5; }
+.ths-lab-bear { --lab-accent: #ffa5a3; }
+.ths-lab-wait { --lab-accent: #ead8ad; }
+.ths-lab-chart { color: var(--lab-accent); background: radial-gradient(ellipse at 20% 0%, rgba(234,216,173,.09), transparent 55%), #11151d; border: 1px solid var(--ths-glass-edge); border-radius: 12px; padding: 16px; box-shadow: inset 0 1px 0 rgba(255,243,215,.13), 0 8px 22px rgba(0,0,0,.28); }
+.ths-lab-chart svg { width: 100%; height: auto; display: block; margin: 8px 0; }
+.ths-lab-kicker, .ths-lab-chart-note { font: 500 10px/1.6 var(--mono); color: #c3c6cf; }
+.ths-lab-checks h3 { margin: 5px 0 14px; color: var(--white); font-size: 20px; }
+.ths-lab-checks dl { margin: 0 0 12px; }
+.ths-lab-checks dl div { padding: 9px 0; border-bottom: 1px solid var(--border2); }
+.ths-lab-checks dt { color: #ead8ad; font: 500 11px/1.6 var(--mono); }
+.ths-lab-checks dd { margin: 3px 0 0; color: #d1d4dc; font-size: 13px; overflow-wrap: anywhere; }
+.ths-lab-decision { display: inline-block; border: 1px solid var(--lab-accent); color: var(--lab-accent); border-radius: 8px; padding: 7px 12px; font-weight: 700; margin-bottom: 8px; }
+.ths-lab-explain, .ths-lab-disclaimer { font-size: 13px; color: #b6bac5; line-height: 1.65; }
+.ths-lab-disclaimer { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border2); }
+.ths-lab-next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.ths-lab-signature { color: #ead8ad; font: 500 12px/1.7 var(--mono); margin-top: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ths-lab-panel { animation: thsLabIn .4s var(--ths-motion-ease, ease-out) both; }
+  @keyframes thsLabIn { from { opacity: .6; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+}
+@media(max-width: 760px) { .ths-lab-panel { grid-template-columns: minmax(0,1fr); } }
+@media(forced-colors: active) { .ths-lab-frame,.ths-lab-chart,.ths-lab-tabs label { background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; } .ths-lab-decision { color: CanvasText; } }
