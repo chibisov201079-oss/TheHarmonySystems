@@ -30,6 +30,7 @@ THS Market Pulse — расчёт композитного индекса рын
 """
 
 import json
+import math
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -295,10 +296,13 @@ def fetch_capital_flow_asset(symbol: str) -> dict:
     else:
         raise ValueError(f"Unknown capital-flow symbol: {symbol}")
     if not series:
-        return None
+        return {"symbol": symbol, "tvl_usd": None, "change_7d_pct": None, "change_30d_pct": None, "data_status": "unavailable"}
+    latest = series[-1].get("tvl")
+    if latest is None or not math.isfinite(float(latest)) or float(latest) <= 0:
+        return {"symbol": symbol, "tvl_usd": None, "change_7d_pct": None, "change_30d_pct": None, "data_status": "unavailable"}
     return {
         "symbol": symbol,
-        "tvl_usd": float(series[-1]["tvl"]),
+        "tvl_usd": float(latest),
         "change_7d_pct": _pct_change_from_series(series, 7),
         "change_30d_pct": _pct_change_from_series(series, 30),
     }

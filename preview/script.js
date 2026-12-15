@@ -690,11 +690,11 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
       if (!rows.length) return; // для этого тира данные не пришли - не затираем прежнее
 
       var html = rows.map(function(r){
-        var chg = r.change_7d_pct;
+        var chg = typeof r.tvl_usd === 'number' && Number.isFinite(r.tvl_usd) && r.tvl_usd > 0 ? r.change_7d_pct : null;
         var chgCls = (chg === null || chg === undefined) ? 'flat' : chg > 0.05 ? 'up' : chg < -0.05 ? 'down' : 'flat';
         return '<div class="cf-row">' +
           '<span class="cf-row-sym">' + r.symbol + '</span>' +
-          '<span class="cf-row-tvl">' + mctxFmtCompact(r.tvl_usd) + '</span>' +
+          '<span class="cf-row-tvl">' + (typeof r.tvl_usd === 'number' && Number.isFinite(r.tvl_usd) && r.tvl_usd > 0 ? mctxFmtCompact(r.tvl_usd) : 'Нет данных') + '</span>' +
           '<span class="cf-row-chg ' + chgCls + '">' + mctxFmtPct(chg) + '</span>' +
         '</div>';
       }).join('');
