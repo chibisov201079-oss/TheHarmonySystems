@@ -140,7 +140,7 @@ def fetch_fear_greed() -> dict:
         r = requests.get("https://api.alternative.me/fng/?limit=1", timeout=15)
         r.raise_for_status()
         js = r.json()["data"][0]
-        return {"value": int(js["value"]), "label": js["value_classification"]}
+        return {"value": int(js["value"]), "label": js["value_classification"], "updated_at": datetime.fromtimestamp(int(js["timestamp"]), timezone.utc).isoformat().replace("+00:00", "Z")}
     except Exception as e:
         print(f"[warn] Fear & Greed fetch failed: {e}", file=sys.stderr)
         return None

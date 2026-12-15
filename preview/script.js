@@ -669,7 +669,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
       if (pctEl) pctEl.textContent = pct.toFixed(1) + '%';
     });
 
-    if (updEl) updEl.textContent = mpFmtAgo(an.updated_at || fallbackUpdatedIso);
+    if (updEl) updEl.textContent = snapshotLabel(an.updated_at,7200000);
   }
 
   function mctxFmtPct(v){
@@ -707,7 +707,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     if (stableEl && cf.stablecoin_mcap_usd != null) stableEl.textContent = mctxFmtCompact(cf.stablecoin_mcap_usd);
 
     var updEl = document.getElementById('cfUpdated');
-    if (updEl) updEl.textContent = mpFmtAgo(cf.updated_at || fallbackUpdatedIso);
+    if (updEl) updEl.textContent = snapshotLabel(cf.updated_at,7200000);
   }
 
   function mctxRenderFearGreed(fearGreed, updatedIso){
@@ -730,7 +730,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     scoreEl.textContent = value;
     labelEl.textContent = labelRu;
     labelEl.className = 'fg-gauge-label ' + zone;
-    if (updEl) updEl.textContent = mpFmtAgo(updatedIso);
+    if (updEl) updEl.textContent = snapshotLabel(fearGreed.updated_at,36*3600000);
 
     var frac = value / 100;
     if (fgGaugePath && fgGaugeLen){
@@ -762,17 +762,17 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
   function mpRenderAsset(key){
     mpCurrentAsset = key;
     var data = MP_DATA && MP_DATA.assets && MP_DATA.assets[key];
-    var stamp = MP_DATA && (key === 'XAU' || key === 'EURUSD' ? MP_DATA.forex_updated_at : MP_DATA.updated_at);
+    var stamp = data && data.updated_at || (MP_DATA && (key === 'XAU' || key === 'EURUSD' ? MP_DATA.forex_updated_at : MP_DATA.updated_at));
     var age = stamp ? Date.now() - Date.parse(stamp) : NaN;
-    var valid = data && Number.isFinite(age) && age >= -300000 && Number.isFinite(data.score) && data.score >= 0 && data.score <= 100 && STATUS_LABELS[data.status] && data.price_context && data.indicators && Array.isArray(data.history_14d) && Object.values(data.price_context).every(v => typeof v === 'number' && Number.isFinite(v) && v > 0);
+    var valid = data && Number.isFinite(age) && age >= -300000 && Number.isFinite(data.score) && data.score >= 0 && data.score <= 100 && STATUS_LABELS[data.status] && data.price_context && data.indicators && Array.isArray(data.history_14d) && ['session_high','session_low','prev_day_high','prev_day_low'].every(k => Number.isFinite(data.price_context[k]) && data.price_context[k] > 0) && data.price_context.session_high >= data.price_context.session_low && data.price_context.prev_day_high >= data.price_context.prev_day_low && data.history_14d.every(v=>Number.isFinite(v)&&v>=0&&v<=100);
     var stale = !valid || age > 3600000 || mpLoadFailed;
     var notice = document.getElementById('ths-data-notice');
     var share = document.getElementById('mpShare');
-    if (notice) notice.textContent = !valid ? 'Подтверждённые данные для этого актива недоступны.' : stale ? 'Архивный снимок или ошибка обновления. Не используйте как актуальный сигнал.' : 'Снимок данных: ' + new Date(stamp).toLocaleString('ru-RU') + ' (время устройства).';
+    if (notice) notice.textContent = !valid ? 'Подтверждённые данные для этого актива недоступны.' : (stale ? 'АРХИВ · ' : 'Снимок · ') + new Date(stamp).toLocaleString('ru-RU') + ' (время устройства).' + (stale ? ' Не является актуальным сигналом.' : '');
     if (share) share.disabled = !!stale;
-    if (!valid || stale) {
+    if (!valid) {
       ['mpScore','mpSessHigh','mpSessLow','mpPrevHigh','mpPrevLow','mpUpdated','mpCountdown'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent='—'; });
-      var status=document.getElementById('mpStatus');status.textContent='Данные недоступны / устарели';status.className='mp-status flat';
+      var status=document.getElementById('mpStatus');status.textContent='Нет подтверждённых данных';status.className='mp-status flat';
       document.getElementById('mpTimeline').replaceChildren();
       IND_KEYS.concat('fg').forEach(k=>{var dot=document.getElementById(k==='fg'?'mpDotFg':DOT_IDS[k]);if(dot)dot.className='mp-check-dot';});
       mpPendingGauge=null;if(mpGaugePath)mpGaugePath.style.strokeDasharray='0 '+mpGaugeLen;
@@ -782,10 +782,10 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
 
     document.getElementById('mpScore').textContent = data.score + '%';
     var statusEl = document.getElementById('mpStatus');
-    statusEl.textContent = STATUS_LABELS[data.status];
-    statusEl.className = 'mp-status ' + data.status;
+    statusEl.textContent = (stale ? 'АРХИВ · ' : '') + STATUS_LABELS[data.status];
+    statusEl.className = 'mp-status ' + (stale ? 'flat' : data.status);
 
-    var gaugeColor = data.status === 'long' ? 'var(--green)' : data.status === 'short' ? 'var(--red)' : 'var(--gold)';
+    var gaugeColor = stale ? 'var(--gold)' : data.status === 'long' ? 'var(--green)' : data.status === 'short' ? 'var(--red)' : 'var(--gold)';
     if (mpGaugePath && mpGaugeLen){
       var frac = Math.min(100, Math.max(0, data.score)) / 100;
       if (mpCardRevealed){
@@ -808,8 +808,8 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
 
     mpRenderTimeline(data.history_14d);
     mpRenderChecklist(data.indicators, MP_DATA.fear_greed);
-    document.getElementById('mpUpdated').textContent = mpFmtAgo(stamp);
-    mpStartCountdown(MP_DATA.next_update_at);
+    document.getElementById('mpUpdated').textContent = snapshotLabel(stamp,3600000);
+    if(stale || !Number.isFinite(Date.parse(MP_DATA.next_update_at)) || Date.parse(MP_DATA.next_update_at)<=Date.now()){if(mpCountdownTimer)clearInterval(mpCountdownTimer);document.getElementById('mpCountdown').textContent='Ожидаем новый снимок';}else mpStartCountdown(MP_DATA.next_update_at);
     // Market-wide context is rendered separately after snapshot validation.
 
   }
@@ -823,7 +823,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
   });
 
   document.getElementById('mpShare').addEventListener('click', function(){
-    if (!MP_DATA || this.disabled) return;
+    if (!MP_DATA || this.disabled || mpLoadFailed || Date.now()-Date.parse(MP_DATA.assets[mpCurrentAsset]?.updated_at || (['XAU','EURUSD'].includes(mpCurrentAsset)?MP_DATA.forex_updated_at:MP_DATA.updated_at))>3600000) return;
     var data = MP_DATA.assets[mpCurrentAsset];
     if (!data) return;
     var text = 'THS Market Pulse — ' + mpCurrentAsset + ': ' + data.score + '% (' + STATUS_LABELS[data.status] + ')';
@@ -845,23 +845,41 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     var label=document.getElementById('fgLabel');if(label){label.textContent='Данные недоступны';label.className='fg-gauge-label';}
     fgPendingGauge=null;if(fgGaugePath)fgGaugePath.style.strokeDasharray='0 '+fgGaugeLen;
   }
-  function refreshMarket(){
-    fetch('../data/market-pulse.json', {cache:'no-store'})
-      .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
-      .then(function(json){
-        if(!json || !json.assets || !Number.isFinite(Date.parse(json.updated_at)))throw Error('Invalid snapshot');
-        MP_DATA=json;mpLoadFailed=false;
-        clearContext();
-        mpRenderAsset(mpCurrentAsset);
-        // Render market-wide context separately from the selected asset.
-        var age=Date.now()-Date.parse(json.updated_at);
-        if(age>=-300000&&age<=3600000){
-          mctxRenderFearGreed(json.fear_greed,json.updated_at);
-          mctxRenderAnalytics(json.market_analytics,json.updated_at);
-          mctxRenderCapitalFlows(json.capital_flows,json.updated_at);
-        }
-      })
-      .catch(function(){mpLoadFailed=true;clearContext();mpRenderAsset(mpCurrentAsset);});
+  function snapshotLabel(stamp,limit){
+    const time=Date.parse(stamp);
+    if(!Number.isFinite(time)||time>Date.now()+300000)return 'Время источника неизвестно · архив';
+    return ((Date.now()-time>limit||mpLoadFailed)?'АРХИВ · ':'Снимок · ')+new Date(time).toLocaleString('ru-RU');
+  }
+  function renderContext(){
+    clearContext();
+    if(!MP_DATA)return;
+    const fg=MP_DATA.fear_greed,an=MP_DATA.market_analytics,cf=MP_DATA.capital_flows;
+    if(fg&&Number.isFinite(fg.value)&&fg.value>=0&&fg.value<=100&&typeof fg.label==='string')mctxRenderFearGreed(fg,fg.updated_at);
+    if(an&&Number.isFinite(an.total_market_cap_usd)&&Number.isFinite(an.total_volume_24h_usd)&&Number.isFinite(an.btc_dominance_pct)&&Number.isFinite(an.eth_dominance_pct))mctxRenderAnalytics(an,an.updated_at);
+    if(cf&&cf.risk_tiers)mctxRenderCapitalFlows(cf,cf.updated_at);
+  }
+  let marketFetching=false;
+  async function refreshMarket(){
+    if(marketFetching)return;
+    marketFetching=true;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+    async function read(url){
+      const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw Error('HTTP '+response.status);
+      const json=await response.json();
+      if(!json||!json.assets||!Number.isFinite(Date.parse(json.updated_at))||Date.parse(json.updated_at)>Date.now()+300000)throw Error('Invalid snapshot');
+      return json;
+    }
+    try{
+      // Pages can lag the scheduled bot commit. Read the same public repository JSON independently.
+      const results=await Promise.allSettled([read('../data/market-pulse.json'),read('https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/main/data/market-pulse.json')]);
+      const snapshots=results.filter(x=>x.status==='fulfilled').map(x=>x.value);
+      if(!snapshots.length)throw Error('No data sources available');
+      snapshots.sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
+      if(!MP_DATA||Date.parse(snapshots[0].updated_at)>=Date.parse(MP_DATA.updated_at))MP_DATA=snapshots[0];
+      mpLoadFailed=false;
+    }catch(e){mpLoadFailed=true;}
+    finally{clearTimeout(timer);marketFetching=false;mpRenderAsset(mpCurrentAsset);renderContext();}
   }
   mpRenderAsset('BTC');
   refreshMarket();
