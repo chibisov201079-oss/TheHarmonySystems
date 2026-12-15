@@ -1590,3 +1590,106 @@ html {
 @media (forced-colors: active) {
   .hero h1 em { background: none; color: LinkText; -webkit-text-fill-color: currentColor; }
 }
+
+/* THS WEBSITE 2.0 — stage 02: dimensional champagne glass.
+   Shared optical materials. Preserve market status colors, layout and JS tilt. */
+:root {
+  --ths-glass-face: radial-gradient(ellipse at 12% 0%, rgba(238,218,176,.12), transparent 52%),
+                    linear-gradient(148deg, rgba(45,45,50,.92), rgba(20,24,33,.94) 52%, rgba(14,17,22,.98));
+  --ths-glass-edge: rgba(222,196,145,.28);
+  --ths-glass-depth: inset 0 1px 0 rgba(255,243,215,.19),
+                     inset 1px 0 0 rgba(255,239,205,.055),
+                     inset 0 -2px 0 rgba(0,0,0,.32),
+                     0 3px 0 rgba(0,0,0,.3),
+                     0 12px 30px rgba(0,0,0,.27);
+}
+.hero .hero-benefit,
+.hero .hero-chart,
+.ind-card, .bento-card, .price-card,
+.tier-pn, .mp-card, .mp-checklist, .calc-results {
+  background: var(--ths-glass-face);
+  border-color: var(--ths-glass-edge);
+  box-shadow: var(--ths-glass-depth);
+}
+.hero .hero-chart {
+  border-radius: 14px;
+  box-shadow: var(--ths-glass-depth), 0 0 40px rgba(203,167,106,.12);
+}
+.hero .chart-bar {
+  background: linear-gradient(115deg, rgba(237,213,165,.12), rgba(24,28,37,.94) 60%);
+}
+.hero .class-badge {
+  background: var(--ths-glass-face);
+  border-color: var(--ths-glass-edge);
+  box-shadow: var(--ths-glass-depth);
+}
+.ind-card, .bento-card, .price-card { border-radius: 12px; }
+.ind-card::before {
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255,235,190,.85), transparent 48%, rgba(203,167,106,.55));
+  pointer-events: none;
+}
+/* Preserve the existing green highlight of the featured plan and open panels. */
+.price-card.featured {
+  border-color: var(--green);
+  box-shadow: var(--ths-glass-depth), 0 0 30px rgba(38,166,154,.15);
+}
+.bento-card.open { border-color: var(--green); }
+.price-head {
+  background: linear-gradient(155deg, rgba(238,218,176,.07), transparent 75%);
+}
+.ind-desc, .price-list li { color: #b6bac5; }
+.hero .btn-primary {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -2px 0 rgba(0,0,0,.15),
+              0 5px 0 rgba(0,0,0,.24), 0 9px 22px rgba(38,166,154,.2);
+}
+.lb {
+  background: radial-gradient(ellipse at 50% 25%, rgba(76,64,46,.32), transparent 60%), rgba(7,9,13,.91);
+}
+.lb-img {
+  border-color: var(--ths-glass-edge);
+  box-shadow: var(--ths-glass-depth), 0 0 36px rgba(203,167,106,.12);
+}
+.lb-nav {
+  background: var(--ths-glass-face);
+  border-color: var(--ths-glass-edge);
+  box-shadow: var(--ths-glass-depth);
+}
+.lb-cap { color: #c3c6cf; }
+@supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+  @media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+    .hero .hero-benefit {
+      background: radial-gradient(ellipse at 12% 0%, rgba(238,218,176,.14), transparent 55%),
+                  linear-gradient(145deg, rgba(38,40,48,.68), rgba(17,21,29,.84));
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ind-card:hover, .bento-card:hover:not(.open), .price-card:hover:not(.featured) {
+    border-color: rgba(234,216,173,.52);
+    box-shadow: var(--ths-glass-depth), 0 12px 26px rgba(203,167,106,.09);
+  }
+  .ind-card:hover { border-color: rgba(234,216,173,.52) !important; }
+}
+/* Keep existing transforms and animation timing; avoid extra GPU blur on phones. */
+@media (max-width: 900px) {
+  .hero .hero-benefit, .hero .hero-chart, .ind-card, .bento-card,
+  .price-card, .tier-pn, .mp-card, .mp-checklist, .calc-results {
+    box-shadow: inset 0 1px 0 rgba(255,243,215,.13), 0 5px 16px rgba(0,0,0,.24);
+  }
+  .price-card.featured { box-shadow: inset 0 1px 0 rgba(255,243,215,.13), 0 0 20px rgba(38,166,154,.12); }
+}
+@media (forced-colors: active) {
+  .hero .hero-benefit, .hero .hero-chart, .hero .chart-bar, .hero .class-badge,
+  .ind-card, .bento-card, .price-card, .tier-pn, .mp-card, .mp-checklist,
+  .calc-results, .price-head, .lb, .lb-nav {
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .ind-card::before { display: none; }
+}
