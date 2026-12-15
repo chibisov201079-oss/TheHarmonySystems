@@ -665,17 +665,7 @@ body.ready .fade-up.in{opacity:1;transform:translateY(0);}
 .ind-card:nth-child(5){transition-delay:.12s}
 .ind-card:nth-child(6){transition-delay:.19s}
 
-/* ══ PULSE CTA BUTTON ══ */
-.btn-primary{
-  animation:ctaPulse 3s ease-in-out infinite;
-}
-@keyframes ctaPulse{
-  0%,100%{box-shadow:0 4px 20px rgba(38,166,154,.2);}
-  50%{box-shadow:0 4px 32px rgba(38,166,154,.5),0 0 0 6px rgba(38,166,154,.08);}
-}
-.btn-primary:hover{
-  animation:none;
-}
+/* Primary CTA deliberately uses a steady glow. */
 
 /* ══ COUNTER ANIMATION ══ */
 .strip-val[data-counter],
@@ -2129,3 +2119,25 @@ html { scroll-padding-top:var(--ths-header-offset); }
 /* Smooth video 9: avoid background painting while the film runs. */
 .ths-film-playing .ths-film-fallback{display:none;}
 .ths-film-playing .ths-universe-video{will-change:auto;}
+
+/* THS: steady primary access CTA; reserve movement for cards and the film. */
+.btn-primary,.nav-cta,.ths-mobile-cta {
+  animation:none!important;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+  transform:none!important;
+  opacity:1;
+}
+.btn-primary::before,.btn-primary::after,
+.nav-cta::before,.nav-cta::after,
+.ths-mobile-cta::before,.ths-mobile-cta::after {
+  animation:none!important;opacity:0!important;transition:none!important;
+}
+.hero .hero-btns {animation:none!important;opacity:1;translate:none;}
+.btn-primary {box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 5px 16px rgba(38,166,154,.18);}
+.btn-primary:active,.nav-cta:active,.ths-mobile-cta:active {filter:brightness(.93);}
+@media(hover:none),(pointer:coarse) {
+  .btn-primary:hover {background:var(--green);transform:none!important;}
+  .hero .btn-primary:hover {box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.15),0 5px 0 rgba(0,0,0,.24),0 9px 22px rgba(38,166,154,.2);}
+  .nav-cta:hover {background:var(--green)!important;}
+  .btn-primary,.nav-cta,.ths-mobile-cta {transition:none;}
+}
