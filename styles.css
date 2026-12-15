@@ -1537,3 +1537,56 @@ html {
 .consent-decline{background:transparent;color:var(--text2);border:1px solid var(--border2);}
 .consent-decline:hover{color:var(--white);border-color:var(--text2);}
 @media(max-width:640px){.consent-banner{flex-direction:column;align-items:stretch;}.consent-btns{justify-content:stretch;}.consent-btn{flex:1;}}
+
+/* THS WEBSITE 2.0 — stage 01: hero refinement.
+   Scoped to the hero. No markup or JS changes. */
+.hero {
+  --ths-champagne: #ead8ad;
+  --ths-gold: #cba76a;
+  --ths-glass-border: rgba(234, 216, 173, .22);
+}
+.hero h1 em {
+  color: var(--ths-champagne);
+  background: linear-gradient(120deg, #f8efd9 10%, #d2b477 52%, #f0dcb3 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero .hero-benefit {
+  width: 100%;
+  background: linear-gradient(135deg, rgba(234,216,173,.065), rgba(26,31,46,.92) 55%);
+  border-color: var(--ths-glass-border);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.hero .hero-benefit-icon { color: var(--ths-champagne); }
+.hero .hero-benefit-text span { color: #aeb3bf; }
+.hero .hero-chart {
+  border-color: var(--ths-glass-border);
+  box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 28px rgba(203,167,106,.08);
+}
+.hero .chart-bar {
+  background: linear-gradient(100deg, #1a1f2e, #24232a);
+  border-bottom-color: var(--ths-glass-border);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero .hero-benefit:hover {
+    transform: translateY(-2px);
+    border-color: rgba(234,216,173,.48);
+    box-shadow: 0 8px 22px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero .hero-benefit { animation: thsHeroBenefitEnter .45s ease-out both; }
+  .hero .hero-benefit:nth-child(2) { animation-delay: .07s; }
+  .hero .hero-benefit:nth-child(3) { animation-delay: .14s; }
+  .hero .hero-benefit:nth-child(4) { animation-delay: .21s; }
+  @keyframes thsHeroBenefitEnter {
+    from { opacity: 0; translate: 0 6px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
+@media (forced-colors: active) {
+  .hero h1 em { background: none; color: LinkText; -webkit-text-fill-color: currentColor; }
+}
