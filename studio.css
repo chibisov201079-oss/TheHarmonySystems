@@ -70,3 +70,20 @@ body>.ths-universe{margin:24px auto 64px;width:min(92%,540px)}
  #resources summary{font-size:16px}
 }
 .hero .intro h1 em{background:none;-webkit-text-fill-color:var(--gold)}
+
+/* Keep the crest and the lettering within the original square portrait. */
+.author-left{min-width:0}
+.author-avatar-wrap{
+  width:min(100%,288px);
+  height:auto;
+  aspect-ratio:1;
+  border-radius:8%;
+  box-shadow:0 12px 36px #0005,0 0 28px #dfc28c12;
+}
+.author-avatar{
+  width:100%;
+  height:auto;
+  object-fit:contain;
+  border-radius:inherit;
+  border:1px solid #dfc28c99;
+}
