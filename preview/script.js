@@ -1071,3 +1071,17 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
     if(reduce&&reduce.addEventListener)reduce.addEventListener('change',reset);
   });
 })();
+
+/* Preview film playback; silent inline on phones, respect reduced motion. */
+(function(){
+  const video=document.getElementById('ths-universe-video'),pause=document.getElementById('ths-universe-pause');
+  if(!video||!pause)return;
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let visible=true;
+  function sync(){if(reduce.matches||pause.checked||document.hidden||!visible){video.pause();return;}video.muted=true;video.play().catch(()=>{pause.checked=true;});}
+  pause.addEventListener('change',sync);
+  document.addEventListener('visibilitychange',sync);
+  if(reduce.addEventListener)reduce.addEventListener('change',sync);
+  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:.1}).observe(video);
+  sync();
+})();

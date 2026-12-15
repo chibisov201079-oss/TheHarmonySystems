@@ -2025,3 +2025,7 @@ html { scroll-padding-top:var(--ths-header-offset); }
 }
 @media(prefers-reduced-motion:reduce) {.ths-u-pause-label,.ths-universe-pause {display:none;}}
 @media(max-width:480px) {.ths-universe {margin-bottom:18px;border-radius:13px;} .ths-u-caption {padding:7px 10px;} .ths-universe-core {padding:5px;} .ths-u-caption small {font-size:8px;} }
+
+/* Video preview: no SVG motion substituted for the film. */
+.ths-universe-video {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+@media(prefers-reduced-motion:reduce){.ths-u-pause-label,.ths-universe-pause{display:none;}}
