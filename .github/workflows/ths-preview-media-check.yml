@@ -1,0 +1,36 @@
+name: THS public preview media check
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify deployed page and video assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://chibisov201079-oss.github.io/TheHarmonySystems/preview'
+          curl --retry 2 --max-time 30 -fsSL "$base/?v=film4" -o /tmp/ths-preview.html
+          grep -q 'VIDEO PREVIEW 4' /tmp/ths-preview.html
+          grep -q 'universe.mp4' /tmp/ths-preview.html
+          curl --retry 2 --max-time 30 -fsSL -D /tmp/ths-video-headers "$base/universe.mp4?v=film4" -o /tmp/ths-preview.mp4
+          curl --retry 2 --max-time 30 -fsSL -D /tmp/ths-poster-headers "$base/universe-poster.jpg?v=film4" -o /tmp/ths-poster.jpg
+          cat /tmp/ths-video-headers
+          cat /tmp/ths-poster-headers
+          python3 - <<'PY'
+          from pathlib import Path
+          v=Path('/tmp/ths-preview.mp4').read_bytes()
+          p=Path('/tmp/ths-poster.jpg').read_bytes()
+          assert v[4:8]==b'ftyp' and len(v)>10000, 'Response is not an MP4'
+          assert p[:2]==bytes([255,216]) and len(p)>1000, 'Response is not a JPEG'
+          print(f'PUBLIC MP4 OK: {len(v)} bytes')
+          print(f'PUBLIC POSTER OK: {len(p)} bytes')
+          PY
+          if command -v ffprobe >/dev/null; then
+            ffprobe -v error -show_entries stream=codec_name,width,height,pix_fmt:format=duration -of json /tmp/ths-preview.mp4
+          fi
