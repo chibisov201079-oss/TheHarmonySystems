@@ -1020,3 +1020,54 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
   const wide=window.matchMedia&&window.matchMedia('(min-width:1025px)');
   if(wide&&wide.addEventListener)wide.addEventListener('change',function(e){if(e.matches)menu.open=false;});
 })();
+
+/* THS touch pricing: passive finger tracking, native vertical scroll and zoom. */
+(function(){
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(!('ontouchstart' in window) && !(navigator.maxTouchPoints>0)) return;
+  document.querySelectorAll('.price-card').forEach(card=>{
+    let active=null,frame=0,x=0,y=0,rect=null;
+    const clamp=v=>Math.max(-1,Math.min(1,v));
+    function reset(){
+      active=null;rect=null;
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;
+      if(card.classList.contains('ths-touch-tilt')){
+        card.classList.remove('ths-touch-tilt');
+        card.style.removeProperty('--ths-touch-rx');
+        card.style.removeProperty('--ths-touch-ry');
+        card.style.removeProperty('--shine-x');
+        card.style.removeProperty('--shine-y');
+      }
+    }
+    function render(){
+      frame=0;
+      if(active===null||!rect||!rect.width||!rect.height||(reduce&&reduce.matches)){reset();return;}
+      const nx=clamp((x-rect.left)/rect.width*2-1);
+      const ny=clamp((y-rect.top)/rect.height*2-1);
+      card.style.setProperty('--ths-touch-rx',(-ny*6).toFixed(2)+'deg');
+      card.style.setProperty('--ths-touch-ry',(nx*6).toFixed(2)+'deg');
+      card.style.setProperty('--shine-x',((nx+1)*50).toFixed(1)+'%');
+      card.style.setProperty('--shine-y',((ny+1)*50).toFixed(1)+'%');
+      card.classList.add('ths-touch-tilt');
+    }
+    card.addEventListener('touchstart',e=>{
+      if((reduce&&reduce.matches)||e.touches.length!==1||e.target.closest('a,button,input,select,textarea')){reset();return;}
+      const t=e.changedTouches[0];active=t.identifier;
+      rect=card.getBoundingClientRect();x=t.clientX;y=t.clientY;
+      if(!frame)frame=requestAnimationFrame(render);
+    },{passive:true});
+    card.addEventListener('touchmove',e=>{
+      if(active===null)return;
+      if(e.touches.length!==1){reset();return;}
+      const t=Array.from(e.touches).find(t=>t.identifier===active);
+      if(!t){reset();return;}
+      x=t.clientX;y=t.clientY;
+      if(!frame)frame=requestAnimationFrame(render);
+    },{passive:true});
+    card.addEventListener('touchend',reset,{passive:true});
+    card.addEventListener('touchcancel',reset,{passive:true});
+    window.addEventListener('blur',reset);
+    if(reduce&&reduce.addEventListener)reduce.addEventListener('change',reset);
+  });
+})();
