@@ -27,7 +27,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,6 +40,60 @@ jobs:
           /tmp/ths-video-env/bin/pip install --quiet Pillow==11.3.0
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
           /tmp/ths-video-env/bin/python .github/scripts/render-preview-video.py
+      - name: Copy production video assets
+        run: |
+          cp preview/universe-lite9.mp4 preview/universe-core7.webm preview/universe-core6-poster.jpg .
+          test -s universe-lite9.mp4
+          test -s universe-core7.webm
+      - name: Install browser for release smoke check
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate production before publication
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/ths-release-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+            try{
+              for(const width of [390,1440]){
+                const page=await browser.newPage({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,reducedMotion:'reduce'});
+                const errors=[];
+                page.on('pageerror',e=>errors.push(String(e)));
+                await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4173/')||r.request().url().startsWith('blob:')?r.continue():r.abort());
+                await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+                await page.locator('.ths-brand img').first().evaluate(img=>img.decode());
+                assert.match(await page.locator('h1').innerText(),/Видеть рынок/);
+                assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'index, follow');
+                assert.equal(await page.locator('.hero .btn-primary').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+                assert.equal(await page.locator('#ths-mobile-menu').isVisible(),width===390);
+                if(width===390){
+                  await page.locator('#ths-mobile-menu summary').click();
+                  await page.locator('#ths-mobile-menu a[href="#ths-lab"]').click();
+                  assert.equal(await page.locator('#ths-mobile-menu').evaluate(e=>e.open),false);
+                }
+                await page.locator('label[for="ths-lab-bear"]').click();
+                assert(await page.locator('#ths-lab-panel-bear').isVisible());
+                await page.waitForFunction(()=>document.getElementById('mpScore').textContent.includes('%'));
+                await page.waitForFunction(()=>document.getElementById('cfRowsHigh').textContent.includes('SUI'));
+                assert(!await page.locator('#cfRowsHigh').innerText().then(s=>s.includes('TAO')));
+                await page.locator('#ths-film-toggle').click();
+                await page.waitForFunction(()=>{const v=document.querySelector('#ths-universe-video');return v.currentTime>0.3&&!v.paused;},{},{timeout:18000});
+                assert(await page.locator('#ths-film-stage').evaluate(e=>e.classList.contains('ths-film-playing')));
+                await page.goto('http://127.0.0.1:4173/research/risk-and-signals.html',{waitUntil:'domcontentloaded'});
+                await page.locator('#ths-risk-form button').click();
+                assert.match(await page.locator('#ths-risk-output').innerText(),/10 USDT/);
+                assert.deepEqual(errors,[]);
+                console.log('THS release PASS '+width+'px (film, market, mobile menu, calculator)');
+                await page.close();
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
