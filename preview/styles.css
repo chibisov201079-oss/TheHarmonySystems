@@ -2029,3 +2029,9 @@ html { scroll-padding-top:var(--ths-header-offset); }
 /* Video preview: no SVG motion substituted for the film. */
 .ths-universe-video {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
 @media(prefers-reduced-motion:reduce){.ths-u-pause-label,.ths-universe-pause{display:none;}}
+
+/* Visible circular fallback if film cannot load. */
+.ths-universe-stage::before{content:"";position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;background:#12211d url("logo_hs.png") center/122% auto no-repeat;border:2px solid #dfb675;box-shadow:0 0 24px rgba(70,217,151,.32);}
+.ths-universe-video{z-index:1;}
+.ths-u-stage-mark{z-index:2;}
+.ths-universe-video.ths-media-failed{visibility:hidden;}

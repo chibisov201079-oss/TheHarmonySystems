@@ -1085,3 +1085,5 @@ function handleConsent(){document.getElementById('consentBanner')?.classList.rem
   if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:.1}).observe(video);
   sync();
 })();
+
+(function(){const v=document.getElementById('ths-universe-video');if(!v)return;const fail=()=>{v.classList.add('ths-media-failed');};v.addEventListener('error',fail);v.querySelector('source')?.addEventListener('error',fail);v.addEventListener('loadeddata',()=>v.classList.remove('ths-media-failed'));})();
