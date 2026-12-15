@@ -134,6 +134,64 @@ def fetch_alpha_vantage_fx_daily(from_symbol: str, to_symbol: str) -> pd.DataFra
     return df
 
 
+def fetch_dukascopy_daily(asset: str, now: datetime) -> pd.DataFrame:
+    """Independent provider D1 BID candles. No synthetic prices or volume."""
+    import dukascopy_python as duka
+    from dukascopy_python import instruments
+    names = {"XAU": "INSTRUMENT_FX_METALS_XAU_USD",
+             "EURUSD": "INSTRUMENT_FX_MAJORS_EUR_USD"}
+    instrument = getattr(instruments, names[asset])
+    interval = getattr(duka, "INTERVAL_DAY_1", None)
+    if interval is None:
+        interval = getattr(duka, "INTERVAL_D1")
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    begin = end - timedelta(days=150)
+    raw = duka.fetch(instrument, interval, duka.OFFER_SIDE_BID,
+                     begin.replace(tzinfo=None), end.replace(tzinfo=None),
+                     max_retries=2)
+    df = raw.copy()
+    df["date"] = pd.to_datetime(df.index, utc=True)
+    return validate_fx_daily(df, now)
+
+
+def validate_fx_daily(df: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """Only complete UTC D1 bars, reject malformed/stale responses."""
+    df = df.copy()
+    df["date"] = pd.to_datetime(df["date"], utc=True)
+    df = df[df["date"] < pd.Timestamp(now).normalize()]
+    df = df.sort_values("date").drop_duplicates("date").reset_index(drop=True)
+    for col in ["open", "high", "low", "close"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    cols = ["open", "high", "low", "close"]
+    valid = df[cols].notna().all(axis=1) & (df[cols] > 0).all(axis=1)
+    valid &= (df["high"] >= df[["open","close","low"]].max(axis=1))
+    valid &= (df["low"] <= df[["open","close","high"]].min(axis=1))
+    df = df[valid].reset_index(drop=True)
+    if len(df) < 45:
+        raise RuntimeError("Insufficient validated D1 candles")
+    if (pd.Timestamp(now) - df["date"].iloc[-1]) > pd.Timedelta(days=5):
+        raise RuntimeError("Latest D1 candle too old")
+    # The existing implementation needs a volume series to calculate its
+    # intermediate columns. FX score explicitly excludes MFI below.
+    df["volume"] = 1.0
+    return df
+
+
+def build_fx_payload(df: pd.DataFrame, source: str, now: datetime) -> dict:
+    df = compute_signals(df)
+    keys = ["macd", "adx", "rsi", "bb"]
+    df["score"] = (sum(df["sig_" + k].map(SIGNAL_SCORE) for k in keys)
+                   / len(keys)).round().astype("Int64")
+    payload = build_asset_payload(df)
+    payload["indicators"]["mfi"] = "neutral"
+    payload["source"] = source
+    payload["method"] = "D1 closed; MACD/ADX/RSI/BB (4 factors); MFI excluded"
+    payload["candle_date"] = df["date"].iloc[-1].strftime("%Y-%m-%d")
+    payload["updated_at"] = now.isoformat().replace("+00:00", "Z")
+    payload["data_kind"] = "closed_daily"
+    return payload
+
+
 def fetch_fear_greed() -> dict:
     """Crypto Fear & Greed Index — free public API, no key needed."""
     try:
@@ -502,27 +560,32 @@ def main():
         )
         print(f"[info] {name} score={assets[name]['score']} status={assets[name]['status']}")
 
-    # ── Forex/Gold: refreshed at most every FOREX_REFRESH_HOURS ──
+    # Refresh FX assets independently. A failure in gold must never block EUR/USD.
     forex_updated_at = existing.get("forex_updated_at")
-    if should_refresh_forex(existing) and ALPHA_VANTAGE_KEY:
+    fx_attempts = existing.get("fx_attempts") or {}
+    for asset in ("XAU", "EURUSD"):
+        last_attempt = fx_attempts.get(asset)
         try:
-            print("[info] Fetching XAU/USD from Alpha Vantage...")
-            df_xau = fetch_alpha_vantage_fx_daily("XAU", "USD")
-            df_xau = compute_signals(df_xau)
-            assets["XAU"] = build_asset_payload(df_xau)
-
-            print("[info] Fetching EUR/USD from Alpha Vantage...")
-            df_eur = fetch_alpha_vantage_fx_daily("EUR", "USD")
-            df_eur = compute_signals(df_eur)
-            assets["EURUSD"] = build_asset_payload(df_eur)
-
-            forex_updated_at = now.isoformat().replace("+00:00", "Z")
-            print("[info] Forex/Gold refreshed.")
-        except Exception as e:
-            print(f"[warn] Forex/Gold fetch failed, keeping previous data: {e}", file=sys.stderr)
-    else:
-        reason = "no ALPHA_VANTAGE_KEY set" if not ALPHA_VANTAGE_KEY else "within 4h refresh window"
-        print(f"[info] Skipping forex/gold refresh ({reason}).")
+            if last_attempt and now - datetime.fromisoformat(last_attempt.replace("Z","+00:00")) < timedelta(hours=FOREX_REFRESH_HOURS):
+                continue
+        except (ValueError, TypeError):
+            pass
+        fx_attempts[asset] = now.isoformat().replace("+00:00","Z")
+        try:
+            try:
+                df = fetch_dukascopy_daily(asset, now)
+                source = "Dukascopy BID"
+            except Exception as exc:
+                print(f"[warn] {asset} Dukascopy unavailable: {type(exc).__name__}", file=sys.stderr)
+                if asset != "EURUSD" or not ALPHA_VANTAGE_KEY:
+                    raise
+                df = validate_fx_daily(fetch_alpha_vantage_fx_daily("EUR","USD"), now)
+                source = "Alpha Vantage FX_DAILY"
+            assets[asset] = build_fx_payload(df, source, now)
+            forex_updated_at = assets[asset]["updated_at"]
+            print(f"[info] {asset}: {source}; D1 {assets[asset]['candle_date']}; score={assets[asset]['score']}")
+        except Exception as exc:
+            print(f"[warn] {asset} unavailable; retaining prior snapshot: {type(exc).__name__}", file=sys.stderr)
 
     fear_greed = fetch_fear_greed() or existing.get("fear_greed")
 
@@ -564,6 +627,7 @@ def main():
         "updated_at": now.isoformat().replace("+00:00", "Z"),
         "next_update_at": next_update.isoformat().replace("+00:00", "Z"),
         "forex_updated_at": forex_updated_at,
+        "fx_attempts": fx_attempts,
         "assets": assets,
         "fear_greed": fear_greed,
         "market_analytics": market_analytics,

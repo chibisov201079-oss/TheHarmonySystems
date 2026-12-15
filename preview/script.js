@@ -765,11 +765,13 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     var stamp = data && data.updated_at || (MP_DATA && (key === 'XAU' || key === 'EURUSD' ? MP_DATA.forex_updated_at : MP_DATA.updated_at));
     var age = stamp ? Date.now() - Date.parse(stamp) : NaN;
     var valid = data && Number.isFinite(age) && age >= -300000 && Number.isFinite(data.score) && data.score >= 0 && data.score <= 100 && STATUS_LABELS[data.status] && data.price_context && data.indicators && Array.isArray(data.history_14d) && ['session_high','session_low','prev_day_high','prev_day_low'].every(k => Number.isFinite(data.price_context[k]) && data.price_context[k] > 0) && data.price_context.session_high >= data.price_context.session_low && data.price_context.prev_day_high >= data.price_context.prev_day_low && data.history_14d.every(v=>Number.isFinite(v)&&v>=0&&v<=100);
-    var stale = !valid || age > 3600000 || mpLoadFailed;
+    var daily = data && data.data_kind === 'closed_daily';
+    var stale = !valid || age > (daily ? 6*3600000 : 3600000) || mpLoadFailed || (daily && (!Number.isFinite(Date.parse(data.candle_date)) || Date.now()-Date.parse(data.candle_date)>5*86400000));
     var notice = document.getElementById('ths-data-notice');
     var share = document.getElementById('mpShare');
     if (notice) notice.textContent = !valid ? 'Подтверждённые данные для этого актива недоступны.' : (stale ? 'АРХИВ · ' : 'Снимок · ') + new Date(stamp).toLocaleString('ru-RU') + ' (время устройства).' + (stale ? ' Не является актуальным сигналом.' : '');
-    if (share) share.disabled = !!stale;
+    if (daily && valid && notice) notice.textContent = (stale ? 'АРХИВ · ' : 'D1 · ') + data.candle_date + ' UTC · ' + data.source + ' · 4 фактора, MFI исключён. Не live-котировка.';
+    if (share) share.disabled = !!stale || !!daily;
     if (!valid) {
       ['mpScore','mpSessHigh','mpSessLow','mpPrevHigh','mpPrevLow','mpUpdated','mpCountdown'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent='—'; });
       var status=document.getElementById('mpStatus');status.textContent='Нет подтверждённых данных';status.className='mp-status flat';
@@ -782,7 +784,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
 
     document.getElementById('mpScore').textContent = data.score + '%';
     var statusEl = document.getElementById('mpStatus');
-    statusEl.textContent = (stale ? 'АРХИВ · ' : '') + STATUS_LABELS[data.status];
+    statusEl.textContent = (stale ? 'АРХИВ · ' : daily ? 'D1 · ' : '') + STATUS_LABELS[data.status];
     statusEl.className = 'mp-status ' + (stale ? 'flat' : data.status);
 
     var gaugeColor = stale ? 'var(--gold)' : data.status === 'long' ? 'var(--green)' : data.status === 'short' ? 'var(--red)' : 'var(--gold)';
@@ -807,8 +809,9 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     document.getElementById('mpPrevLow').textContent = mpFmtPrice(pc.prev_day_low);
 
     mpRenderTimeline(data.history_14d);
-    mpRenderChecklist(data.indicators, MP_DATA.fear_greed);
-    document.getElementById('mpUpdated').textContent = snapshotLabel(stamp,3600000);
+    mpRenderChecklist(data.indicators, daily ? null : MP_DATA.fear_greed);
+    if(daily){const dot=document.getElementById('mpDotMfi');if(dot){dot.className='mp-check-dot';dot.title='MFI исключён: нет сопоставимого биржевого объёма';}}
+    document.getElementById('mpUpdated').textContent = snapshotLabel(stamp,daily?6*3600000:3600000);
     if(stale || !Number.isFinite(Date.parse(MP_DATA.next_update_at)) || Date.parse(MP_DATA.next_update_at)<=Date.now()){if(mpCountdownTimer)clearInterval(mpCountdownTimer);document.getElementById('mpCountdown').textContent='Ожидаем новый снимок';}else mpStartCountdown(MP_DATA.next_update_at);
     // Market-wide context is rendered separately after snapshot validation.
 
