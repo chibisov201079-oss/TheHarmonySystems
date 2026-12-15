@@ -78,11 +78,11 @@
 <div id="progress-bar"></div>
 <header class="nav">
 <a aria-label="The Harmony Systems - начало страницы" class="nav-logo ths-brand" href="#ths-top"><img alt="" height="32" src="logo_hs.png" width="32"/><span>THE HARMONY SYSTEMS</span></a>
-<nav aria-label="Основная навигация" class="nav-links"><a href="#ths-lab">THS Lab</a><a href="#indicators">Индикаторы</a><a href="#resources">Инструменты</a><a href="#pricing">Тарифы</a><a href="#faq">FAQ</a><a class="nav-cta" href="https://t.me/SergeyTHS">Связаться</a></nav>
+<nav aria-label="Основная навигация" class="nav-links"><a href="#ths-lab">THS Lab</a><a href="#market-pulse">Пульс рынка</a><a href="#indicators">Индикаторы</a><a href="#resources">Инструменты</a><a href="#pricing">Тарифы</a><a href="#faq">FAQ</a><a class="nav-cta" href="https://t.me/SergeyTHS">Связаться</a></nav>
 <details class="ths-mobile-menu" id="ths-mobile-menu">
 <summary aria-label="Меню сайта"><svg aria-hidden="true" height="22" viewBox="0 0 24 24" width="22"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"></path></svg><span>Меню</span></summary>
 <nav aria-label="Мобильная навигация">
-<a href="#ths-lab">THS Research Lab</a><a href="#market-pulse">Market Pulse</a><a href="#market-context">Рыночный контекст</a><a href="#indicators">Индикаторы</a><a href="#signals">Классы сигналов</a><a href="#ths-projects">RADAR и ARGUS</a><a href="#ths-expertise">Экспертные материалы</a><a href="#library">Книги THS</a><a href="#calculator">Калькулятор</a><a href="#pricing">Тарифы</a><a href="#faq">FAQ</a><a class="ths-mobile-cta" href="#pricing" rel="noopener noreferrer" target="_blank">Получить доступ</a>
+<a href="#ths-lab">THS Research Lab</a><a href="#market-pulse">Пульс рынка</a><a href="#market-context">Аналитика рынка</a><a href="#indicators">Индикаторы</a><a href="#signals">Классы сигналов</a><a href="#ths-projects">RADAR и ARGUS</a><a href="#ths-expertise">Экспертные материалы</a><a href="#library">Книги THS</a><a href="#calculator">Калькулятор</a><a href="#pricing">Тарифы</a><a href="#faq">FAQ</a><a class="ths-mobile-cta" href="#pricing" rel="noopener noreferrer" target="_blank">Получить доступ</a>
 </nav>
 </details>
 </header>
@@ -174,10 +174,173 @@
 <p class="ths-lab-disclaimer">Учебные сценарии, созданные для демонстрации принципов THS. Это не текущие сигналы, не результат бэктеста и не точная имитация закрытых алгоритмов. Не является финансовой рекомендацией.</p>
 </fieldset>
 <div class="ths-lab-next">
-<a class="btn-outline" href="#market-pulse">Перейти к Market Pulse</a>
+<a class="btn-outline" href="#market-pulse">К пульсу рынка ↓</a>
 <a class="btn-outline" href="#indicators">Изучить индикаторы THS</a>
 </div>
 <p class="ths-lab-signature">Сергей · основатель The Harmony Systems<br/>Главное, не упусти главное!</p>
+</section>
+<section class="section" id="market-pulse">
+<div class="section-head fade-up">
+<div class="section-label">THS · MARKET PULSE</div>
+<h2 class="section-title">Пульс рынка</h2>
+<p class="section-sub">Выберите актив. Чем выше оценка, тем сильнее бычий уклон. Для BTC и ETH учитываются пять индикаторов, для золота и EUR/USD четыре, без MFI.</p>
+</div>
+<div class="mp-tabs" id="mpTabs">
+<button class="mp-tab on" data-asset="BTC" type="button">BTC</button>
+<button class="mp-tab" data-asset="ETH" type="button">ETH</button>
+<button class="mp-tab" data-asset="XAU" type="button">GOLD</button>
+<button class="mp-tab" data-asset="EURUSD" type="button">EURUSD</button>
+</div>
+<div class="mp-wrap fade-up d1">
+<div class="mp-card">
+<div class="mp-gauge-wrap">
+<svg class="mp-gauge" viewBox="0 0 200 110">
+<path class="mp-gauge-bg" d="M10,100 A90,90 0 0,1 190,100"></path>
+<path class="mp-gauge-fill" d="M10,100 A90,90 0 0,1 190,100" id="mpGaugeFill"></path>
+</svg>
+<div class="mp-gauge-score" id="mpScore">—</div>
+</div>
+<div class="mp-status" id="mpStatus">Загрузка…</div><p class="ths-lab-disclaimer" id="ths-data-notice" role="status">Ожидаем подтверждённый снимок данных.</p>
+<div class="mp-price-context">
+<div class="mp-pc-item"><span class="mp-pc-lbl">Макс. 24ч / D1</span><span class="mp-pc-val" id="mpSessHigh">—</span></div>
+<div class="mp-pc-item"><span class="mp-pc-lbl">Мин. 24ч / D1</span><span class="mp-pc-val" id="mpSessLow">—</span></div>
+<div class="mp-pc-item"><span class="mp-pc-lbl">Hi вчера</span><span class="mp-pc-val" id="mpPrevHigh">—</span></div>
+<div class="mp-pc-item"><span class="mp-pc-lbl">Lo вчера</span><span class="mp-pc-val" id="mpPrevLow">—</span></div>
+</div>
+<div class="mp-timeline" id="mpTimeline"></div>
+<div class="mp-meta">
+<span id="mpUpdated">—</span>
+<span id="mpCountdown">—</span>
+</div>
+<button class="mp-share" id="mpShare" type="button">⤴ Поделиться</button>
+</div>
+<div class="mp-checklist">
+<div class="mp-check-title">Методология</div>
+<div class="mp-check-item"><span class="mp-check-dot" id="mpDotMacd"></span>MACD - направление тренда</div>
+<div class="mp-check-item"><span class="mp-check-dot" id="mpDotAdx"></span>ADX - сила тренда</div>
+<div class="mp-check-item"><span class="mp-check-dot" id="mpDotRsi"></span>RSI - моментум</div>
+<div class="mp-check-item"><span class="mp-check-dot" id="mpDotMfi"></span>MFI - подтверждение объёмом</div>
+<div class="mp-check-item"><span class="mp-check-dot" id="mpDotBb"></span>Bollinger Bands - волатильность</div>
+<div class="mp-check-item"><span class="mp-check-dot" id="mpDotFg"></span>Страх и жадность · вне расчёта</div>
+<div class="mp-disclaimer">Классический технический анализ. Не является сигналом платных индикаторов THS и не является инвестиционной рекомендацией.</div>
+<a class="mp-cta" href="#market-context">К аналитике крипторынка ↓</a>
+</div>
+</div>
+</section>
+<!-- MARKET CONTEXT -->
+<section class="section" id="market-context">
+<div class="section-head fade-up">
+<div class="section-label">THS · CRYPTO</div>
+<h2 class="section-title">Аналитика крипторынка</h2>
+<p class="section-sub">Сравните настроение участников с динамикой капитализации, объёмом торгов и долей биткоина. Время обновления указано отдельно для каждого блока.</p>
+</div>
+<div class="mctx-grid fade-up d1">
+<!-- Fear & Greed Index -->
+<div class="mctx-card" id="mctxFg">
+<div class="mctx-card-head">
+<span class="mctx-card-title">Индекс страха и жадности</span>
+<span class="mctx-card-tag">CRYPTO</span>
+</div>
+<div class="fg-gauge-wrap">
+<svg aria-hidden="true" class="fg-gauge" viewBox="0 0 200 110">
+<path class="fg-gauge-bg" d="M10,100 A90,90 0 0,1 190,100"></path>
+<path class="fg-gauge-fill" d="M10,100 A90,90 0 0,1 190,100" id="fgGaugeFill"></path>
+</svg>
+<div class="fg-gauge-score" id="fgScore">—</div>
+<div class="fg-gauge-label" id="fgLabel">Загрузка…</div>
+</div>
+<div class="fg-scale">
+<span class="fg-scale-item fear">Страх</span>
+<span class="fg-scale-item neutral">Нейтрально</span>
+<span class="fg-scale-item greed">Жадность</span>
+</div>
+<div class="mctx-meta">
+<span id="fgUpdated">—</span>
+<a class="mctx-source" href="https://alternative.me/crypto/fear-and-greed-index/" rel="noopener noreferrer" target="_blank">Источник: Alternative.me →</a>
+</div>
+</div>
+<!-- Рыночная аналитика: капитализация / доминация / объём -->
+<div class="mctx-card mctx-card-wide" id="mctxAn">
+<div class="mctx-card-head">
+<span class="mctx-card-title">Рыночная аналитика</span>
+<span class="mctx-card-tag">GLOBAL</span>
+</div>
+<div class="an-stats">
+<div class="an-stat">
+<span class="an-stat-lbl">Капитализация рынка</span>
+<span class="an-stat-val" id="anMcap">—</span>
+<span class="an-stat-chg" id="anMcapChg">—</span>
+</div>
+<div class="an-stat">
+<span class="an-stat-lbl">Объём торгов 24ч</span>
+<span class="an-stat-val" id="anVol">—</span>
+</div>
+</div>
+<div class="an-dominance">
+<div class="an-dom-row">
+<span class="an-dom-lbl btc">BTC доминация</span>
+<div class="an-dom-bar"><div class="an-dom-fill btc" id="anDomBtcFill"></div></div>
+<span class="an-dom-pct" id="anDomBtcPct">—</span>
+</div>
+<div class="an-dom-row">
+<span class="an-dom-lbl eth">ETH доминация</span>
+<div class="an-dom-bar"><div class="an-dom-fill eth" id="anDomEthFill"></div></div>
+<span class="an-dom-pct" id="anDomEthPct">—</span>
+</div>
+</div>
+<div class="an-vol-split">
+<span class="an-vol-split-lbl">Доля объёма BTC / ETH / SOL</span>
+<div class="an-vol-bar" id="anVolBar">
+<div class="an-vol-seg btc" id="anVolBtc"></div><div class="an-vol-seg eth" id="anVolEth"></div><div class="an-vol-seg sol" id="anVolSol"></div>
+</div>
+<div class="an-vol-legend">
+<span class="an-vol-leg btc">BTC <b id="anVolBtcPct">—</b></span>
+<span class="an-vol-leg eth">ETH <b id="anVolEthPct">—</b></span>
+<span class="an-vol-leg sol">SOL <b id="anVolSolPct">—</b></span>
+</div>
+</div>
+<div class="mctx-meta">
+<span id="anUpdated">—</span>
+<a class="mctx-source" href="https://www.coingecko.com/" rel="noopener noreferrer" target="_blank">Данные предоставлены CoinGecko →</a>
+</div>
+</div>
+<!-- Потоки капитала: TVL по риск-тирам (DefiLlama) -->
+<div class="mctx-card mctx-card-full" id="mctxCf">
+<div class="mctx-card-head">
+<span class="mctx-card-title">Потоки капитала</span>
+<span class="mctx-card-tag">DEFILLAMA</span>
+</div>
+<p class="ths-lab-disclaimer">TVL - стоимость заблокированных активов сети или протокола, не цена монеты. Изменение TVL за 7 дней.</p>
+<div class="cf-tiers">
+<div class="cf-tier">
+<span class="cf-tier-head low">Низкий риск</span>
+<div class="cf-rows" id="cfRowsLow"></div>
+</div>
+<div class="cf-tier">
+<span class="cf-tier-head medium">Средний риск</span>
+<div class="cf-rows" id="cfRowsMedium"></div>
+</div>
+<div class="cf-tier">
+<span class="cf-tier-head high">Высокий риск</span>
+<div class="cf-rows" id="cfRowsHigh"></div>
+</div>
+</div>
+<div class="an-stats cf-extra">
+<div class="an-stat">
+<span class="an-stat-lbl">Объём DEX 24ч</span>
+<span class="an-stat-val" id="cfDexVol">—</span>
+</div>
+<div class="an-stat">
+<span class="an-stat-lbl">Капа стейблкоинов</span>
+<span class="an-stat-val" id="cfStableMcap">—</span>
+</div>
+</div>
+<div class="mctx-meta">
+<span id="cfUpdated">—</span>
+<a class="mctx-source" href="https://defillama.com/" rel="noopener noreferrer" target="_blank">Данные предоставлены DefiLlama →</a>
+</div>
+</div>
+</div>
 </section>
 <div class="ind-section" id="indicators">
 <div class="section">
@@ -346,170 +509,7 @@
 </div>
 </div>
 </section>
-<section class="section" id="resources"><div class="section-label">Рабочие материалы</div><h2 class="section-title">Инструменты и исследования</h2><details><summary>Market Pulse и рыночный контекст</summary><section class="section" id="market-pulse">
-<div class="section-head fade-up">
-<div class="section-label">БЕСПЛАТНЫЙ ИНСТРУМЕНТ</div>
-<h2 class="section-title">Market Pulse - рыночный пульс</h2>
-<p class="section-sub">Агрегированная оценка направления рынка по 5 независимым индикаторам классического технического анализа. Обновляется автоматически.</p>
-</div>
-<div class="mp-tabs" id="mpTabs">
-<button class="mp-tab on" data-asset="BTC" type="button">BTC</button>
-<button class="mp-tab" data-asset="ETH" type="button">ETH</button>
-<button class="mp-tab" data-asset="XAU" type="button">GOLD</button>
-<button class="mp-tab" data-asset="EURUSD" type="button">EURUSD</button>
-</div>
-<div class="mp-wrap fade-up d1">
-<div class="mp-card">
-<div class="mp-gauge-wrap">
-<svg class="mp-gauge" viewBox="0 0 200 110">
-<path class="mp-gauge-bg" d="M10,100 A90,90 0 0,1 190,100"></path>
-<path class="mp-gauge-fill" d="M10,100 A90,90 0 0,1 190,100" id="mpGaugeFill"></path>
-</svg>
-<div class="mp-gauge-score" id="mpScore">—</div>
-</div>
-<div class="mp-status" id="mpStatus">Загрузка…</div><p class="ths-lab-disclaimer" id="ths-data-notice" role="status">Ожидаем подтверждённый снимок данных.</p>
-<div class="mp-price-context">
-<div class="mp-pc-item"><span class="mp-pc-lbl">Макс. 24ч / D1</span><span class="mp-pc-val" id="mpSessHigh">—</span></div>
-<div class="mp-pc-item"><span class="mp-pc-lbl">Мин. 24ч / D1</span><span class="mp-pc-val" id="mpSessLow">—</span></div>
-<div class="mp-pc-item"><span class="mp-pc-lbl">Hi вчера</span><span class="mp-pc-val" id="mpPrevHigh">—</span></div>
-<div class="mp-pc-item"><span class="mp-pc-lbl">Lo вчера</span><span class="mp-pc-val" id="mpPrevLow">—</span></div>
-</div>
-<div class="mp-timeline" id="mpTimeline"></div>
-<div class="mp-meta">
-<span id="mpUpdated">—</span>
-<span id="mpCountdown">—</span>
-</div>
-<button class="mp-share" id="mpShare" type="button">⤴ Поделиться</button>
-</div>
-<div class="mp-checklist">
-<div class="mp-check-title">Методология</div>
-<div class="mp-check-item"><span class="mp-check-dot" id="mpDotMacd"></span>MACD - направление тренда</div>
-<div class="mp-check-item"><span class="mp-check-dot" id="mpDotAdx"></span>ADX - сила тренда</div>
-<div class="mp-check-item"><span class="mp-check-dot" id="mpDotRsi"></span>RSI - моментум</div>
-<div class="mp-check-item"><span class="mp-check-dot" id="mpDotMfi"></span>MFI - подтверждение объёмом</div>
-<div class="mp-check-item"><span class="mp-check-dot" id="mpDotBb"></span>Bollinger Bands - волатильность</div>
-<div class="mp-check-item"><span class="mp-check-dot" id="mpDotFg"></span>Fear &amp; Greed Index - сентимент</div>
-<div class="mp-disclaimer">Классический технический анализ. Не является сигналом платных индикаторов THS и не является инвестиционной рекомендацией.</div>
-<a class="mp-cta" href="#indicators">Смотреть индикаторы THS →</a>
-</div>
-</div>
-</section>
-<!-- MARKET CONTEXT -->
-<section class="section" id="market-context">
-<div class="section-head fade-up">
-<div class="section-label">БЕСПЛАТНЫЙ ИНСТРУМЕНТ</div>
-<h2 class="section-title">Рыночный контекст</h2>
-<p class="section-sub">Не сигнал, а фон, на котором вы принимаете решения: настроение рынка, распределение капитала, структура. Открытые источники, без ключей и платных подписок.</p>
-</div>
-<div class="mctx-grid fade-up d1">
-<!-- Fear & Greed Index -->
-<div class="mctx-card" id="mctxFg">
-<div class="mctx-card-head">
-<span class="mctx-card-title">Индекс страха и жадности</span>
-<span class="mctx-card-tag">CRYPTO</span>
-</div>
-<div class="fg-gauge-wrap">
-<svg aria-hidden="true" class="fg-gauge" viewBox="0 0 200 110">
-<path class="fg-gauge-bg" d="M10,100 A90,90 0 0,1 190,100"></path>
-<path class="fg-gauge-fill" d="M10,100 A90,90 0 0,1 190,100" id="fgGaugeFill"></path>
-</svg>
-<div class="fg-gauge-score" id="fgScore">—</div>
-<div class="fg-gauge-label" id="fgLabel">Загрузка…</div>
-</div>
-<div class="fg-scale">
-<span class="fg-scale-item fear">Страх</span>
-<span class="fg-scale-item neutral">Нейтрально</span>
-<span class="fg-scale-item greed">Жадность</span>
-</div>
-<div class="mctx-meta">
-<span id="fgUpdated">—</span>
-<a class="mctx-source" href="https://alternative.me/crypto/fear-and-greed-index/" rel="noopener noreferrer" target="_blank">Источник: Alternative.me →</a>
-</div>
-</div>
-<!-- Рыночная аналитика: капитализация / доминация / объём -->
-<div class="mctx-card mctx-card-wide" id="mctxAn">
-<div class="mctx-card-head">
-<span class="mctx-card-title">Рыночная аналитика</span>
-<span class="mctx-card-tag">GLOBAL</span>
-</div>
-<div class="an-stats">
-<div class="an-stat">
-<span class="an-stat-lbl">Капитализация рынка</span>
-<span class="an-stat-val" id="anMcap">—</span>
-<span class="an-stat-chg" id="anMcapChg">—</span>
-</div>
-<div class="an-stat">
-<span class="an-stat-lbl">Объём торгов 24ч</span>
-<span class="an-stat-val" id="anVol">—</span>
-</div>
-</div>
-<div class="an-dominance">
-<div class="an-dom-row">
-<span class="an-dom-lbl btc">BTC доминация</span>
-<div class="an-dom-bar"><div class="an-dom-fill btc" id="anDomBtcFill"></div></div>
-<span class="an-dom-pct" id="anDomBtcPct">—</span>
-</div>
-<div class="an-dom-row">
-<span class="an-dom-lbl eth">ETH доминация</span>
-<div class="an-dom-bar"><div class="an-dom-fill eth" id="anDomEthFill"></div></div>
-<span class="an-dom-pct" id="anDomEthPct">—</span>
-</div>
-</div>
-<div class="an-vol-split">
-<span class="an-vol-split-lbl">Доля объёма BTC / ETH / SOL</span>
-<div class="an-vol-bar" id="anVolBar">
-<div class="an-vol-seg btc" id="anVolBtc"></div><div class="an-vol-seg eth" id="anVolEth"></div><div class="an-vol-seg sol" id="anVolSol"></div>
-</div>
-<div class="an-vol-legend">
-<span class="an-vol-leg btc">BTC <b id="anVolBtcPct">—</b></span>
-<span class="an-vol-leg eth">ETH <b id="anVolEthPct">—</b></span>
-<span class="an-vol-leg sol">SOL <b id="anVolSolPct">—</b></span>
-</div>
-</div>
-<div class="mctx-meta">
-<span id="anUpdated">—</span>
-<a class="mctx-source" href="https://www.coingecko.com/" rel="noopener noreferrer" target="_blank">Данные предоставлены CoinGecko →</a>
-</div>
-</div>
-<!-- Потоки капитала: TVL по риск-тирам (DefiLlama) -->
-<div class="mctx-card mctx-card-full" id="mctxCf">
-<div class="mctx-card-head">
-<span class="mctx-card-title">Потоки капитала</span>
-<span class="mctx-card-tag">DEFILLAMA</span>
-</div>
-<p class="ths-lab-disclaimer">TVL - стоимость заблокированных активов сети или протокола, не цена монеты. Изменение TVL за 7 дней.</p>
-<div class="cf-tiers">
-<div class="cf-tier">
-<span class="cf-tier-head low">Низкий риск</span>
-<div class="cf-rows" id="cfRowsLow"></div>
-</div>
-<div class="cf-tier">
-<span class="cf-tier-head medium">Средний риск</span>
-<div class="cf-rows" id="cfRowsMedium"></div>
-</div>
-<div class="cf-tier">
-<span class="cf-tier-head high">Высокий риск</span>
-<div class="cf-rows" id="cfRowsHigh"></div>
-</div>
-</div>
-<div class="an-stats cf-extra">
-<div class="an-stat">
-<span class="an-stat-lbl">Объём DEX 24ч</span>
-<span class="an-stat-val" id="cfDexVol">—</span>
-</div>
-<div class="an-stat">
-<span class="an-stat-lbl">Капа стейблкоинов</span>
-<span class="an-stat-val" id="cfStableMcap">—</span>
-</div>
-</div>
-<div class="mctx-meta">
-<span id="cfUpdated">—</span>
-<a class="mctx-source" href="https://defillama.com/" rel="noopener noreferrer" target="_blank">Данные предоставлены DefiLlama →</a>
-</div>
-</div>
-</div>
-</section>
-</details><details><summary>Калькулятор математического ожидания</summary><section id="calculator" style="background:var(--bg);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+<section class="section" id="resources"><div class="section-label">Рабочие материалы</div><h2 class="section-title">Инструменты и исследования</h2><details><summary>Калькулятор математического ожидания</summary><section id="calculator" style="background:var(--bg);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
 <div class="section">
 <div class="section-head fade-up">
 <div class="section-label">КАЛЬКУЛЯТОР</div>
