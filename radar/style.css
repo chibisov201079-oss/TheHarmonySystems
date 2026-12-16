@@ -37,3 +37,24 @@ footer{text-align:center;padding:15px 0 32px}
 .layers label:has(:checked),#layersCount{color:var(--gold);background:#26221e;border-color:#826e4a}
 .layers input{width:16px;height:16px;flex-shrink:0}
 @media(max-width:620px){.layers:not([hidden]){grid-template-columns:1fr 1fr}#chart{min-height:340px}}
+#tabs{gap:6px;padding-bottom:12px}
+#tabs button{flex:1}
+#argus h2{margin:0}
+#sync,#windows{margin-left:auto}
+#fresh,#notice,#historyNote,#venues,#list small{font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+#fresh,#historyNote{color:var(--dim)}
+#notice{color:var(--gold)}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:9px}
+#list button{background:#191d23;display:grid;grid-template-columns:1fr 1fr;text-align:left;gap:5px 12px;min-width:0;padding:13px}
+#list button:hover,#list button:focus{border-color:var(--gold)}
+#list b{color:var(--gold);font-size:16px;overflow-wrap:anywhere}
+#list span:nth-child(even){text-align:right}
+#list small{display:block}
+#list em{grid-column:1/-1;font-size:13px}
+#list button:first-child{border-color:#947849}
+#more,#compare{width:100%;margin-top:12px}
+#venues p{margin-bottom:0;color:var(--dim)}
+#argus .down{color:#ff9191}
+#argus select{max-width:100%}
+#argus[hidden],#terminal[hidden]{display:none}
+@media(max-width:620px){#windows{margin:0;display:flex;width:100%;gap:5px}#windows button{flex:1}#argus select{width:100%}#argus h2{font-size:14px}#sync{font-size:12px}}

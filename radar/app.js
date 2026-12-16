@@ -7,6 +7,10 @@ const stamp=t=>new Date(t).toISOString().slice(5,16).replace('T',' ')+' UTC';
 const buttons=[...$('periods').children];
 coins.forEach(c=>$('coin').add(new Option(c+' / USD',c)));
 let [coin,tf]=location.hash.slice(1).split('/');
+
+if(!coins.includes(coin)&&/^[a-zA-Z0-9]{1,20}$/.test(coin||'')){
+ coins.push(coin);$('coin').add(new Option(coin+' / USD',coin));
+}
 if(!coins.includes(coin))coin='BTC';
 if(!Object.hasOwn(periods,tf))tf='1h';
 $('coin').value=coin;
@@ -191,7 +195,7 @@ async function refresh(change=false){
  const timeout=setTimeout(()=>controller.abort(),14000);
  buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tf));
  history.replaceState(null,'','#'+coin+'/'+tf);
- if(change){clearBars();deriv=null;table('stats',[]);$('ds').textContent='';explain()}
+ if(change){resetCompare();historyNote();clearBars();deriv=null;table('stats',[]);$('ds').textContent='';explain()}
  $('refresh').disabled=true;$('status').className='';$('status').textContent='Получаем данные…';
  const [c,d]=await Promise.allSettled([
   request({type:'candleSnapshot',req:{coin,interval:tf,startTime:endTime-499*periods[tf]*1000,endTime}},controller.signal),
@@ -220,6 +224,124 @@ buttons.forEach(b=>b.onclick=()=>{tf=b.dataset.t;refresh(true)});
 [...$('topics').children].forEach((b,i)=>b.onclick=()=>{topic=i;explain()});
 $('layersCount').onclick=()=>{const x=$('options');x.hidden=!x.hidden;$('layersCount').setAttribute('aria-expanded',!x.hidden)};
 $('reset').onclick=reset;$('refresh').onclick=()=>refresh();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$("terminal").hidden)refresh(true)});
+
+setInterval(()=>{if(!document.hidden&&!$("terminal").hidden)refresh()},60000);
+
+// ARGUS uses a single periodic snapshot. No visitor history or exchange credentials.
+let scan=null,hours='1',expanded=false,compareJob,loading=false;
+const rawURL='https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/latest.json';
+const pctText=(n,d=2)=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(d).replace('.',',')+'%':'—';
+const expired=()=>!scan||Date.now()/1000-scan.time>4500;
+const risk=(r,c)=>c&&c[1]>=3&&Math.abs(c[0])<=1&&Math.abs(r.now[2])>=.01;
+function historyNote(){
+ const r=scan?.rows[coin];
+ $('historyNote').textContent=!r||expired()?'': 'Δ OI • '+['1','4','24'].map(h=>h+'ч '+pctText(r.changes[h]?.[1])).join(' · ')+
+ ' • '+stamp(scan.time*1000)+(Object.keys(r.changes).length?'':' • Копим историю');
+}
+function part(label,value,cls=''){
+ const el=document.createElement('span'),cap=document.createElement('small');
+ cap.textContent=label;el.className=cls;el.append(cap,value);return el;
+}
+function renderScan(){
+ historyNote();
+ const mode=$('sortBy').value;
+ for(const b of $('windows').children)b.setAttribute('aria-pressed',b.dataset.h===hours);
+ $('list').replaceChildren();$('more').hidden=true;
+ if(!scan){$('fresh').textContent=loading&&$('sync').disabled?'Обзор пока недоступен. Повторите обновление.':'График работает отдельно.';return}
+ const span=scan.minutes[hours];
+ $('fresh').textContent='Hyperliquid · '+stamp(scan.time*1000)+' · '+(expired()?'Устаревший снимок': '100 контрактов')+(span?' · Окно '+span+' мин':'');
+ if(expired()){$('notice').textContent='Снимку больше 75 минут. Рейтинг скрыт до обновления.';return}
+ const metrics=Object.entries(scan.rows).map(([sym,r])=>{
+  const c=r.changes[hours];
+  return {sym,r,c,score:mode==='volume'?r.now[3]:mode==='rate'?Math.abs(r.now[2]):mode==='turnover'&&c?c[2]:mode==='watch'&&!risk(r,c)?null:c?c[1]*(mode==='flush'?-1:1):null};
+ }).filter(x=>Number.isFinite(x.score)&&(mode!=='oi'&&mode!=='flush'||x.score>0)).sort((a,b)=>b.score-a.score);
+ $('notice').textContent=(!span?'Нет парных снимков за '+hours+'ч. Изменения появятся после сбора данных. ':'')+
+ (metrics.length?'Нажми на контракт, чтобы открыть график.':span?'По этому фильтру совпадений нет.':'Доступна сортировка по фандингу и обороту.');
+ $('more').hidden=metrics.length<=10;
+ $('more').textContent=expanded?'Свернуть до 10':'Показать все ('+metrics.length+')';
+ for(const [i,{sym,r,c}] of metrics.slice(0,expanded?100:10).entries()){
+  const [px,oi,rate,vol]=r.now;
+  const b=document.createElement('button'),title=document.createElement('b');
+  title.textContent=(i+1)+'. '+sym+' ↗';
+  b.append(title,part('Фандинг / час',pctText(rate,5),rate<0?'down':rate>0?'up':''),
+    part('Δ цены · '+hours+'ч',pctText(c?.[0])),part('Δ OI · '+hours+'ч',pctText(c?.[1])),
+    part('Оборот 24ч, млн $',fmt(+(vol/1e6).toFixed(2))),part('OI, млн $',fmt(+(px*oi/1e6).toFixed(2))));
+  if(c)b.append(part('Δ оборота 24ч',pctText(c[2])),part('Δ ставки, п.п.',c[3].toFixed(5)));
+  if(risk(r,c)){const flag=document.createElement('em');flag.textContent='Проверить риск для '+(rate<0?'шортов':'лонгов');b.append(flag)}
+  b.onclick=()=>{coin=sym;$('coin').value=coin;viewScan(false);$('tabs').scrollIntoView()};
+  $('list').append(b);
+ }
+}
+async function loadScan(){
+ if(loading)return;
+ loading=true;$('sync').disabled=true;
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ try{
+  const res=await fetch(rawURL,{cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});
+  if(!res.ok)throw Error();
+  const s=await res.json();
+  if(!Number.isInteger(s.time)||s.time>Date.now()/1000+120||!s.minutes||Object.keys(s.rows).length!==100)throw Error();
+  for(const [sym,r] of Object.entries(s.rows)){
+   if(!/^[A-Za-z0-9]{1,20}$/.test(sym)||r.now.length!==5||!r.now.every(Number.isFinite)||r.now[0]<=0||r.now[1]<=0||r.now[3]<=0)throw Error();
+   for(const [k,v] of Object.entries(r.changes)){
+    if(!['1','4','24'].includes(k)||!Number.isFinite(s.minutes[k])||v.length!==4||!v.every(Number.isFinite))throw Error();
+   }
+  }
+  if(!scan||scan.time<=s.time)scan=s;
+  for(const sym of Object.keys(scan.rows))if(!coins.includes(sym)){
+   coins.push(sym);$('coin').add(new Option(sym+' / USD',sym));
+  }
+  renderScan();
+ }catch{renderScan();if(scan)$('fresh').append(' · Обновление не удалось')}
+ finally{loading=false;clearTimeout(timer);$('sync').disabled=false}
+}
+function viewScan(on){
+ $('terminal').hidden=on;$('argus').hidden=!on;
+ $('chartTab').setAttribute('aria-pressed',!on);$('scanTab').setAttribute('aria-pressed',on);
+ if(on){if(scan)renderScan();if(expired())loadScan()}
+ else{refresh(true);requestAnimationFrame(reset)}
+}
+$('chartTab').onclick=()=>viewScan(false);
+$('scanTab').onclick=()=>viewScan(true);
+$('sync').onclick=loadScan;
+$('sortBy').onchange=()=>{expanded=false;renderScan()};
+$('more').onclick=()=>{expanded=!expanded;renderScan()};
+for(const b of $('windows').children)b.onclick=()=>{hours=b.dataset.h;expanded=false;renderScan()};
+function resetCompare(){
+ compareJob?.abort();compareJob=null;$('venues').replaceChildren();$('compare').disabled=false;
+}
+$('compare').onclick=async()=>{
+ resetCompare();$('compare').disabled=true;
+ const ctrl=compareJob=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ const end=Date.now(),start=end-86400000,sym=coin;
+ $('venues').textContent='Загрузка начислений…';
+ async function external(url){
+  if(!/^[A-Z0-9]+$/.test(sym))throw Error();
+  const res=await fetch(url+'?symbol='+sym+'USDT&limit=50',{credentials:'omit',redirect:'error',signal:ctrl.signal});
+  if(!res.ok)throw Error();
+  return (await res.json()).filter(x=>x.symbol===sym+'USDT');
+ }
+ const result=await Promise.allSettled([
+  request({type:'fundingHistory',coin:sym,startTime:start-86400000},ctrl.signal),
+  external('https://fapi.binance.com/fapi/v1/fundingRate'),
+  external('https://api-contract.weex.com/capi/v3/market/fundingRate')
+ ]);
+ clearTimeout(timer);if(compareJob!==ctrl)return;
+ const el=$('venues');el.replaceChildren();
+ result.forEach(({value},i)=>{
+  const rows=new Map();
+  if(Array.isArray(value))for(const x of value){
+   const t=Number(x.time??x.fundingTime),f=Number(x.fundingRate);
+   if((i!==0||x.coin===sym)&&t>start&&t<=end&&Number.isFinite(f)&&x.fundingRate!=null)rows.set(t,f);
+  }
+  const line=document.createElement('p');
+  line.textContent=['Hyperliquid','Binance','WEEX'][i]+' · '+(rows.size?pctText([...rows.values()].reduce((a,b)=>a+b,0)*100,5)+' ('+rows.size+')':'нет данных');
+  el.append(line);
+ });
+ el.append('Сумма доступных ставок за последние сутки. В скобках число начислений. Возможны пропуски.');$('compare').disabled=false;
+};
 tick();refresh(true);setInterval(tick,1000);
-setInterval(()=>{if(!document.hidden)refresh()},60000);
+loadScan();
+setInterval(()=>{if(!document.hidden)loadScan()},300000);
+setInterval(()=>{if(expired()&&scan)renderScan()},30000);

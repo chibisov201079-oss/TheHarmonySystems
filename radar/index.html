@@ -1,13 +1,38 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://fapi.binance.com/fapi/v1/fundingRate https://api-contract.weex.com/capi/v3/market/fundingRate; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>RADAR LITE • The Harmony Systems</title>
-<link rel="stylesheet" href="style.css?v=2">
-<script defer src="chart.js"></script><script defer src="app.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=arg1">
+<script defer src="chart.js"></script><script defer src="app.js?v=arg1"></script>
 <body>
 <header><a href="../"><img src="../logo_hs.png" width="44" height="44" alt="THS"> На главную</a><h1>RADAR <em>LITE</em></h1><span id="clock"></span></header>
 <main>
+<nav class="row" id="tabs" aria-label="Режим терминала"><button id="chartTab" aria-pressed="true">График</button><button id="scanTab" aria-pressed="false">ARGUS Lite · Топ-100</button></nav>
+<section id="argus" hidden>
+<div class="row"><h2>ARGUS <em>LITE</em></h2><button id="sync">Обновить обзор</button></div>
+<p id="fresh" role="status">Загрузка обзора Hyperliquid…</p>
+<div class="row">
+<select id="sortBy" aria-label="Рейтинг">
+<option value="rate">Фандинг по модулю</option>
+<option value="oi">Рост OI</option>
+<option value="flush">Снижение OI</option>
+<option value="watch">Риск сквиза</option>
+<option value="turnover">Изменение оборота</option>
+<option value="volume">Оборот за 24ч</option>
+</select>
+<div id="windows"><button data-h="1">1ч</button><button data-h="4">4ч</button><button data-h="24">24ч</button></div>
+</div>
+<p id="notice"></p>
+<div id="list"></div>
+<button id="more" hidden>Показать все 100</button>
+<details><summary>Как читать рейтинг</summary>
+<p>Отбираем 100 бессрочных контрактов Hyperliquid по обороту за сутки. Фандинг указан в процентах за час. Сортировка по модулю показывает наиболее отклонённые от нуля ставки обоих знаков. Время снимка может отличаться от времени на графике.</p>
+<p>Цена для сравнения — маркировочная. Изменение открытого интереса (OI) считаем в базовых единицах. Δ оборота сравнивает два скользящих суточных оборота, а не объём торгов внутри окна. Сбор запланирован дважды в час. Допуск к окнам 1, 4 и 24 часа составляет 12, 18 и 22 минуты. При пропусках ставим прочерк.</p>
+<p>Фильтр риска сквиза ищет рост OI от 3% при изменении цены в пределах 1% и модуле фандинга от 0,01% за час. Отрицательная ставка даёт повод проверить риск для шортов, положительная — для лонгов. Это экспериментальный фильтр без оценки вероятности и без сигнала на сделку.</p>
+</details>
+</section>
+<div id="terminal">
 <section class="toolbar">
 <select id="coin" aria-label="Монета"></select>
 <div id="periods"><button data-t="15m">15м</button><button data-t="1h">1ч</button><button data-t="4h">4ч</button><button data-t="1d">1Д</button></div>
@@ -34,7 +59,10 @@
 </section>
 <aside>
 <section><h2>Закрытая свеча</h2><small id="stamp"></small><dl id="metrics"></dl></section>
-<section><h2>Деривативы</h2><small id="ds"></small><dl id="stats"></dl></section>
+<section><h2>Деривативы</h2><small id="ds"></small><dl id="stats"></dl>
+<div id="historyNote"></div>
+<button id="compare">Фандинг за 24ч · 3 биржи</button>
+<div id="venues" aria-live="polite"></div></section>
 </aside>
 </div>
 <section class="assistant"><h2>Вектор <small>• локальный разбор</small></h2>
@@ -47,5 +75,5 @@
 <p>Уровни — минимум и максимум 20 закрытых свечей перед последней закрытой. Выход тенью за уровень и закрытие внутри диапазона отмечаются как возврат. Линии показывают текущие ориентиры.</p>
 <p>ATR(14) сглажен по Уайлдеру. ADX(14) ниже 20 обозначает возможный флэт. При ADX от 20 направление определяется сравнением +DI и −DI. Это эвристика, её точность не тестировалась. OI в долларах равен числу базовых единиц открытых позиций, умноженному на маркировочную цену.</p>
 </details>
-<footer>Для анализа • Не финансовая рекомендация<br>График <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a> © 2026 TradingView, Inc. • <a href="LICENSE.txt">Apache 2.0</a></footer>
+</div><footer>Для анализа • Не финансовая рекомендация<br>График <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a> © 2026 TradingView, Inc. • <a href="LICENSE.txt">Apache 2.0</a></footer>
 </main></body></html>
