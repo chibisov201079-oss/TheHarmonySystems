@@ -47,7 +47,11 @@ def main():
     for attempt in range(3):
         try:
             with urlopen(req, timeout=18) as response:
-                result = build(json.load(response),datetime.now(timezone.utc))
+                payload = json.load(response)
+                result = build(payload,datetime.now(timezone.utc))
+                import os
+                if os.environ.get('ARGUS_INPUT'):
+                    Path(os.environ['ARGUS_INPUT']).write_text(json.dumps(payload))
             break
         except (OSError, ValueError, KeyError, TypeError):
             if attempt == 2:

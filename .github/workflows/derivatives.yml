@@ -9,6 +9,8 @@ on:
       - '.github/workflows/derivatives.yml'
       - 'scripts/update_derivatives.py'
       - 'tests/test_derivatives.py'
+      - 'scripts/argus.py'
+      - 'tests/test_argus.py'
 permissions:
   contents: write
 concurrency: ths-derivatives
@@ -21,7 +23,7 @@ jobs:
       - name: Check formulas
         run: PYTHONPATH=. python3 tests/test_derivatives.py
       - name: Read public perpetual markets
-        run: python3 scripts/update_derivatives.py
+        run: ARGUS_INPUT="$RUNNER_TEMP/hl.json" python3 scripts/update_derivatives.py
       - name: Save verified snapshot
         run: |
           git config user.name "THS Market Bot"
@@ -31,3 +33,18 @@ jobs:
           git commit -m "Refresh THS derivatives [skip ci]"
           git pull --rebase origin main
           git push
+
+      - name: Publish rolling ARGUS samples separately
+        run: |
+          PYTHONPATH=. python3 tests/test_argus.py
+          dest="$RUNNER_TEMP/argus"
+          if git ls-remote --exit-code --heads origin argus-data; then
+            git fetch --depth=1 origin refs/heads/argus-data
+            git worktree add --detach "$dest" FETCH_HEAD
+          else
+            git worktree add --orphan -b argus-data "$dest"
+          fi
+          python3 scripts/argus.py "$RUNNER_TEMP/hl.json" "$dest"
+          git -C "$dest" add -A -- latest.json 'sample-*.json'
+          git -C "$dest" commit -m "Update ARGUS watchlist [skip ci]"
+          git -C "$dest" push origin HEAD:refs/heads/argus-data
