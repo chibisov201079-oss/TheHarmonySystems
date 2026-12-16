@@ -110,6 +110,12 @@
   function ask(q){
     q=q.trim().slice(0,150);
     if(!q)return;
+    // Do not echo likely secrets into chat history.
+    if (/(?:^|\s)(?:sk-|ghp_|github_pat_|AKIA|eyJ[A-Za-z0-9_-]{8,}\.)|0x[a-f0-9]{64}|[a-z0-9_-]{32,}|(?:пароль|сид[- ]?фраза|api[- ]?key|код из смс)\s*[:=]/i.test(q) ||
+        [12,15,18,21,24].includes(q.split(/\s+/).length) && /^[a-z ]+$/i.test(q)) {
+      post('Вопрос похож на секретные данные. Не отправляйте ключи и пароли. Задайте вопрос без личных данных.');
+      return;
+    }
     post(q,null,null,true);
     const t=q.toLowerCase().replace(/ё/g,'е');
     const reply=(msg,href='#derivatives',label='Рейтинг')=>post(msg,href,label);

@@ -660,7 +660,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
 
   function mpRenderTimeline(history){
     var wrap = document.getElementById('mpTimeline');
-    wrap.innerHTML = '';
+    wrap.replaceChildren();
     history.forEach(function(v){
       var bar = document.createElement('div');
       bar.className = 'mp-tl-bar ' + mpStatusFromScore(v);
@@ -756,23 +756,31 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     Object.keys(tierMap).forEach(function(tier){
       var container = document.getElementById(tierMap[tier]);
       if (!container) return;
-      var rows = (cf.risk_tiers && cf.risk_tiers[tier]) || [];
+      var rows = Array.isArray(cf.risk_tiers?.[tier]) ? cf.risk_tiers[tier].filter(Boolean) : [];
       if(tier === "high") {
         rows = rows.filter(r => r.symbol !== "TAO");
         if(!rows.some(r => r.symbol === "SUI")) rows = [{symbol:"SUI",tvl_usd:null,change_7d_pct:null}, ...rows];
       }
       if (!rows.length) return; // для этого тира данные не пришли - не затираем прежнее
 
-      var html = rows.map(function(r){
-        var chg = typeof r.tvl_usd === 'number' && Number.isFinite(r.tvl_usd) && r.tvl_usd > 0 ? r.change_7d_pct : null;
-        var chgCls = (chg === null || chg === undefined) ? 'flat' : chg > 0.05 ? 'up' : chg < -0.05 ? 'down' : 'flat';
-        return '<div class="cf-row">' +
-          '<span class="cf-row-sym">' + r.symbol + '</span>' +
-          '<span class="cf-row-tvl">' + (typeof r.tvl_usd === 'number' && Number.isFinite(r.tvl_usd) && r.tvl_usd > 0 ? mctxFmtCompact(r.tvl_usd) : 'Нет данных') + '</span>' +
-          '<span class="cf-row-chg ' + chgCls + '">' + mctxFmtPct(chg) + '</span>' +
-        '</div>';
-      }).join('');
-      container.innerHTML = html;
+      const fragment=document.createDocumentFragment();
+      for (const r of rows) {
+        if (!r || typeof r.symbol!=='string' || !/^[A-Z0-9]{1,15}$/.test(r.symbol)) continue;
+        const hasTVL=Number.isFinite(r.tvl_usd) && r.tvl_usd>0;
+        const chg=hasTVL && Number.isFinite(r.change_7d_pct)?r.change_7d_pct:null;
+        const tone=chg>0.05?'up':chg< -0.05?'down':'flat';
+        const line=document.createElement('div');
+        line.className='cf-row';
+        for (const [cls,value] of [['sym',r.symbol],['tvl',hasTVL?mctxFmtCompact(r.tvl_usd):'Нет данных'],['chg '+tone,mctxFmtPct(chg)]]) {
+          const field=document.createElement('span');
+          field.className='cf-row-'+cls;
+          field.textContent=value;
+          line.append(field);
+        }
+        fragment.append(line);
+      }
+      container.replaceChildren(fragment);
+
     });
 
     var dexEl = document.getElementById('cfDexVol');
@@ -1271,3 +1279,21 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     if (group) group.open = true;
   }));
 })();
+
+// Only the explicitly supported UI actions are executable.
+for(const item of document.querySelectorAll('[data-action]')){
+  item.addEventListener('click',event=>{
+    const arg=item.dataset.param;
+    switch(item.dataset.action){
+      case 'openLb': if(lbData[Number(arg)])openLb(Number(arg)); break;
+      case 'openLbNew': openLbNew(arg); break;
+      case 'closeLb': event.stopPropagation(); closeLb(event); break;
+      case 'navLb': event.stopPropagation(); navLb(arg==='-1'?-1:1); break;
+      case 'filterInds': filterInds(arg,item); break;
+      case 'toggleCatalog': toggleCatalog(); break;
+      case 'toggleFaq': toggleFaq(item); break;
+      case 'setWR': window.setWR(item); break;
+      case 'setRR': window.setRR(item); break;
+    }
+  });
+}

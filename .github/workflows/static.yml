@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Build preview cinematic video
@@ -46,6 +48,20 @@ jobs:
           cp preview/universe-lite9.mp4 preview/universe-core7.webm preview/universe-core6-poster.jpg .
           test -s universe-lite9.mp4
           test -s universe-core7.webm
+      - name: Stage only public site files
+        run: |
+          mkdir -p public/data public/indicators public/research
+          cp index.html logo_hs.png robots.txt sitemap.xml styles.css studio.css reading.css market.css script.js metrika.js market.js public/
+          cp universe-lite9.mp4 universe-core7.webm universe-core6-poster.jpg public/
+          cp -R assets public/
+          cp indicators/*.html public/indicators/
+          cp research/*.html research/risk.js public/research/
+          cp data/market-pulse.json data/derivatives.json public/data/
+          if [ -d preview ]; then
+            mkdir public/preview
+            find preview -type f -regextype posix-extended -iregex '.*\.(html|css|js|webp|jpg|png|mp4|webm|svg)' -exec cp --parents {} public/ \;
+          fi
+          test -z "$(find public -type l -print -quit)"
       - name: Install browser for release smoke check
         uses: actions/setup-node@v4
         with:
@@ -54,7 +70,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/ths-release-http.log 2>&1 &
+          python3 -m http.server 4173 --directory public --bind 127.0.0.1 >/tmp/ths-release-http.log 2>&1 &
           node <<'JS'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict');
@@ -86,6 +102,7 @@ jobs:
                 assert.equal(await page.locator('.plan-items li').count(),14);
                 assert.equal(await page.locator('a[href="https://web.tribute.tg/l/1HV"][data-goal]').count(),5);
                 assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(links=>links.filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[]);
+                assert.equal(await page.locator('[onclick],[onload],script:not([src]):not([type="application/ld+json"])').count(),0);
                 await page.locator('#ymDeny').click();
                 await page.waitForSelector('.ds-row');
                 await page.locator('#ds-more').click();
@@ -97,6 +114,9 @@ jobs:
                 await page.locator('#chat-query').fill('Что такое Funding?');
                 await page.locator('#chat-form button').click();
                 assert.match(await page.locator('#chat-log').innerText(),/почасовой/);
+                await page.locator('#chat-query').fill('api key: example');
+                await page.locator('#chat-form button').click();
+                assert(!(await page.locator('#chat-log').innerText()).includes('api key: example'));
                 await page.locator('#chat-close').click();
                 assert(!await page.locator('#ths-chat').isVisible());
                 assert.equal(await page.locator('#compare tbody tr').count(),4);
@@ -117,6 +137,9 @@ jobs:
                 await page.locator('#catalogToggleBtn').click();
                 await page.locator('[data-goal="catalog_free"]').click();
                 assert.equal(await page.locator('.ind-card:visible').count(),5);
+                await page.locator('.ind-card:visible').first().click();
+                assert(await page.locator('#lb').isVisible());
+                await page.locator('.lb-close').click();
                 assert.equal(await page.evaluate(()=>typeof window.ym),'undefined');
                 await page.locator('.filter-btn').first().click();
                 assert.equal(await page.locator('.ind-card:visible').count(),21);
@@ -149,7 +172,7 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_attempt }}
-          path: '.'
+          path: public
       - name: Wait for Pages artifact metadata
         env:
           GH_TOKEN: ${{ github.token }}
