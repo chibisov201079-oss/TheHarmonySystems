@@ -87,6 +87,18 @@ jobs:
                 assert.equal(await page.locator('a[href="https://web.tribute.tg/l/1HV"][data-goal]').count(),5);
                 assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(links=>links.filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[]);
                 await page.locator('#ymDeny').click();
+                await page.waitForSelector('.ds-row');
+                await page.locator('#ds-more').click();
+                assert((await page.locator('.ds-row').count())>=10);
+                await page.selectOption('#ds-sort','oi_usd');
+                await page.locator('.ds-row').first().click();
+                assert(await page.locator('#ths-chat').isVisible());
+                assert.match(await page.locator('#chat-log').innerText(),/Hyperliquid/);
+                await page.locator('#chat-query').fill('Что такое Funding?');
+                await page.locator('#chat-form button').click();
+                assert.match(await page.locator('#chat-log').innerText(),/почасовой/);
+                await page.locator('#chat-close').click();
+                assert(!await page.locator('#ths-chat').isVisible());
                 assert.equal(await page.locator('#compare tbody tr').count(),4);
                 await page.locator('#only-free').check();
                 for(const choice of await page.locator('.pick-options button').all()){
