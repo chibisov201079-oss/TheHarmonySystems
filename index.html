@@ -72,7 +72,7 @@
   ]
 }
   </script>
-<link href="studio.css?v=books24" rel="stylesheet"/></head>
+<link href="studio.css?v=ths21" rel="stylesheet"/></head>
 <body id="ths-top">
 <a class="ths-skip" href="#ths-main">Перейти к содержанию</a>
 <div id="progress-bar"></div>
@@ -183,7 +183,7 @@
 <div class="section-head fade-up">
 <div class="section-label">THS · MARKET PULSE</div>
 <h2 class="section-title">Пульс рынка</h2>
-<p class="section-sub">Выберите актив. Чем выше оценка, тем сильнее бычий уклон. Для BTC и ETH учитываются пять индикаторов, для золота и EUR/USD четыре, без MFI.</p>
+<p class="section-sub">Оценка и история рассчитываются по закрытым дневным свечам. Диапазон BTC и ETH за последние 24 часа показан отдельно. Для BTC и ETH учитываются пять индикаторов, для золота и EUR/USD четыре, без MFI.</p>
 </div>
 <div class="mp-tabs" id="mpTabs">
 <button class="mp-tab on" data-asset="BTC" type="button">BTC</button>
@@ -356,6 +356,7 @@
 <div class="catalog-collapse" id="catalogCollapse">
 <div class="filter-bar fade-up">
 <button class="filter-btn on" onclick="filterInds('all',this)" type="button">ВСЕ (21)</button>
+<button class="filter-btn" data-goal="catalog_free" onclick="filterInds('free',this)" type="button">БЕСПЛАТНЫЕ (5)</button>
 <button class="filter-btn filter-flagship" onclick="filterInds('flagship',this)" type="button">★ ФЛАГМАН</button>
 <span class="filter-sep"></span>
 <button class="filter-btn" onclick="filterInds('execution',this)" type="button">ИСПОЛНЕНИЕ</button>
@@ -369,70 +370,70 @@
 <div class="group-label gl-f" data-group="flagship">★ ФЛАГМАН</div>
 <div class="ind-grid" id="grp-flagship">
 <div class="ind-card" data-cat="flagship analytics smc crypto" onclick="openLbNew('cluster_radar')">
-<div class="ind-img"><img alt="Apex Cluster Radar v2.7 - CVD Delta Whales Volume Profile POC Ghost Ice" loading="lazy" src="assets/img-008.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-au">★ MAX ALPHA</span></div>
-<div class="ind-body"><div class="ind-name">Apex Cluster Radar v2.7</div><div class="ind-desc">Институциональный радар: CVD, Delta, Whales Tracker, Volume Profile (VAH/VAL/POC), Ghost/Ice зоны, Imbalance. Полная карта потока ордеров.</div><div class="ind-tags"><span class="ind-tag">CVD</span><span class="ind-tag">WHALES</span><span class="ind-tag">VOLUME</span><span class="ind-tag">POC</span></div></div>
+<div class="ind-img"><img alt="Apex Cluster Radar v2.7 - CVD Delta Whales Volume Profile POC Ghost Ice" loading="lazy" src="assets/img-008.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
+<div class="ind-body"><div class="tier tier-max">MAX ALPHA</div><div class="ind-name">Apex Cluster Radar v2.7</div><div class="ind-desc">Институциональный радар: CVD, Delta, Whales Tracker, Volume Profile (VAH/VAL/POC), Ghost/Ice зоны, Imbalance. Полная карта потока ордеров.</div><div class="ind-tags"><span class="ind-tag">CVD</span><span class="ind-tag">WHALES</span><span class="ind-tag">VOLUME</span><span class="ind-tag">POC</span></div></div>
 </div>
 <div class="ind-card" data-cat="flagship smc trend" onclick="openLb(0)">
 <div class="ind-img"><img alt="Apex Zenith Pro v10.1 - нейронный sentiment индикатор TradingView SMC" loading="lazy" src="assets/img-009.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-au">★ FLAGSHIP</span></div>
-<div class="ind-body"><div class="ind-name">Apex Zenith Pro v10.1</div><div class="ind-desc">Нейронный sentiment + MTF. Классы A/B/C/D.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">SMC</span><span class="ind-tag">NEURAL</span><span class="ind-tag">MTF</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">Apex Zenith Pro v10.1</div><div class="ind-desc">Нейронный sentiment + MTF. Классы A/B/C/D.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">SMC</span><span class="ind-tag">NEURAL</span><span class="ind-tag">MTF</span></div></div>
 </div>
 <div class="ind-card" data-cat="flagship smc trend" onclick="openLb(1)">
-<div class="ind-img"><img alt="Harmony Engine v10.2.0 - AI Score Engine 9 потоков данных TradingView" loading="lazy" src="assets/img-fix-harmony.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-au">★ MAX ONLY</span></div>
-<div class="ind-body"><div class="ind-name">Harmony Engine v10.2.0</div><div class="ind-desc">ИИ-мозг экосистемы. Score 0-100 из 9 потоков данных.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">AI SCORE</span><span class="ind-tag">9 STREAMS</span></div></div>
+<div class="ind-img"><img alt="Harmony Engine v10.2.0 - AI Score Engine 9 потоков данных TradingView" loading="lazy" src="assets/img-fix-harmony.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
+<div class="ind-body"><div class="tier tier-max">MAX ALPHA</div><div class="ind-name">Harmony Engine v10.2.0</div><div class="ind-desc">ИИ-мозг экосистемы. Score 0-100 из 9 потоков данных.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">AI SCORE</span><span class="ind-tag">9 STREAMS</span></div></div>
 </div>
 <div class="ind-card" data-cat="flagship scalp smc" onclick="openLb(2)">
 <div class="ind-img"><img alt="Radar Harmony v9.2 - sentiment радар 9 потоков данных Cyber Neon UI" loading="lazy" src="assets/img-011.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">Radar Harmony v9.2</div><div class="ind-desc">Radar-хаб: 9 потоков → sentiment 0-100. Cyber Neon UI.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">CRYPTO</span><span class="ind-tag">FOREX</span><span class="ind-tag">GOLD</span></div></div>
+<div class="ind-body"><div class="tier tier-start">START · PRO</div><div class="ind-name">Radar Harmony v9.2</div><div class="ind-desc">Radar-хаб: 9 потоков → sentiment 0-100. Cyber Neon UI.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">CRYPTO</span><span class="ind-tag">FOREX</span><span class="ind-tag">GOLD</span></div></div>
 </div>
 </div>
 <div class="group-label gl-e" data-group="execution">▶ ИСПОЛНЕНИЕ</div>
 <div class="ind-grid" id="grp-execution">
 <div class="ind-card" data-cat="execution scalp smc crypto" onclick="openLb(3)">
 <div class="ind-img"><img alt="ANP v4.4 CRYPTO - автоматические TP SL динамический R:R криптовалюта" loading="lazy" src="assets/img-012.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">ANP v4.4 CRYPTO</div><div class="ind-desc">Авто TP/SL с динамическим R:R. Специализация Crypto.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">CRYPTO</span><span class="ind-tag">AUTO TP/SL</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">ANP v4.4 CRYPTO</div><div class="ind-desc">Авто TP/SL с динамическим R:R. Специализация Crypto.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">CRYPTO</span><span class="ind-tag">AUTO TP/SL</span></div></div>
 </div>
 <div class="ind-card" data-cat="execution scalp" onclick="openLb(4)">
 <div class="ind-img"><img alt="ASM v3.3 PRO - Adaptive Scalp Master" loading="lazy" src="assets/img-013.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-g">SCALPING</span></div>
-<div class="ind-body"><div class="ind-name">ASM v3.3 PRO</div><div class="ind-desc">Инструмент для анализа сессионных скальпинговых сценариев.</div><div class="ind-tags"><span class="ind-tag">1M</span><span class="ind-tag">5M</span><span class="ind-tag">SCALPING</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">ASM v3.3 PRO</div><div class="ind-desc">Инструмент для анализа сессионных скальпинговых сценариев.</div><div class="ind-tags"><span class="ind-tag">1M</span><span class="ind-tag">5M</span><span class="ind-tag">SCALPING</span></div></div>
 </div>
 <div class="ind-card" data-cat="execution scalp smc" onclick="openLb(5)">
 <div class="ind-img"><img alt="Apex Orca v2.3 - Профиль объёма и зоны активности" loading="lazy" src="assets/img-014.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">Apex Orca v2.3</div><div class="ind-desc">Профиль объёма и зоны повышенной торговой активности.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">1H</span><span class="ind-tag">WHALE</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">Apex Orca v2.3</div><div class="ind-desc">Профиль объёма и зоны повышенной торговой активности.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">1H</span><span class="ind-tag">WHALE</span></div></div>
 </div>
 <div class="ind-card" data-cat="execution smc" onclick="openLb(6)">
 <div class="ind-img"><img alt="ORB Ultimate v2.5 - Opening Range Breakout SMC Лондон Нью-Йорк сессии" loading="lazy" src="assets/img-015.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">ORB Ultimate v2.5</div><div class="ind-desc">Opening Range Breakout + SMC. Лондон/Нью-Йорк сессии.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">ORB</span><span class="ind-tag">SMC</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">ORB Ultimate v2.5</div><div class="ind-desc">Opening Range Breakout + SMC. Лондон/Нью-Йорк сессии.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">ORB</span><span class="ind-tag">SMC</span></div></div>
 </div>
 <div class="ind-card" data-cat="execution scalp trend" onclick="openLb(7)">
 <div class="ind-img"><img alt="AZP v5.2 Full - интрадей модуль динамический R:R ATR волатильность" loading="lazy" src="assets/img-016.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">AZP v5.2 Full</div><div class="ind-desc">Интрадей-модуль. Dynamic R:R, ATR-адаптация к волатильности.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">INTRADAY</span><span class="ind-tag">ATR</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">AZP v5.2 Full</div><div class="ind-desc">Интрадей-модуль. Dynamic R:R, ATR-адаптация к волатильности.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">INTRADAY</span><span class="ind-tag">ATR</span></div></div>
 </div>
 </div>
 <div class="group-label gl-a" data-group="analytics">◈ АНАЛИТИКА</div>
 <div class="ind-grid" id="grp-analytics">
 <div class="ind-card" data-cat="analytics smc trend" onclick="openLb(8)">
 <div class="ind-img"><img alt="LCE ATA v2.4.4 - автоматизация SMC BOS CHoCH Order Blocks FVG" loading="lazy" src="assets/img-017.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">LCE ATA v2.4.4</div><div class="ind-desc">Полный SMC: BOS, CHoCH, OB, FVG, дивергенции.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">1H</span><span class="ind-tag">SMC/ICT</span></div></div>
+<div class="ind-body"><div class="tier tier-start">START · PRO</div><div class="ind-name">LCE ATA v2.4.4</div><div class="ind-desc">Полный SMC: BOS, CHoCH, OB, FVG, дивергенции.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">15M</span><span class="ind-tag">1H</span><span class="ind-tag">SMC/ICT</span></div></div>
 </div>
-<div class="ind-card" data-cat="analytics smc crypto" onclick="openLbNew('smart_flow')">
-<div class="ind-img"><img alt="Smart Flow THS - Radar Unified Analytical Hub Octopus Volume Absorption Engine" loading="lazy" src="assets/img-018.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-g">🆓 FREE</span></div>
-<div class="ind-body"><div class="ind-name">Smart Flow [THS]</div><div class="ind-desc">Radar: аналитический хаб. Octopus Volume Engine, Displacement, Absorption Engine. Price Action + ICT + объёмный анализ.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">VOLUME</span><span class="ind-tag">ICT</span><span class="ind-tag">CLUSTER</span></div></div>
+<div class="ind-card" data-cat="analytics smc crypto free" onclick="openLbNew('smart_flow')">
+<div class="ind-img"><img alt="Smart Flow THS - Radar Unified Analytical Hub Octopus Volume Absorption Engine" loading="lazy" src="assets/img-018.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
+<div class="ind-body"><div class="tier tier-free">FREE</div><div class="ind-name">Smart Flow [THS]</div><div class="ind-desc">Radar: аналитический хаб. Octopus Volume Engine, Displacement, Absorption Engine. Price Action + ICT + объёмный анализ.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">VOLUME</span><span class="ind-tag">ICT</span><span class="ind-tag">CLUSTER</span></div></div>
 </div>
 <div class="ind-card" data-cat="analytics trend" onclick="openLb(9)">
 <div class="ind-img"><img alt="Stoch Ultimate - осциллятор скрытые дивергенции экстремальные зоны MTF" loading="lazy" src="assets/img-019.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">Stoch Ultimate</div><div class="ind-desc">Осциллятор: скрытые дивергенции, экстремальные зоны.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">OSCILLATOR</span><span class="ind-tag">DIV</span></div></div>
+<div class="ind-body"><div class="tier tier-start">START · PRO</div><div class="ind-name">Stoch Ultimate</div><div class="ind-desc">Осциллятор: скрытые дивергенции, экстремальные зоны.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">OSCILLATOR</span><span class="ind-tag">DIV</span></div></div>
 </div><div class="ind-card" data-cat="analytics trend scalp" onclick="openLb(10)">
 <div class="ind-img"><img alt="Apex Zenith TrendFlow Pro v7.3 - Order Flow анализ покупатели vs продавцы" loading="lazy" src="assets/img-020.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">Apex Zenith TrendFlow Pro v7.3</div><div class="ind-desc">Order flow. Покупатели vs продавцы в реальном времени.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">1H</span><span class="ind-tag">ORDER FLOW</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">Apex Zenith TrendFlow Pro v7.3</div><div class="ind-desc">Order flow. Покупатели vs продавцы в реальном времени.</div><div class="ind-tags"><span class="ind-tag">5M</span><span class="ind-tag">1H</span><span class="ind-tag">ORDER FLOW</span></div></div>
 </div><div class="ind-card" data-cat="analytics trend smc" onclick="openLb(11)">
 <div class="ind-img"><img alt="Oracle Goyaline v7.0 - институциональная трендовая система Confidence filter" loading="lazy" src="assets/img-021.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">Oracle Goyaline v7.0</div><div class="ind-desc">Институциональная трендовая система + Confidence filter.</div><div class="ind-tags"><span class="ind-tag">15M</span><span class="ind-tag">1H</span><span class="ind-tag">INSTITUTIONAL</span></div></div>
+<div class="ind-body"><div class="tier tier-pro">PRO</div><div class="ind-name">Oracle Goyaline v7.0</div><div class="ind-desc">Институциональная трендовая система + Confidence filter.</div><div class="ind-tags"><span class="ind-tag">15M</span><span class="ind-tag">1H</span><span class="ind-tag">INSTITUTIONAL</span></div></div>
 </div><div class="ind-card" data-cat="analytics crypto scalp" onclick="openLb(12)">
 <div class="ind-img"><img alt="Octopus Scanner v25.1 - мультиактивный сканер 20+ инструментов HTF Daily" loading="lazy" src="assets/img-022.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">Octopus Scanner v25.1</div><div class="ind-desc">Мультиактивный сканер: импульсы на 20+ инструментах.</div><div class="ind-tags"><span class="ind-tag">HTF</span><span class="ind-tag">DAILY</span><span class="ind-tag">MULTI-ASSET</span></div></div>
+<div class="ind-body"><div class="tier tier-start">START · PRO</div><div class="ind-name">Octopus Scanner v25.1</div><div class="ind-desc">Мультиактивный сканер: импульсы на 20+ инструментах.</div><div class="ind-tags"><span class="ind-tag">HTF</span><span class="ind-tag">DAILY</span><span class="ind-tag">MULTI-ASSET</span></div></div>
 </div><div class="ind-card" data-cat="analytics crypto" onclick="openLb(13)">
 <div class="ind-img"><img alt="BTC DCA v3.7 - умные DCA зоны Bitcoin On-Chain SMC уровни" loading="lazy" src="assets/img-023.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">BTC DCA v3.7</div><div class="ind-desc">Умные DCA-зоны для Bitcoin. On-Chain + SMC уровни.</div><div class="ind-tags"><span class="ind-tag">DAILY</span><span class="ind-tag">WEEKLY</span><span class="ind-tag">BTC</span></div></div>
+<div class="ind-body"><div class="tier tier-start">START · PRO</div><div class="ind-name">BTC DCA v3.7</div><div class="ind-desc">Умные DCA-зоны для Bitcoin. On-Chain + SMC уровни.</div><div class="ind-tags"><span class="ind-tag">DAILY</span><span class="ind-tag">WEEKLY</span><span class="ind-tag">BTC</span></div></div>
 </div></div>
 
 
@@ -440,25 +441,25 @@
 
 
 <div class="group-label gl-u" data-group="utilities"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z"></path></svg> УТИЛИТЫ</div><div class="ind-grid" id="grp-utilities">
-<div class="ind-card" data-cat="utilities trend scalp" onclick="openLbNew('apex_core')">
-<div class="ind-img"><img alt="Apex Core v3.7 - Breakout Pullback Sweep Regime Engine JSON Bridge Free" loading="lazy" src="assets/img-024.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-g">🆓 FREE</span></div>
-<div class="ind-body"><div class="ind-name">Apex Core v3.7</div><div class="ind-desc">Execution движок: Breakout, Pullback, Sweep. Regime Engine, Trailing SL, JSON Telegram Bridge.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">REGIME</span><span class="ind-tag">JSON</span><span class="ind-tag">ALL TF</span></div></div>
+<div class="ind-card" data-cat="utilities trend scalp free" onclick="openLbNew('apex_core')">
+<div class="ind-img"><img alt="Apex Core v3.7 - Breakout Pullback Sweep Regime Engine JSON Bridge Free" loading="lazy" src="assets/img-024.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
+<div class="ind-body"><div class="tier tier-free">FREE</div><div class="ind-name">Apex Core v3.7</div><div class="ind-desc">Execution движок: Breakout, Pullback, Sweep. Regime Engine, Trailing SL, JSON Telegram Bridge.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">REGIME</span><span class="ind-tag">JSON</span><span class="ind-tag">ALL TF</span></div></div>
 </div>
-<div class="ind-card" data-cat="utilities scalp smc" onclick="openLbNew('harmony_trinity')">
-<div class="ind-img"><img alt="Harmony Trinity HMS v2.4.1 - три торговые системы HTF D1 H4 Confluence" loading="lazy" src="assets/img-025.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-g">🆓 FREE</span></div>
-<div class="ind-body"><div class="ind-name">Harmony Trinity HMS v2.4.1</div><div class="ind-desc">Три торговые системы: ТС1 PDH/PDL разворот, ТС2 захват ликвидности, ТС3 нитка. HTF D1+H4 confluence.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">ТС1·ТС2·ТС3</span><span class="ind-tag">HTF</span><span class="ind-tag">15-60M</span></div></div>
+<div class="ind-card" data-cat="utilities scalp smc free" onclick="openLbNew('harmony_trinity')">
+<div class="ind-img"><img alt="Harmony Trinity HMS v2.4.1 - три торговые системы HTF D1 H4 Confluence" loading="lazy" src="assets/img-025.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
+<div class="ind-body"><div class="tier tier-free">FREE</div><div class="ind-name">Harmony Trinity HMS v2.4.1</div><div class="ind-desc">Три торговые системы: ТС1 PDH/PDL разворот, ТС2 захват ликвидности, ТС3 нитка. HTF D1+H4 confluence.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">ТС1·ТС2·ТС3</span><span class="ind-tag">HTF</span><span class="ind-tag">15-60M</span></div></div>
 </div>
-<div class="ind-card" data-cat="flagship utilities scalp smc trend" onclick="openLbNew('turtle_x_v14')">
-<div class="ind-img"><img alt="Turtle X Terminal - v7.0 FREE и v14.6 MAX ALPHA - черепашья стратегия ADX Score" loading="lazy" src="assets/img-026.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-au">★ 2 ВЕРСИИ</span></div>
-<div class="ind-body"><div class="ind-name">Turtle X Terminal</div><div class="ind-desc"><strong style="color:var(--green);">v7.0</strong> - базовая черепашья стратегия, ADX, Score 0-100 <span style="color:var(--green);">(FREE)</span>. <strong style="color:var(--gold);">v14.6</strong> - Adaptive Scoring, SMC v3, FVG Array, MTF, JSON Bridge <span style="color:var(--gold);">(MAX ALPHA)</span>.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">v7.0 FREE</span><span class="ind-tag" style="color:var(--gold);border-color:rgba(240,185,11,.3);">v14.6 MAX</span><span class="ind-tag">ADX</span><span class="ind-tag">SMC</span></div></div>
+<div class="ind-card" data-cat="flagship utilities scalp smc trend free" onclick="openLbNew('turtle_x_v14')">
+<div class="ind-img"><img alt="Turtle X Terminal - v7.0 FREE и v14.6 MAX ALPHA - черепашья стратегия ADX Score" loading="lazy" src="assets/img-026.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
+<div class="ind-body"><div class="tier tier-free">FREE v7.0 · MAX ALPHA v14.6</div><div class="ind-name">Turtle X Terminal</div><div class="ind-desc"><strong style="color:var(--green);">v7.0</strong> - базовая черепашья стратегия, ADX, Score 0-100 <span style="color:var(--green);">(FREE)</span>. <strong style="color:var(--gold);">v14.6</strong> - Adaptive Scoring, SMC v3, FVG Array, MTF, JSON Bridge <span style="color:var(--gold);">(MAX ALPHA)</span>.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">v7.0 FREE</span><span class="ind-tag" style="color:var(--gold);border-color:rgba(240,185,11,.3);">v14.6 MAX</span><span class="ind-tag">ADX</span><span class="ind-tag">SMC</span></div></div>
 </div>
-<div class="ind-card" data-cat="utilities trend scalp" onclick="openLb(15)">
-<div class="ind-img"><img alt="Apex Execution Framework v1.2 - 17 модульная execution система Protected" loading="lazy" src="assets/img-027.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/><span class="ind-badge badge-g">🆓 FREE</span></div>
-<div class="ind-body"><div class="ind-name">Apex Execution Framework v1.2</div><div class="ind-desc">17-модульная система. FSM, 5 режимов рынка, MTF. Protected · Free.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">FSM</span><span class="ind-tag">MTF</span></div></div>
+<div class="ind-card" data-cat="utilities trend scalp free" onclick="openLb(15)">
+<div class="ind-img"><img alt="Apex Execution Framework v1.2 - 17 модульная execution система Protected" loading="lazy" src="assets/img-027.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
+<div class="ind-body"><div class="tier tier-free">FREE</div><div class="ind-name">Apex Execution Framework v1.2</div><div class="ind-desc">17-модульная система. FSM, 5 режимов рынка, MTF. Protected · Free.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">FSM</span><span class="ind-tag">MTF</span></div></div>
 </div>
 <div class="ind-card" data-cat="utilities smc trend" onclick="openLb(16)">
 <div class="ind-img"><img alt="EMA v2 Cloud Squeeze - EMA облака Squeeze детектор зоны поддержки сопротивления" loading="lazy" src="assets/img-028.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
-<div class="ind-body"><div class="ind-name">EMA v2 Cloud Squeeze</div><div class="ind-desc">EMA облака + Squeeze-детектор + зоны S/R. Все рынки.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">EMA</span><span class="ind-tag">SQUEEZE</span></div></div>
+<div class="ind-body"><div class="tier tier-start">START · PRO</div><div class="ind-name">EMA v2 Cloud Squeeze</div><div class="ind-desc">EMA облака + Squeeze-детектор + зоны S/R. Все рынки.</div><div class="ind-tags"><span class="ind-tag">ALL TF</span><span class="ind-tag">EMA</span><span class="ind-tag">SQUEEZE</span></div></div>
 </div>
 </div></div>
 
@@ -641,7 +642,7 @@
 <p>Красивая история продаёт индикатор. Честный правый край графика продаёт доверие.</p>
 <small>The Harmony Systems · 2026</small></details>
 <div class="lib-price-row"><span class="lib-price">4,99 €</span></div>
-<a class="lib-buy" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank" aria-label="Открыть витрину Tribute для выбора книги «15 причин перерисовки»">Открыть витрину ↗</a>
+<a class="lib-buy" data-goal="book_repaint" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank" aria-label="Открыть витрину Tribute для выбора книги «15 причин перерисовки»">Выбрать в витрине Tribute ↗</a>
 </div>
 </article>
 <article class="lib-card">
@@ -654,7 +655,7 @@
 <p>Это не «грааль», это профессия.</p>
 <small>The Harmony Systems · Guide 02 · 2026</small></details>
 <div class="lib-price-row"><span class="lib-price">9,99 €</span></div>
-<a class="lib-buy" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank" aria-label="Открыть витрину Tribute для выбора книги «THS RSI Framework»">Открыть витрину ↗</a>
+<a class="lib-buy" data-goal="book_rsi" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank" aria-label="Открыть витрину Tribute для выбора книги «THS RSI Framework»">Выбрать в витрине Tribute ↗</a>
 </div>
 </article>
 <article class="lib-card">
@@ -666,14 +667,14 @@
 <ul><li>Структура рынка</li><li>Ликвидность</li><li>POI, Order Block и FVG</li><li>Механика ордеров и Time &amp; Sales</li><li>Проверка торговых гипотез</li><li>Управление риском</li><li>R и математическое ожидание</li><li>Торговый журнал</li><li>Психология и дисциплина</li></ul>
 <p>Это не грааль и не обещание прибыли. Это практическая методология для самостоятельного анализа и проверки торговых решений.</p></details>
 <div class="lib-price-row"><span class="lib-price">14,90 €</span></div>
-<a class="lib-buy" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank" aria-label="Открыть витрину Tribute для выбора книги «Гармония рынка»">Открыть витрину ↗</a>
+<a class="lib-buy" data-goal="book_harmony" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank" aria-label="Открыть витрину Tribute для выбора книги «Гармония рынка»">Выбрать в витрине Tribute ↗</a>
 </div>
 </article>
 </div>
 <article class="book-set">
 <div><div class="section-label">Комплект книг THS</div><h3 class="lib-title">Вся система целиком</h3></div>
 <span class="lib-price">24,90 €</span>
-<a class="lib-buy" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank">Комплект на Tribute ↗</a>
+<a class="lib-buy" data-goal="book_bundle" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank">Выбрать комплект в витрине Tribute ↗</a>
 </article>
 <div class="lib-coupon fade-up">Купили любую книгу THS? Получите <b>купон −10%</b> на тариф START - код придёт в Telegram после подтверждения оплаты.</div>
 <div class="lib-teaser fade-up">
@@ -682,7 +683,7 @@
 <div class="lib-test-item"><span class="lib-test-num">1.</span><span>Replay-тест (2 мин). Включите Replay Mode на участке с трендом и флэтом. Сигналы в реплее совпадают с сигналами на готовой истории?</span></div>
 <div class="lib-test-item"><span class="lib-test-num">2.</span><span>Live-bar-тест (1 мин). На младшем ТФ в активную сессию: сигнал появляется на открытой свече и исчезает?</span></div>
 <div class="lib-test-item lib-test-locked"><span class="lib-test-num">3-7.</span><span>Тест правого края, тест меток, алерт-тест, тест перезагрузки, три вопроса автору - полностью в книге «15 причин перерисовки»</span></div>
-<a class="lib-teaser-cta" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank">Открыть витрину Tribute ↗</a>
+<a class="lib-teaser-cta" data-goal="book_checklist" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank">Открыть витрину Tribute ↗</a>
 </div>
 </section>
 </details><details><summary>Обратная связь</summary><section class="section" id="reviews">
@@ -719,7 +720,7 @@
 
 
 </ul>
-<a class="btn-outline" href="https://www.tradingview.com/u/TheHarmonySystems/" rel="noopener noreferrer" style="width:100%;justify-content:center;color:var(--green);border-color:rgba(38,166,154,.35);" target="_blank">Открыть TradingView ↗</a>
+<a data-goal="plan_free" class="btn-outline" href="https://www.tradingview.com/u/TheHarmonySystems/" rel="noopener noreferrer" style="width:100%;justify-content:center;color:var(--green);border-color:rgba(38,166,154,.35);" target="_blank">Открыть TradingView ↗</a>
 
 </div>
 </div>
@@ -736,7 +737,7 @@
 <li><span class="chk">✓</span>Octopus Scanner v25.1</li>
 
 </ul>
-<a class="btn-outline" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20START.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;" target="_blank">Обсудить START ↗</a>
+<a data-goal="plan_start" class="btn-outline" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20START.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;" target="_blank">Обсудить START ↗</a>
 </div>
 </div>
 <div class="price-card featured">
@@ -745,15 +746,24 @@
 </div><div class="price-name">PRO</div><div class="price-amount"><span class="price-cur">$</span><span class="price-val">115</span><span class="price-suffix">/мес</span></div><div class="price-period">INVITE-ONLY · ПРИВАТНО</div><p>Для уточнения входа и настройки системы</p></div>
 <div class="price-body">
 <div class="price-ind">Индикаторов: <span>14 из 21</span></div>
-<ul class="price-list">
-<li><span class="chk">✓</span>Apex Zenith Pro v10.1 <svg class="ico" viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.3l6-.7Z"></path></svg></li>
-<li><span class="chk">✓</span>ASM v3.3 PRO</li><li><span class="chk">✓</span>LCE ATA v2.4.4</li>
-<li><span class="chk">✓</span>ORB Ultimate v2.5</li><li><span class="chk">✓</span>Oracle Goyaline v7.0</li>
-<li><span class="chk">✓</span>AZP v5.2 Full + 8 ещё</li>
-<li><span class="chk">✓</span>Персональная настройка</li>
+<details class="plan-items"><summary>Все 14 индикаторов PRO</summary><b>6 из START</b><ul class="price-list"><li><span class="chk">✓</span>LCE ATA v2.4.4</li>
+<li><span class="chk">✓</span>Radar Harmony v9.2</li>
+<li><span class="chk">✓</span>BTC DCA v3.7</li>
+<li><span class="chk">✓</span>EMA v2 Cloud Squeeze</li>
+<li><span class="chk">✓</span>Stoch Ultimate</li>
+<li><span class="chk">✓</span>Octopus Scanner v25.1</li>
+</ul><b>Ещё 8 в PRO</b><ul class="price-list"><li><span class="chk">✓</span>Apex Zenith Pro v10.1</li>
+<li><span class="chk">✓</span>ASM v3.3 PRO</li>
+<li><span class="chk">✓</span>ORB Ultimate v2.5</li>
+<li><span class="chk">✓</span>Oracle Goyaline v7.0</li>
+<li><span class="chk">✓</span>AZP v5.2 Full</li>
+<li><span class="chk">✓</span>ANP v4.4 CRYPTO</li>
+<li><span class="chk">✓</span>Apex Orca v2.3</li>
+<li><span class="chk">✓</span>Apex Zenith TrendFlow Pro v7.3</li>
+</ul></details><ul class="price-list"><li><span class="chk">✓</span>Персональная настройка</li>
 
 </ul>
-<a class="btn-primary" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20PRO.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;" target="_blank">Обсудить PRO ↗</a>
+<a data-goal="plan_pro" class="btn-primary" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20PRO.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;" target="_blank">Обсудить PRO ↗</a>
 </div>
 </div>
 <div class="price-card">
@@ -772,7 +782,7 @@
 <li><span class="starm">★</span>Персональная настройка</li>
 <li><span class="starm">★</span>Обновления включены в подписку</li>
 </ul>
-<a class="btn-outline" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20MAX%20ALPHA.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;color:var(--gold);border-color:rgba(240,185,11,.4);" target="_blank">Обсудить MAX ALPHA ↗</a>
+<a data-goal="plan_max_alpha" class="btn-outline" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20MAX%20ALPHA.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;color:var(--gold);border-color:rgba(240,185,11,.4);" target="_blank">Обсудить MAX ALPHA ↗</a>
 </div>
 </div>
 </div>
@@ -831,6 +841,6 @@
 </div>
 <!-- ══ COOKIE / ANALYTICS CONSENT ══ -->
 
-<script src="script.js?v=consent1"></script>
-<script src="metrika.js?v=1"></script>
+<script src="script.js?v=ths21"></script>
+<script src="metrika.js?v=ths21"></script>
 </body></html>

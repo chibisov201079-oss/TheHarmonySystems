@@ -37,8 +37,8 @@ document.addEventListener('keydown',e=>{
   }
 });
 function filterInds(cat,btn){
-  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on');
+  document.querySelectorAll('.filter-btn').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});
+  btn.classList.add('on');btn.setAttribute('aria-pressed','true');
 
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var allCards = document.querySelectorAll('.ind-card');
@@ -721,11 +721,12 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     var el = document.getElementById('mpCountdown');
     function tick(){
       var diff = Math.max(0, new Date(nextIso).getTime() - Date.now());
+      if (!diff) { el.textContent='Ожидаем новый снимок'; clearInterval(mpCountdownTimer); return; }
       var h = Math.floor(diff/3600000);
       var m = Math.floor((diff%3600000)/60000);
       var s = Math.floor((diff%60000)/1000);
       var parts = h > 0 ? [h,m,s] : [m,s];
-      el.textContent = 'След. обновление через ' + parts.map(function(p){return String(p).padStart(2,'0');}).join(':');
+      el.textContent = 'Плановое обновление через ' + parts.map(function(p){return String(p).padStart(2,'0');}).join(':');
     }
     tick();
     mpCountdownTimer = setInterval(tick, 1000);
@@ -738,10 +739,18 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     var age = stamp ? Date.now() - Date.parse(stamp) : NaN;
     var valid = data && Number.isFinite(age) && age >= -300000 && Number.isFinite(data.score) && data.score >= 0 && data.score <= 100 && STATUS_LABELS[data.status] && data.price_context && data.indicators && Array.isArray(data.history_14d) && ['session_high','session_low','prev_day_high','prev_day_low'].every(k => Number.isFinite(data.price_context[k]) && data.price_context[k] > 0) && data.price_context.session_high >= data.price_context.session_low && data.price_context.prev_day_high >= data.price_context.prev_day_low && data.history_14d.every(v=>Number.isFinite(v)&&v>=0&&v<=100);
     var daily = data && data.data_kind === 'closed_daily';
-    var stale = !valid || age > (daily ? 6*3600000 : 3600000) || mpLoadFailed || (daily && (!Number.isFinite(Date.parse(data.candle_date)) || Date.now()-Date.parse(data.candle_date)>5*86400000));
+    const crypto = key === 'BTC' || key === 'ETH';
+    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+    if (crypto && (!data || data.data_kind !== 'closed_crypto_daily' || !data.updated_at ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(data.candle_date) || data.candle_date > yesterday)) valid = false;
+    const labels = crypto ? ['Макс. 24ч','Мин. 24ч','Макс. D1','Мин. D1'] :
+                            ['Макс. D1','Мин. D1','Пред. макс.','Пред. мин.'];
+    document.querySelectorAll('#market-pulse .mp-pc-lbl').forEach((el,i)=>el.textContent=labels[i]);
+    var stale = !valid || (crypto && data.candle_date !== yesterday) || age > (daily ? 6*3600000 : 3600000) || mpLoadFailed || (daily && (!Number.isFinite(Date.parse(data.candle_date)) || Date.now()-Date.parse(data.candle_date)>5*86400000));
     var notice = document.getElementById('ths-data-notice');
     var share = document.getElementById('mpShare');
     if (notice) notice.textContent = !valid ? 'Подтверждённые данные для этого актива недоступны.' : (stale ? 'АРХИВ · ' : 'Снимок · ') + new Date(stamp).toLocaleString('ru-RU') + ' (время устройства).' + (stale ? ' Не является актуальным сигналом.' : '');
+    if (crypto && valid && notice) notice.textContent = (stale ? 'АРХИВ · ' : '') + 'Закрытая свеча D1 · ' + data.candle_date + ' UTC · Binance';
     if (daily && valid && notice) notice.textContent = (stale ? 'АРХИВ · ' : 'D1 · ') + data.candle_date + ' UTC · ' + data.source + ' · 4 фактора, MFI исключён. Не live-котировка.';
     if (share) share.disabled = !!stale || !!daily;
     if (!valid) {
@@ -784,7 +793,8 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     mpRenderChecklist(data.indicators, daily ? null : MP_DATA.fear_greed);
     if(daily){const dot=document.getElementById('mpDotMfi');if(dot){dot.className='mp-check-dot';dot.title='MFI исключён: нет сопоставимого биржевого объёма';}}
     document.getElementById('mpUpdated').textContent = snapshotLabel(stamp,daily?6*3600000:3600000);
-    if(stale || !Number.isFinite(Date.parse(MP_DATA.next_update_at)) || Date.parse(MP_DATA.next_update_at)<=Date.now()){if(mpCountdownTimer)clearInterval(mpCountdownTimer);document.getElementById('mpCountdown').textContent='Ожидаем новый снимок';}else mpStartCountdown(MP_DATA.next_update_at);
+    if(stale) document.getElementById('mpUpdated').textContent = 'АРХИВ · ' + new Date(stamp).toLocaleString('ru-RU');
+    if(stale || daily || !Number.isFinite(Date.parse(MP_DATA.next_update_at)) || Date.parse(MP_DATA.next_update_at)<=Date.now()){if(mpCountdownTimer)clearInterval(mpCountdownTimer);document.getElementById('mpCountdown').textContent=daily&&!stale?'Дневные данные':'Ожидаем новый снимок';}else mpStartCountdown(MP_DATA.next_update_at);
     // Market-wide context is rendered separately after snapshot validation.
 
   }
@@ -843,6 +853,12 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
       if(!response.ok)throw Error('HTTP '+response.status);
       const json=await response.json();
       if(!json||!json.assets||!Number.isFinite(Date.parse(json.updated_at))||Date.parse(json.updated_at)>Date.now()+300000)throw Error('Invalid snapshot');
+      if(!MP_DATA || Date.parse(json.updated_at)>Date.parse(MP_DATA.updated_at)){
+        MP_DATA=json;
+        mpLoadFailed=false;
+        mpRenderAsset(mpCurrentAsset);
+        renderContext();
+      }
       return json;
     }
     try{
@@ -926,7 +942,7 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     card.setAttribute('tabindex', '0');
     card.setAttribute('role', 'button');
     var nameEl = card.querySelector('.ind-name');
-    card.setAttribute('aria-label', 'Открыть ' + (nameEl ? nameEl.textContent.trim() : 'индикатор'));
+    card.setAttribute('aria-label', 'Открыть ' + (nameEl ? nameEl.textContent.trim() + ', ' + card.querySelector('.tier').textContent : 'индикатор'));
     card.addEventListener('keydown', function(e){
       if (e.key === 'Enter' || e.key === ' '){
         e.preventDefault();

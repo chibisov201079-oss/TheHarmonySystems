@@ -491,6 +491,9 @@ def build_asset_payload(df: pd.DataFrame, live_high=None, live_low=None,
         },
     }
     if binance_symbol:
+        # The last row now represents yesterday, not the open UTC day.
+        payload["price_context"].update(prev_day_high=round(float(last["high"]), 5),
+                                        prev_day_low=round(float(last["low"]), 5))
         payload["symbol"] = binance_symbol
     return payload
 
@@ -548,6 +551,16 @@ def should_refresh_capital_flows(existing: dict) -> bool:
     return (datetime.now(timezone.utc) - last) >= timedelta(minutes=CAPITAL_FLOWS_REFRESH_MINUTES)
 
 
+def closed_crypto_days(candles, now):
+    # Binance open times are UTC, stored as timezone-naive timestamps.
+    end = pd.Timestamp(now).tz_convert("UTC").normalize().tz_localize(None)
+    days = candles.loc[candles["date"] < end].tail(60).reset_index(drop=True)
+    expected = pd.date_range(end=end - pd.Timedelta(days=1), periods=60, freq="D")
+    if not pd.DatetimeIndex(days["date"]).equals(expected):
+        raise ValueError("Expected 60 consecutive closed UTC days")
+    return days
+
+
 def main():
     existing = load_existing_data()
     now = datetime.now(timezone.utc)
@@ -556,15 +569,22 @@ def main():
     # ── Crypto: always refreshed ──
     for name, symbol in [("BTC", "BTCUSDT"), ("ETH", "ETHUSDT")]:
         print(f"[info] Fetching {name} ({symbol}) from Binance...")
-        df = fetch_binance_klines(symbol, interval="1d", limit=60)
-        df = compute_signals(df)
-        ticker = fetch_binance_24hr_ticker(symbol)
-        assets[name] = build_asset_payload(
-            df,
-            live_high=float(ticker["highPrice"]),
-            live_low=float(ticker["lowPrice"]),
-            binance_symbol=symbol,
-        )
+        try:
+            candles = fetch_binance_klines(symbol, interval="1d", limit=61)
+            df = compute_signals(closed_crypto_days(candles, now))
+            ticker = fetch_binance_24hr_ticker(symbol)
+            high, low = float(ticker["highPrice"]), float(ticker["lowPrice"])
+            if not (math.isfinite(high) and 0 < low <= high):
+                raise ValueError("Invalid ticker range")
+            payload = build_asset_payload(df, live_high=high, live_low=low, binance_symbol=symbol)
+            payload.update(data_kind="closed_crypto_daily", candle_date=df["date"].iloc[-1].strftime("%Y-%m-%d"),
+                           updated_at=now.isoformat().replace("+00:00", "Z"))
+            assets[name] = payload
+        except Exception as exc:
+            print(f"::warning::{name} refresh failed: {type(exc).__name__}", file=sys.stderr)
+            if name in assets:
+                assets[name].setdefault("updated_at", existing.get("updated_at"))
+            continue
         print(f"[info] {name} score={assets[name]['score']} status={assets[name]['status']}")
 
     # Refresh FX assets independently. A failure in gold must never block EUR/USD.

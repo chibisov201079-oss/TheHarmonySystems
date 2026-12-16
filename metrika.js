@@ -34,6 +34,11 @@
     });
   }
 
+  document.addEventListener('click', event => {
+    if (!active || typeof window.ym !== 'function') return;
+    const target = event.target.closest('[data-goal]');
+    if (target) window.ym(id, 'reachGoal', target.dataset.goal);
+  });
   const box = document.createElement('aside');
   box.id = 'consentBanner';
   box.className = 'consent-banner show';
@@ -54,6 +59,7 @@
     show(!choice);
     if (choice === 'granted') start();
     else if (active) {
+      active = false;
       window['disableYaCounter' + id] = true;
       window.ym(id, 'destruct');
       location.reload();

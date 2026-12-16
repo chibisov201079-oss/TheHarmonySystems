@@ -117,3 +117,11 @@ body>.ths-universe{margin:24px auto 64px;width:min(92%,540px)}
 #library .book-info li::marker{color:var(--gold)}
 #library .book-info p{margin-bottom:12px}
 #library .lib-price-row{margin-top:auto}
+
+.tier{color:#ebcd91;font:600 11px/1.5 var(--mono);letter-spacing:.04em;margin-bottom:5px}
+.tier-free,.filter-btn[data-goal="catalog_free"]:not(.on){color:#70dbc1}
+.plan-items{margin:0 0 14px;font-size:13px}
+.plan-items summary{color:#ebcd91;cursor:pointer;padding:12px 0}
+.plan-items b{display:block;margin:10px 0 4px;color:var(--white)}
+.plan-items .price-list{margin:0 0 10px}
+#library .lib-buy{white-space:normal;text-align:center}
