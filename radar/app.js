@@ -159,7 +159,7 @@ function paint(raw,first){
  dayLevels=yesterday.length===86400/step?{high:Math.max(...yesterday.map(b=>b.high)),low:Math.min(...yesterday.map(b=>b.low))}:null;
  $('day').disabled=!dayLevels;
  const precision=Math.max(0,Math.min(8,5-Math.floor(Math.log10(last.close))));
- series.applyOptions({priceFormat:{type:'price',precision,minMove:10**(-precision)}});
+ series.applyOptions({priceFormat:{type:'price',precision,minMove:1/(10**precision)}});
  series.setData(arr);draw();updateLayers();if(first)reset();ohlc(last);
  $('price').textContent='$'+fmt(last.close);
  const pct=(last.close/last.open-1)*100;
