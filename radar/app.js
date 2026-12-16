@@ -47,6 +47,154 @@ function eventAt(b,low,high){
  }
  return 'В диапазоне';
 }
+// Causal pivots: five-bar swing becomes usable after two bars on the right.
+function structure(closed){
+ const pools=[],marks=[];
+ let bias=0,high=null,low=null;
+ for(let i=4;i<closed.length;i++){
+  const window=closed.slice(i-4,i+1),center=window[2],bar=closed[i];
+  for(const side of [1,-1]){
+   const key=side>0?'high':'low';
+   if(!window.every((b,j)=>j===2||side*(center[key]-b[key])>0))continue;
+   const pivot={side,price:center[key],time:bar.time};
+   if(side>0)high=pivot;else low=pivot;
+   pools.push(pivot);
+  }
+  const hits=new Set();
+  for(let j=pools.length-1;j>=0;j--){
+   const {price,side}=pools[j];
+   if(side>0?bar.high<=price:bar.low>=price)continue;
+   if((bar.close-price)*side<0)hits.add(side);
+   pools.splice(j,1);
+  }
+  const dir=high&&closed[i-1].close<=high.price&&bar.close>high.price?1:low&&closed[i-1].close>=low.price&&bar.close<low.price?-1:0;
+  if(dir){
+   if(bias)marks.push({time:bar.time,side:dir,kind:bias===dir?'BOS':'CHoCH'});
+   bias=dir;
+   if(dir===1)high=null;else low=null;
+  }
+  for(const side of hits)marks.push({time:bar.time,side:-side,kind:side>0?'SW BSL':'SW SSL'});
+ }
+ const nearest=[1,-1].map(side=>pools.filter(x=>x.side===side).sort((a,b)=>side*(a.price-b.price))[0]).filter(Boolean);
+ return {marks,nearest,bias};
+}
+let zones=[];
+series.attachPrimitive({
+ paneViews:()=>[{zOrder:()=>'bottom',renderer:()=>({draw:target=>target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
+  for(const {side,price,time,width} of zones){
+   const y=series.priceToCoordinate(price),edge=series.priceToCoordinate(price+side*width);
+   const x=chart.timeScale().timeToCoordinate(time);
+   if(x==null||y==null||edge==null||x>mediaSize.width)continue;
+   ctx.save();ctx.fillStyle=side>0?'#e4a8fc30':'#51dce130';
+   ctx.fillRect(Math.max(0,x),y,mediaSize.width,edge-y);
+   ctx.fillStyle=side>0?'#e4a8fc':'#51dce1';ctx.font='bold 11px system-ui';ctx.textAlign='right';
+   ctx.fillText((side>0?'BSL ':'SSL ')+fmt(price),mediaSize.width-5,y+(side>0?-3:11));ctx.restore();
+  }
+ })})}]
+});
+function structureLayers(closed,events,legend){
+ const enabled=$('bos').checked||$('liq').checked||$('sweep').checked;
+ const {marks,nearest}=enabled?structure(closed):{marks:[],nearest:[]};
+ zones=$('liq').checked&&data?nearest.map(p=>({...p,width:data.atr*.15})):[];
+ if(data&&$('liq').checked)legend.push(' · '+(zones.map(p=>(p.side>0?'BSL ':'SSL ')+fmt(p.price)).join(' · ')||'Нет открытых зон')+' · ');
+ const selected=marks.filter(m=>$(m.kind.startsWith('SW')?'sweep':'bos').checked);
+ const busy=new Set(selected.map(m=>m.time));
+ const merged=$('events').checked?events.filter(m=>!busy.has(m.time)):[];
+ for(const {time,side,kind} of selected){
+  const sweep=kind.startsWith('SW');
+  merged.push({time,position:side>0?'belowBar':'aboveBar',color:sweep?'#efcd87':side>0?'#57d6ae':'#ff9191',
+   shape:sweep?'circle':side>0?'arrowUp':'arrowDown',size:.65});
+ }
+ // Space text labels apart; keep the most recent events legible on small displays.
+ let last=Infinity;
+ for(const m of selected.slice().reverse()){
+  if(last-m.time<periods[tf]*9)continue;
+  const marker=merged.find(x=>x.time===m.time&&x.position===(m.side>0?'belowBar':'aboveBar'));
+  if(marker)marker.text=m.kind;
+  last=m.time;
+ }
+ markers.setMarkers(merged.sort((a,b)=>a.time-b.time));
+ if(data&&selected.length){const m=selected.at(-1);legend.push(m.kind+' · '+stamp((m.time+periods[tf])*1000))}
+}
+const flowStyle={priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false};
+const deltaBars=chart.addSeries(L.HistogramSeries,{...flowStyle,priceScaleId:'left'},1);
+const cvdLine=chart.addSeries(L.LineSeries,{...flowStyle,color:'#f4ca7b',lineWidth:2,priceScaleId:'right'},1);
+const panel=chart.panes()[1];
+panel.setStretchFactor(.36);panel.setVisible(false);
+let activeExtras='',extraJob;
+function flowPoints(raw,closed,interval){
+ const points=new Map();
+ for(const row of raw){
+  if(!Array.isArray(row)||!Number.isSafeInteger(row[0])||row[6]-row[0]+1!==periods[interval]*1000||
+     row[0]%(periods[interval]*1000)!==0||points.has(row[0]/1000))throw Error();
+  const t=row[0]/1000,total=Number(row[5]),buy=Number(row[9]);
+  if(!Number.isFinite(total+buy)||buy<0||total<buy||row[5]==null||row[9]==null)throw Error();
+  points.set(t,2*buy-total);
+ }
+ const delta=[],cvd=[];
+ let sum=0;
+ for(const b of closed){
+  if(!points.has(b.time)){if(delta.length)throw Error();continue}
+  const value=points.get(b.time);
+  sum+=value;
+  delta.push({time:b.time,value,color:value>=0?'#57d6ae85':'#ef777b85'});
+  cvd.push({time:b.time,value:sum});
+ }
+ if(!delta.length)throw Error();
+ return {delta,cvd};
+}
+async function extras(closed){
+ const flow=$('flow').checked,mtf=$('mtf').checked;
+ const id=[coin,tf,closed.at(-1)?.time,flow,mtf].join('/');
+ if(id===activeExtras)return;
+ extraJob?.abort();
+ activeExtras=id;
+ const task=extraJob=new AbortController(),symbol=coin,interval=tf;
+ const timeout=setTimeout(()=>task.abort(),14000);
+ const valid=()=>extraJob===task;
+ $('mtfBox').replaceChildren();$('flowInfo').textContent='';
+ panel.setVisible(false);deltaBars.setData([]);cvdLine.setData([]);
+ if(!closed.length||(!mtf&&!flow)){clearTimeout(timeout);return}
+ const jobs=[];
+ if(flow)jobs.push((async()=>{
+  $('flowInfo').textContent='Binance · загрузка Δ и CVD…';
+  try{
+   if(!/^[A-Z0-9]+$/.test(symbol))throw Error();
+   const res=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+symbol+'USDT&interval='+interval+'&limit=500',
+    {signal:task.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+   if(!res.ok)throw Error();
+   const {delta,cvd}=flowPoints(await res.json(),closed,interval);
+   if(!valid())return;
+   deltaBars.setData(delta);cvdLine.setData(cvd);panel.setVisible(true);
+   $('flowInfo').textContent='Binance '+symbol+'USDT · Δ '+fmt(+delta.at(-1).value.toPrecision(5))+
+    ' · CVD '+fmt(+cvd.at(-1).value.toPrecision(5))+' · '+delta.length+' св.';
+  }catch{
+   if(valid()){$('flowInfo').textContent='Binance · нет данных Δ/CVD для этого контракта';activeExtras=''}
+  }
+ })());
+ if(mtf){
+  const now=Date.now();
+  for(const [period,sec] of Object.entries(periods)){
+   const el=document.createElement('span');$('mtfBox').append(el);el.textContent=period+' …';
+   jobs.push((async()=>{
+    try{
+     let list=closed;
+     if(period!==interval){
+      const raw=await request({type:'candleSnapshot',req:{coin:symbol,interval:period,startTime:now-499000*sec,endTime:now}},task.signal);
+      list=readCandles(raw,symbol,period,now).slice(0,-1);
+     }
+     if(!valid())return;
+     const regime=analyze(list).regime;
+     const trend=['BULL','BEAR'].includes(regime);
+     el.textContent=period+' '+(trend?regime:regime==='Баланс'?'≈':'Флэт');
+     el.className=trend?(regime==='BULL'?'up':'down'):'';
+    }catch{if(valid()){el.textContent=period+' —';activeExtras=''}}
+   })());
+  }
+ }
+ await Promise.allSettled(jobs);clearTimeout(timeout);
+}
+
 function updateLayers(){
  const closed=bars.slice(0,-1);
  const values=Object.fromEntries(Object.keys(palette).map(k=>[k,[]]));
@@ -88,8 +236,8 @@ function updateLayers(){
  const vol=$('vol').checked;
  volumes.setData(vol?closed.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#57d6ae88':'#ef777b88'})):[]);
  series.priceScale().applyOptions({scaleMargins:{top:.08,bottom:vol ? 0.23 : 0.1}});
- markers.setMarkers($('events').checked?events:[]);
- if(data&&$('events').checked)legend.push('↑↓ пробой · ● возврат');
+ structureLayers(closed,events,legend);extras(closed);
+ if(data&&$('events').checked&&!$('sweep').checked&&!$('bos').checked)legend.push('↑↓ пробой · ● возврат');
  $('legend').replaceChildren(...legend);
  $('layersCount').textContent='Слои · '+switches.filter(b=>b.checked&&!b.disabled).length;
 }
@@ -165,12 +313,17 @@ function reset(){
  const n=$('chart').clientWidth<500?38:85;
  if(bars.length)chart.timeScale().setVisibleLogicalRange({from:Math.max(0,bars.length-n),to:bars.length+3});
 }
-function paint(raw,first){
- const step=periods[tf],now=Date.now(),bucket=Math.floor(now/1000/step)*step;
+function readCandles(raw,symbol,period,now){
+ const step=periods[period],bucket=Math.floor(now/1000/step)*step;
  const arr=raw.map(b=>({time:b.t/1000,volume:+b.v,open:+b.o,high:+b.h,low:+b.l,close:+b.c}));
- if(arr.length<55||arr.at(-1).time!==bucket||arr.some((b,i)=>raw[i].s!==coin||raw[i].i!==tf||
+ if(arr.length<55||arr.at(-1).time!==bucket||arr.some((b,i)=>raw[i].T!==raw[i].t+step*1000-1||raw[i].s!==symbol||raw[i].i!==period||
  b.time%step!==0||(i&&b.time-arr[i-1].time!==step)||!Object.values(b).every(Number.isFinite)||b.volume<0||b.low<=0||
  b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)))throw Error('bars');
+ return arr;
+}
+function paint(raw,first){
+ const step=periods[tf],now=Date.now(),bucket=Math.floor(now/1000/step)*step;
+ const arr=readCandles(raw,coin,tf,now);
  bars=arr;
  const last=arr.at(-1),closed=arr.slice(0,-1);
  data=analyze(closed);

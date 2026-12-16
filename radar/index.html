@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://fapi.binance.com/fapi/v1/fundingRate https://api-contract.weex.com/capi/v3/market/fundingRate; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://fapi.binance.com/fapi/v1/klines https://fapi.binance.com/fapi/v1/fundingRate https://api-contract.weex.com/capi/v3/market/fundingRate; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>RADAR LITE • The Harmony Systems</title>
-<link rel="stylesheet" href="style.css?v=drag1">
-<script defer src="chart.js"></script><script defer src="app.js?v=drag1"></script>
+<link rel="stylesheet" href="style.css?v=smc1">
+<script defer src="chart.js"></script><script defer src="app.js?v=smc1"></script>
 <body>
 <header><a href="../"><img src="../logo_hs.png" width="44" height="44" alt="THS"> На главную</a><h1>RADAR <em>LITE</em></h1><span id="clock"></span></header>
 <main>
@@ -51,18 +51,23 @@
 <section class="plot">
 <div class="row"><strong id="price">—</strong><span id="change"></span><span id="timer"></span></div>
 <div id="ohlc">Hyperliquid • Бессрочные контракты</div>
-<div id="legend"></div><div id="chart"></div>
+<div id="legend"></div><div id="mtfBox" aria-label="Harmony MTF Lite"></div><div id="chart"></div><div id="flowInfo"></div>
 <div class="row"><button id="layersCount" aria-expanded="false" aria-controls="options">Слои</button><button id="fullscreen" aria-pressed="false">⛶ На весь экран</button><button id="reset">К цене</button></div>
 <div class="layers" id="options" hidden>
 <label><input type="checkbox" id="sr" checked>Уровни 20</label>
 <label><input type="checkbox" id="day">Вчера UTC</label>
 <label><input type="checkbox" id="vol" checked>Объём</label>
-<label><input type="checkbox" id="events">Пробои и возвраты</label>
-<label><input type="checkbox" id="ema20" checked>EMA 20</label>
-<label><input type="checkbox" id="ema50" checked>EMA 50</label>
+<label><input type="checkbox" id="events" checked>Пробои и возвраты</label>
+<label><input type="checkbox" id="bos">BOS / CHoCH</label>
+<label><input type="checkbox" id="liq">Зоны BSL / SSL</label>
+<label><input type="checkbox" id="sweep">Sweep</label>
+<label><input type="checkbox" id="flow">CVD + Δ · Binance</label>
+<label><input type="checkbox" id="mtf">Harmony MTF Lite</label>
+<label><input type="checkbox" id="ema20">EMA 20</label>
+<label><input type="checkbox" id="ema50">EMA 50</label>
 <label><input type="checkbox" id="ema200">EMA 200</label>
 <label><input type="checkbox" id="vwap">VWAP 20</label>
-<label><input type="checkbox" id="bb">Боллинджер 20, 2σ</label>
+<label><input type="checkbox" id="bb" checked>Боллинджер 20, 2σ</label>
 </div>
 </section>
 <aside>
@@ -77,6 +82,10 @@
 <div class="row" id="topics"><button>Где уровни?</button><button>Почему такой режим?</button><button>Что с фандингом?</button></div>
 <p id="answer" aria-live="polite"></p></section>
 <details><summary>Методика и ограничения</summary>
+<p>Структура Lite. Локальная вершина или впадина подтверждается двумя закрытыми свечами с каждой стороны. Первое закрытие за последним подтверждённым экстремумом задаёт направление. Следующий пробой по направлению отмечен BOS, против него — CHoCH. На графике подписана часть меток, чтобы текст не перекрывал соседние свечи.</p>
+<p>BSL и SSL — предполагаемые зоны над ближайшим ещё не пройденным максимумом и под минимумом. Для отображения используется ширина 0,15 текущего ATR. Это оценка по цене, без данных о реальных стопах. SW BSL / SW SSL — первое пересечение экстремума с закрытием обратно за уровень на той же свече.</p>
+<p>Harmony MTF Lite сопоставляет ADX и DI на четырёх интервалах Hyperliquid. Каждая оценка берётся с последней закрытой свечи своего интервала. Прочерк означает отсутствие данных. Это упрощённая методика.</p>
+<p>Нижняя панель использует отдельный рынок Binance USDⓈ-M. Столбики Δ показывают объём агрессивных покупок минус объём агрессивных продаж в базовой монете. Золотая линия CVD накапливает Δ с первой общей свечи загруженного окна. Начало окна сдвигается. Если соответствующего контракта нет, оценка по цвету свечей не подставляется.</p>
 <p>Источник данных • Hyperliquid. Свечи включают текущую цену последней сделки. Изменение рассчитано от открытия текущей свечи. Обновление каждые 60 секунд при открытой вкладке. Время графика и границы суток указаны в UTC. Сессии Лондона и Нью-Йорка показаны в будни с 08 до 17 по местному времени без учёта праздников. Криптовалюты торгуются круглосуточно.</p>
 <p>Последняя свеча учитывает текущую сделку, слои и значения в легенде рассчитаны по закрытым свечам. Столбики показывают объём в базовой монете. EMA начинается со среднего первых N закрытий. VWAP 20 — скользящее среднее типичной цены (максимум, минимум и закрытие) с весом по объёму за 20 свечей. Полосы Боллинджера — среднее 20 закрытий плюс и минус два стандартных отклонения.</p>
 <p>Стрелка отмечает закрытие за границей предыдущих 20 свечей, золотая точка — выход с возвратом. Границы пересчитываются для каждой свечи. Метки описывают события и не являются указаниями на вход. S и R — границы диапазона, S↓ и R↑ — пробитые границы, YH и YL — максимум и минимум вчерашнего дня. Браузер запоминает выбранные слои.</p>
