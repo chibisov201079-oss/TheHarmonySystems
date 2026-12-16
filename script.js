@@ -864,7 +864,10 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     if (crypto && valid && notice) notice.textContent = (stale ? 'АРХИВ · ' : '') + 'Закрытая свеча D1 · ' + data.candle_date + ' UTC · Binance';
     if (legacy && notice) notice.textContent='АРХИВ · старая методика с открытой свечой. Ожидаем расчёт по закрытому дню.';
     if (daily && valid && notice) notice.textContent = (stale ? 'АРХИВ · ' : 'D1 · ') + data.candle_date + ' UTC · ' + data.source + ' · 4 фактора, MFI исключён. Не live-котировка.';
-    if (share) share.disabled = !!stale || !!daily;
+    if (share) {
+      share.disabled = !valid;
+      share.title = !valid ? 'Нет подтверждённых данных для отправки' : (stale ? 'Поделиться архивным снимком' : 'Поделиться оценкой Пульса рынка');
+    }
     if (!valid) {
       ['mpScore','mpSessHigh','mpSessLow','mpPrevHigh','mpPrevLow','mpUpdated','mpCountdown'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent='—'; });
       var status=document.getElementById('mpStatus');status.textContent='Нет подтверждённых данных';status.className='mp-status flat';
@@ -919,23 +922,64 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     mpRenderAsset(btn.dataset.asset);
   });
 
+  var mpShareTimer = null;
   document.getElementById('mpShare').addEventListener('click', function(){
-    if (MP_DATA && MP_DATA.assets[mpCurrentAsset]?.candle_date !== new Date(Date.now()-86400000).toISOString().slice(0,10)) {
-      mpRenderAsset(mpCurrentAsset);
-      return;
-    }
-    if (!MP_DATA || this.disabled || mpLoadFailed || Date.now()-Date.parse(MP_DATA.assets[mpCurrentAsset]?.updated_at || (['XAU','EURUSD'].includes(mpCurrentAsset)?MP_DATA.forex_updated_at:MP_DATA.updated_at))>3600000) return;
-    var data = MP_DATA.assets[mpCurrentAsset];
-    if (!data) return;
-    var text = 'THS Market Pulse - ' + mpCurrentAsset + ': ' + data.score + '% (' + STATUS_LABELS[data.status] + ')';
-    if (navigator.share){
-      navigator.share({ title:'THS Market Pulse', text:text, url: location.href }).catch(function(){});
-    } else if (navigator.clipboard){
-      navigator.clipboard.writeText(text + ' - ' + location.href);
-      var btn = document.getElementById('mpShare');
-      var old = btn.textContent;
+    if (!MP_DATA || this.disabled) return;
+    var data = MP_DATA.assets && MP_DATA.assets[mpCurrentAsset];
+    if (!data || !Number.isFinite(data.score) || !STATUS_LABELS[data.status]) return;
+    var btn = this;
+    var assetLabel = mpCurrentAsset === 'XAU' ? 'GOLD' : mpCurrentAsset;
+    var isDaily = data.data_kind === 'closed_daily';
+    var stamp = data.updated_at || (['XAU','EURUSD'].includes(mpCurrentAsset) ? MP_DATA.forex_updated_at : MP_DATA.updated_at);
+    var age = Date.now() - Date.parse(stamp);
+    var yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    var isCrypto = mpCurrentAsset === 'BTC' || mpCurrentAsset === 'ETH';
+    var isStale = mpLoadFailed || !Number.isFinite(age) || age > (isDaily ? 6*3600000 : 3600000) || (isCrypto && data.candle_date && data.candle_date !== yesterday);
+    var meta = [];
+    if (isStale) meta.push('архив');
+    else if (isDaily) meta.push('D1');
+    if (data.candle_date) meta.push(data.candle_date + ' UTC');
+    var metaStr = meta.length ? ' (' + meta.join(', ') + ')' : '';
+    var text = 'THS Market Pulse' + metaStr + ' — ' + assetLabel + ': ' + data.score + '% (' + STATUS_LABELS[data.status] + ')';
+    var shareUrl = location.origin + location.pathname + '#market-pulse';
+    var fullText = text + ' — ' + shareUrl;
+    var flashCopied = function(){
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
       btn.textContent = '✓ Скопировано';
-      setTimeout(function(){ btn.textContent = old; }, 1800);
+      if (mpShareTimer) clearTimeout(mpShareTimer);
+      mpShareTimer = setTimeout(function(){ btn.textContent = btn.dataset.label; mpShareTimer = null; }, 1800);
+    };
+    var fallbackCopy = function(){
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(flashCopied).catch(function(){
+          var ta = document.createElement('textarea');
+          ta.value = fullText;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); flashCopied(); } catch(e) {}
+          document.body.removeChild(ta);
+        });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = fullText;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); flashCopied(); } catch(e) {}
+        document.body.removeChild(ta);
+      }
+    };
+    if (navigator.share) {
+      navigator.share({ title: 'THS Market Pulse', text: text, url: shareUrl }).catch(function(err){
+        if (!err || err.name !== 'AbortError') fallbackCopy();
+      });
+    } else {
+      fallbackCopy();
     }
   });
 
