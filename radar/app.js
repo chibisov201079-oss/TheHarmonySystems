@@ -19,7 +19,7 @@ const chart=L.createChart($('chart'),{
  autoSize:true,localization:{locale:'ru-RU'},layout:{background:{color:'#14171c'},textColor:'#b9bec7',fontSize:11},
  grid:{vertLines:{color:'#21252b'},horzLines:{color:'#252930'}},
  timeScale:{rightOffset:4,timeVisible:true,secondsVisible:false},
- rightPriceScale:{borderVisible:false},handleScroll:{vertTouchDrag:false}
+ rightPriceScale:{borderVisible:false},handleScroll:{vertTouchDrag:true}
 });
 const series=chart.addSeries(L.CandlestickSeries,{upColor:'#57d6ae',wickUpColor:'#57d6ae',downColor:'#ef777b',wickDownColor:'#ef777b',borderVisible:false});
 let lines=[],bars=[],data,deriv,topic=0,job,dayLevels;
@@ -145,7 +145,23 @@ function ohlc(b){
  $('ohlc').textContent=b?stamp(b.time*1000)+'  О '+fmt(b.open)+'  В '+fmt(b.high)+'  Н '+fmt(b.low)+'  З '+fmt(b.close):'Hyperliquid • Бессрочные контракты';
 }
 chart.subscribeCrosshairMove(e=>ohlc(e.seriesData.get(series)||bars.at(-1)));
+// Let the chart library drag its price scale only after vertical intent.
+let dragOrigin=null;
+const touchOpts={capture:true,passive:true};
+$('chart').addEventListener('touchstart',e=>{
+ const t=e.touches[0],rect=$('chart').getBoundingClientRect();
+ dragOrigin=e.touches.length===1&&t.clientX<rect.right-series.priceScale().width()&&
+  t.clientY<rect.bottom-chart.timeScale().height()?{x:t.clientX,y:t.clientY}:null;
+},touchOpts);
+$('chart').addEventListener('touchmove',e=>{
+ if(!dragOrigin||e.touches.length!==1||!bars.length)return;
+ const dx=Math.abs(e.touches[0].clientX-dragOrigin.x),dy=Math.abs(e.touches[0].clientY-dragOrigin.y);
+ if(Math.max(dx,dy)<3)return;
+ if(dy>dx)series.priceScale().setAutoScale(false);
+ dragOrigin=null;
+},touchOpts);
 function reset(){
+ series.priceScale().setAutoScale(true);
  const n=$('chart').clientWidth<500?38:85;
  if(bars.length)chart.timeScale().setVisibleLogicalRange({from:Math.max(0,bars.length-n),to:bars.length+3});
 }
@@ -246,6 +262,7 @@ function part(label,value,cls=''){
 function renderScan(){
  historyNote();
  const mode=$('sortBy').value;
+ for(const b of $('fundOrder').children)b.setAttribute('aria-pressed',b.dataset.sort===mode);
  for(const b of $('windows').children)b.setAttribute('aria-pressed',b.dataset.h===hours);
  $('list').replaceChildren();$('more').hidden=true;
  if(!scan){$('fresh').textContent=loading&&$('sync').disabled?'Обзор пока недоступен. Повторите обновление.':'График работает отдельно.';return}
@@ -256,6 +273,7 @@ function renderScan(){
   rate:'Сначала самые большие ставки по модулю, независимо от знака.',
   negative:'Только отрицательные ставки, от самых низких к нулю.',
   positive:'Только положительные ставки, от самых высоких к нулю.',
+  ascending:'Все ставки по возрастанию, от минимальной до максимальной.',
   signed:'Все ставки по убыванию, от максимальной до минимальной.',
   volume:'Сначала наибольший оборот за последние сутки.'
  };
@@ -270,6 +288,7 @@ function renderScan(){
    case 'rate': score=Math.abs(rate);break;
    case 'negative': if(rate<0)score=-rate;break;
    case 'positive': if(rate>0)score=rate;break;
+   case 'ascending': score=-rate;break;
    case 'signed': score=rate;break;
    case 'volume': score=r.now[3];break;
    case 'turnover': score=c?.[2];break;
@@ -293,7 +312,7 @@ function renderScan(){
   b.append(title,part('Фандинг / час',pctText(rate,5),rate<0?'down':rate>0?'up':''),
     part('Δ цены · '+hours+'ч',pctText(c?.[0])),part('Δ OI · '+hours+'ч',pctText(c?.[1])),
     part('Оборот 24ч, млн $',fmt(+(vol/1e6).toFixed(2))),part('OI, млн $',fmt(+(px*oi/1e6).toFixed(2))));
-  if(c)b.append(part('Δ оборота 24ч',pctText(c[2])),part('Δ ставки, п.п.',c[3].toFixed(5)));
+  if(c)b.append(part('Δ оборота 24ч',pctText(c[2])),part('Δ ставки, п.п.',(c[3]>0?'↑ +':c[3]<0?'↓ ':'→ ')+c[3].toFixed(5).replace('.',',')));
   if(risk(r,c)){const flag=document.createElement('em');flag.textContent='Проверить риск для '+(rate<0?'шортов':'лонгов');b.append(flag)}
   b.onclick=()=>{coin=sym;$('coin').value=coin;viewScan(false);$('tabs').scrollIntoView()};
   $('list').append(b);
@@ -331,6 +350,10 @@ function viewScan(on){
 $('chartTab').onclick=()=>viewScan(false);
 $('scanTab').onclick=()=>viewScan(true);
 $('sync').onclick=loadScan;
+for(const b of $('fundOrder').children)b.onclick=()=>{
+ $('sortBy').value=b.dataset.sort;
+ expanded=false;renderScan();
+};
 $('sortBy').onchange=()=>{expanded=false;renderScan()};
 $('more').onclick=()=>{expanded=!expanded;renderScan()};
 for(const b of $('windows').children)b.onclick=()=>{hours=b.dataset.h;expanded=false;renderScan()};

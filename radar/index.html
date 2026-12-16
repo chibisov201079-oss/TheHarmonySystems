@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://fapi.binance.com/fapi/v1/fundingRate https://api-contract.weex.com/capi/v3/market/fundingRate; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>RADAR LITE • The Harmony Systems</title>
-<link rel="stylesheet" href="style.css?v=screen1">
-<script defer src="chart.js"></script><script defer src="app.js?v=screen1"></script>
+<link rel="stylesheet" href="style.css?v=drag1">
+<script defer src="chart.js"></script><script defer src="app.js?v=drag1"></script>
 <body>
 <header><a href="../"><img src="../logo_hs.png" width="44" height="44" alt="THS"> На главную</a><h1>RADAR <em>LITE</em></h1><span id="clock"></span></header>
 <main>
@@ -17,6 +17,7 @@
 <option value="rate">Фандинг · по модулю ±</option>
 <option value="negative">Фандинг · только минус</option>
 <option value="positive">Фандинг · только плюс</option>
+<option value="ascending">Фандинг · от минуса к плюсу</option>
 <option value="signed">Фандинг · от плюса к минусу</option>
 <option value="oi">Рост OI</option>
 <option value="flush">Снижение OI</option>
@@ -25,6 +26,10 @@
 <option value="volume">Оборот за 24ч</option>
 </select>
 <div id="windows"><button data-h="1">1ч</button><button data-h="4">4ч</button><button data-h="24">24ч</button></div>
+</div>
+<div id="fundOrder" role="group" aria-label="Сортировка по ставке фандинга">
+<button data-sort="signed" aria-pressed="false">↑ Сначала выше</button>
+<button data-sort="ascending" aria-pressed="false">↓ Сначала ниже</button>
 </div>
 <p id="notice"></p>
 <div id="list"></div>
