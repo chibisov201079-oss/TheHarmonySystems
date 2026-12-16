@@ -72,7 +72,7 @@
   ]
 }
   </script>
-<link href="studio.css?v=ths21" rel="stylesheet"/></head>
+<link href="studio.css?v=ths22" rel="stylesheet"/></head>
 <body id="ths-top">
 <a class="ths-skip" href="#ths-main">Перейти к содержанию</a>
 <div id="progress-bar"></div>
@@ -91,7 +91,7 @@
 <div class="kicker">TradingView   /   Pine Script v6</div>
 <h1>Видеть рынок.<br/><em>Действовать системно.</em></h1>
 <p>Индикаторы THS помогают оценить структуру рынка, найти зоны ликвидности и понять, когда стоит пропустить сделку.</p>
-<div class="actions"><a class="btn-primary" href="https://www.tradingview.com/u/TheHarmonySystems/">Попробовать бесплатно ↗</a><a href="#ths-lab">Открыть демо ↓</a></div>
+<div class="actions"><a class="btn-primary" href="https://www.tradingview.com/u/TheHarmonySystems/">Попробовать бесплатно ↗</a><a href="#ths-lab">Открыть демо ↓</a><a href="#finder">Подобрать индикатор ↓</a></div>
 <small>5 бесплатных индикаторов в профиле TradingView</small>
 </div>
 <div class="showcase" id="gallery">
@@ -347,7 +347,18 @@
 <div class="section-head fade-up">
 <div class="section-label">КАТАЛОГ ПРОДУКТОВ</div>
 <h2 class="section-title">Индикаторы экосистемы THS</h2>
-<p class="section-sub">Каждый инструмент решает конкретную задачу. Вместе - полная система анализа.</p>
+<p class="section-sub">Выберите стиль торговли и откройте пример на графике. В полном каталоге доступны все 21 инструмент.</p>
+</div>
+<div id="finder" hidden>
+<div class="pick-head"><h3>Как вы торгуете?</h3><label><input type="checkbox" id="only-free"> Только бесплатные</label></div>
+<div class="pick-options" role="group" aria-label="Стиль торговли">
+<button type="button" aria-pressed="false">Скальпинг</button>
+<button type="button" aria-pressed="false">Внутри дня</button>
+<button type="button" aria-pressed="true">Свинг</button>
+<button type="button" aria-pressed="false">Долгосрочно</button>
+</div>
+<div class="pick-output" aria-live="polite" aria-atomic="true"></div>
+<div class="pick-links"><a href="#compare">Сравнить тарифы ↓</a><a href="#ths-validation">Результаты проверок ↓</a></div>
 </div>
 <button aria-controls="catalogCollapse" aria-expanded="false" class="catalog-toggle-btn" id="catalogToggleBtn" onclick="toggleCatalog()" type="button">
 <span id="catalogToggleText">Показать каталог индикаторов</span>
@@ -449,7 +460,7 @@
 <div class="ind-img"><img alt="Harmony Trinity HMS v2.4.1 - три торговые системы HTF D1 H4 Confluence" loading="lazy" src="assets/img-025.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
 <div class="ind-body"><div class="tier tier-free">FREE</div><div class="ind-name">Harmony Trinity HMS v2.4.1</div><div class="ind-desc">Три торговые системы: ТС1 PDH/PDL разворот, ТС2 захват ликвидности, ТС3 нитка. HTF D1+H4 confluence.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">FREE</span><span class="ind-tag">ТС1·ТС2·ТС3</span><span class="ind-tag">HTF</span><span class="ind-tag">15-60M</span></div></div>
 </div>
-<div class="ind-card" data-cat="flagship utilities scalp smc trend free" onclick="openLbNew('turtle_x_v14')">
+<div class="ind-card" data-cat="flagship utilities scalp smc trend free" onclick="openLbNew('turtle_x_v7')">
 <div class="ind-img"><img alt="Turtle X Terminal - v7.0 FREE и v14.6 MAX ALPHA - черепашья стратегия ADX Score" loading="lazy" src="assets/img-026.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;"/></div>
 <div class="ind-body"><div class="tier tier-free">FREE v7.0 · MAX ALPHA v14.6</div><div class="ind-name">Turtle X Terminal</div><div class="ind-desc"><strong style="color:var(--green);">v7.0</strong> - базовая черепашья стратегия, ADX, Score 0-100 <span style="color:var(--green);">(FREE)</span>. <strong style="color:var(--gold);">v14.6</strong> - Adaptive Scoring, SMC v3, FVG Array, MTF, JSON Bridge <span style="color:var(--gold);">(MAX ALPHA)</span>.</div><div class="ind-tags"><span class="ind-tag" style="color:var(--green);border-color:rgba(38,166,154,.3);">v7.0 FREE</span><span class="ind-tag" style="color:var(--gold);border-color:rgba(240,185,11,.3);">v14.6 MAX</span><span class="ind-tag">ADX</span><span class="ind-tag">SMC</span></div></div>
 </div>
@@ -592,8 +603,13 @@
 </section>
 <!-- THS: transparent validation, numbers pending evidence -->
 <section class="section" id="ths-validation">
-<div class="section-head"><div class="section-label">THS · ПРОТОКОЛ ПРОВЕРКИ</div><h2 class="section-title">Проверяем, а не обещаем</h2><p class="section-sub">Для оценки результатов нужны версия алгоритма, период, выборка, правила исполнения и издержки. Исторические показатели не гарантируют будущую доходность.</p></div>
-<article class="ths-project-card"><h3>Статистика с доказательной базой</h3><p>Публикацию числовых показателей откладываем до сверки журнала сигналов и методики расчёта. Класс сигнала описывает согласованность условий, а не гарантированную вероятность выигрыша.</p><a class="btn-outline" href="research/risk-and-signals.html">Методология проверки THS</a></article>
+<div class="section-head"><div class="section-label">THS · ПРОТОКОЛ ПРОВЕРКИ</div><h2 class="section-title">Что проверено в THS</h2><p class="section-sub">Для оценки результатов нужны версия алгоритма, период, выборка, правила исполнения и издержки. Исторические показатели не гарантируют будущую доходность.</p></div>
+<article class="ths-project-card check-note"><div class="section-label">Технический тест · 16.12.2026</div><h3>Влияет ли открытая свеча на «Пульс»?</h3>
+<p>На тестовом наборе из 60 закрытых дней и одного текущего изменили максимум и оценку текущего дня. Итоговая оценка и история за 14 дней остались прежними.</p>
+<p>При изменении максимума за 24 часа обновился только ценовой диапазон. Набор с пропущенным днём система отклонила.</p>
+<p>Тест проверяет отбор свечей и сборку снимка BTC и ETH на условных данных. Доходность торговых стратегий он не измеряет.</p>
+<a class="btn-outline" href="https://github.com/chibisov201079-oss/TheHarmonySystems/blob/main/tests/test_closed_days.py" target="_blank" rel="noopener noreferrer">Код и условия теста ↗</a></article>
+<article class="ths-project-card"><h3>Статистика торговых сигналов</h3><p>Публикацию числовых показателей откладываем до сверки журнала сигналов и методики расчёта. Класс сигнала описывает согласованность условий, а не гарантированную вероятность выигрыша.</p><a class="btn-outline" href="research/risk-and-signals.html">Методология проверки THS</a></article>
 </section>
 </details><details><summary>RADAR, ARGUS и исследования THS</summary><section aria-labelledby="ths-projects-title" class="section ths-projects" id="ths-projects">
 <div class="section-head">
@@ -628,14 +644,14 @@
 <div class="section-head">
 <div class="section-label">Библиотека THS</div>
 <h2 class="section-title">Не верьте графику на слово. Проверяйте.</h2>
-<p class="section-sub">От проверки индикатора до собственной системы торговых решений. Выберите книгу или комплект на витрине Tribute.</p>
+<p class="section-sub">Начните с задачи, которую хотите решить. Все кнопки открывают общую витрину Tribute, где можно выбрать книгу или комплект.</p>
 </div>
 <div class="lib-grid">
 <article class="lib-card">
 <div class="book-art"><img alt="Обложка книги «15 причин перерисовки»" class="lib-cover" loading="lazy" src="assets/img-030.webp"/></div>
 <div class="lib-body">
 <h3 class="lib-title">15 причин перерисовки</h3>
-<p class="lib-desc">Вы покупаете индикатор или красивую иллюзию? Идеальные стрелки, высокий Winrate, скриншоты прибыли… Но часть сигналов существует только на истории. В реальном времени их не было.</p>
+<p class="lib-desc">Как заметить исчезающие сигналы. Внутри 15 причин перерисовки и чек-лист для проверки индикатора за пять минут.</p>
 <details class="book-info"><summary>Подробнее о книге</summary>
 <p>Я написал книгу «15 причин перерисовки, которые могут стоить вам депозита» как разработчик индикаторов.</p>
 <ul><li>15 механизмов перерисовки</li><li>Проверка за 5 минут</li><li>Чек-лист</li></ul>
@@ -649,7 +665,7 @@
 <div class="book-art"><img alt="Обложка книги «THS RSI Framework»" class="lib-cover" loading="lazy" src="assets/img-031.webp"/></div>
 <div class="lib-body">
 <h3 class="lib-title">THS RSI Framework</h3>
-<p class="lib-desc">Вы убрали перерисовку. Теперь нужна система. Одного «честного» индикатора мало. THS RSI Framework помогает определить, когда входить, где ставить стоп и как выходить.</p>
+<p class="lib-desc">Как сопоставить RSI со структурой рынка, определить условия входа и заранее обозначить риск.</p>
 <details class="book-info"><summary>Подробнее о книге</summary>
 <ul><li>Почему зоны 70/30 сливают депозит</li><li>RSI + структура рынка</li><li>Чёткие триггеры входа</li><li>Риск-менеджмент</li></ul>
 <p>Это не «грааль», это профессия.</p>
@@ -662,7 +678,7 @@
 <div class="book-art"><img alt="Обложка книги «Гармония рынка»" class="lib-cover" loading="lazy" src="assets/harmony-tribute.webp"/></div>
 <div class="lib-body">
 <h3 class="lib-title">Гармония рынка</h3>
-<p class="lib-desc"><strong>От структуры к системной инженерии</strong>154 страницы о том, как связать разрозненные элементы трейдинга в единую систему принятия решений.</p>
+<p class="lib-desc">Как собрать торговую систему. На 154 страницах разобраны ликвидность, проверка гипотез, математическое ожидание и журнал сделок.</p>
 <details class="book-info"><summary>Подробнее о книге</summary>
 <ul><li>Структура рынка</li><li>Ликвидность</li><li>POI, Order Block и FVG</li><li>Механика ордеров и Time &amp; Sales</li><li>Проверка торговых гипотез</li><li>Управление риском</li><li>R и математическое ожидание</li><li>Торговый журнал</li><li>Психология и дисциплина</li></ul>
 <p>Это не грааль и не обещание прибыли. Это практическая методология для самостоятельного анализа и проверки торговых решений.</p></details>
@@ -672,7 +688,7 @@
 </article>
 </div>
 <article class="book-set">
-<div><div class="section-label">Комплект книг THS</div><h3 class="lib-title">Вся система целиком</h3></div>
+<div><div class="section-label">Комплект книг THS</div><h3 class="lib-title">Все три книги THS</h3><p class="bundle-note">По отдельности 29,88 €. Экономия 4,98 €.</p></div>
 <span class="lib-price">24,90 €</span>
 <a class="lib-buy" data-goal="book_bundle" href="https://web.tribute.tg/l/1HV" rel="noopener noreferrer" target="_blank">Выбрать комплект в витрине Tribute ↗</a>
 </article>
@@ -691,16 +707,25 @@
 <a class="btn-outline" href="https://t.me/SergeyTHS" rel="noopener noreferrer" target="_blank">Связаться с разработчиком</a>
 </section>
 </details></section><section class="section" id="pricing">
-<div class="section-head fade-up"><div class="section-label">ТАРИФЫ</div><h2 class="section-title">Тарифы и доступ к инструментам THS</h2><p class="section-sub">Ежемесячная подписка. Доступ ко всем обновлениям, пока подписка активна.</p><p>Выберите тариф, чтобы открыть чат с разработчиком в Telegram. Проверьте текст и отправьте заявку. Согласуйте совместимость с вашим планом TradingView до оплаты.</p></div>
+<div class="section-head fade-up"><div class="section-label">ТАРИФЫ</div><h2 class="section-title">Тарифы и доступ к инструментам THS</h2><p class="section-sub">Ежемесячная подписка. Доступ ко всем обновлениям, пока подписка активна.</p><p>FREE открывает профиль TradingView. Платные тарифы можно обсудить с разработчиком в Telegram. Согласуйте совместимость с вашим планом TradingView до оплаты.</p></div>
 
 
+<div id="compare"><table>
+<caption>Сравнение тарифов</caption>
+<thead><tr><th scope="col">Тариф</th><th scope="col">В месяц</th><th scope="col">Состав</th><th scope="col">Для каких задач</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#plan-free">FREE ↓</a></th><td>$0</td><td>5 бесплатных индикаторов</td><td>Познакомиться с THS в TradingView</td></tr>
+<tr><th scope="row"><a href="#plan-start">START ↓</a></th><td>$60</td><td>6 индикаторов</td><td>Сравнивать тренды, структуру и импульс</td></tr>
+<tr><th scope="row"><a href="#plan-pro">PRO ↓</a></th><td>$115</td><td>14 индикаторов, включая 6 из START</td><td>Анализировать сессии и объём. Включена персональная настройка</td></tr>
+<tr><th scope="row"><a href="#plan-max">MAX ALPHA ↓</a></th><td>$170</td><td>Все 21, включая Turtle X v14.6</td><td>Работать с Harmony Engine и Apex Cluster Radar. Доступна поддержка разработчика</td></tr>
+</tbody></table></div>
 <div class="guarantee-banner fade-up">
 <span class="guarantee-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
 <span class="guarantee-text">Гарантия 14 дней - не подошло? Вернём деньги за первый платёж, без лишних вопросов.</span>
 </div>
 <div class="pricing-grid fade-up d1">
 <!-- FREE PACKAGE -->
-<div class="price-card" style="border-color:rgba(38,166,154,.25);">
+<div class="price-card" id="plan-free" style="border-color:rgba(38,166,154,.25);">
 <div class="price-head" style="background:rgba(38,166,154,.04);"><div class="tier-pl" style="width:52px;height:52px;background:radial-gradient(circle at 35% 35%,#7ec8a0,#2d6b4f,#163828);--tier-glow:rgba(126,200,160,.4)"></div>
 
 
@@ -724,7 +749,7 @@
 
 </div>
 </div>
-<div class="price-card">
+<div class="price-card" id="plan-start">
 <div class="price-head"><div class="tier-pl" style="width:68px;height:68px;background:radial-gradient(circle at 35% 35%,#5db8e8,#2266a0,#0e2d52);--tier-glow:rgba(93,184,232,.4)">
 <div class="tier-ring" style="width:90px;height:90px"></div>
 </div><div class="price-name">START</div><div class="price-amount"><span class="price-cur">$</span><span class="price-val">60</span><span class="price-suffix">/мес</span></div><div class="price-period">INVITE-ONLY · ПРИВАТНО</div><p>Для анализа тренда и поиска сетапов</p></div>
@@ -740,7 +765,7 @@
 <a data-goal="plan_start" class="btn-outline" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20START.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;" target="_blank">Обсудить START ↗</a>
 </div>
 </div>
-<div class="price-card featured">
+<div class="price-card featured" id="plan-pro">
 <div class="price-head"><div class="tier-pl" style="width:86px;height:86px;background:radial-gradient(circle at 35% 35%,#c084e8,#7b3aad,#3a1560);--tier-glow:rgba(192,132,232,.4)">
 <div class="tier-ring" style="width:112px;height:112px"></div>
 </div><div class="price-name">PRO</div><div class="price-amount"><span class="price-cur">$</span><span class="price-val">115</span><span class="price-suffix">/мес</span></div><div class="price-period">INVITE-ONLY · ПРИВАТНО</div><p>Для уточнения входа и настройки системы</p></div>
@@ -766,7 +791,7 @@
 <a data-goal="plan_pro" class="btn-primary" href="https://t.me/SergeyTHS?text=%D0%A1%D0%B5%D1%80%D0%B3%D0%B5%D0%B9%2C%20%D0%B7%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20THS%20PRO.%20%D0%9A%D0%B0%D0%BA%20%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D1%82%D1%8C%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%3F" rel="noopener noreferrer" style="width:100%;justify-content:center;" target="_blank">Обсудить PRO ↗</a>
 </div>
 </div>
-<div class="price-card">
+<div class="price-card" id="plan-max">
 <div class="price-head"><div class="tier-pl" style="width:106px;height:106px;background:radial-gradient(circle at 35% 35%,#f0c060,#d4822a,#8b4513);--tier-glow:rgba(240,192,96,.5)">
 <div class="tier-ring" style="width:136px;height:136px;border-color:rgba(240,192,96,.18)"></div>
 </div><div class="price-name">MAX ALPHA</div><div class="price-amount"><span class="price-cur">$</span><span class="price-val">170</span><span class="price-suffix">/мес</span></div><div class="price-period">INVITE-ONLY · ПРИВАТНО</div><p>Для работы со всей линейкой THS</p></div>
@@ -836,11 +861,11 @@
 <button aria-label="Предыдущее изображение" class="lb-nav lb-prev" onclick="event.stopPropagation();navLb(-1)" type="button">‹</button>
 <button aria-label="Следующее изображение" class="lb-nav lb-next" onclick="event.stopPropagation();navLb(1)" type="button">›</button>
 <img alt="The Harmony Systems - профессиональные индикаторы TradingView" class="lb-img" id="lb-img"/>
-<div class="lb-cap" id="lb-cap"></div>
+<div class="lb-cap" id="lb-cap"></div><div id="chart-guide"></div>
 </div>
 </div>
 <!-- ══ COOKIE / ANALYTICS CONSENT ══ -->
 
-<script src="script.js?v=ths21"></script>
-<script src="metrika.js?v=ths21"></script>
+<script src="script.js?v=ths22"></script>
+<script src="metrika.js?v=ths22"></script>
 </body></html>

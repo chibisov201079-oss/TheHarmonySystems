@@ -3,7 +3,7 @@ const lbData=[
   {src:'assets/img-032.webp',cap:'Harmony Engine v10.2.0 - MAX ALPHA · AI Score'},
   {src:'assets/img-011.webp',cap:'Radar Harmony v9.2 - SHORT 84% · ETH/USDT'},
   {src:'assets/img-012.webp',cap:'ANP v4.4 CRYPTO - BOS · SWEEP · AUTO TP/SL'},
-  {src:'assets/img-013.webp',cap:'ASM v3.3 PRO - Adaptive Scalp Master · 263 сделки'},
+  {src:'assets/img-013.webp',cap:'ASM v3.3 PRO - Adaptive Scalp Master'},
   {src:'assets/img-014.webp',cap:'Apex Orca v2.3 - Whale Tracker · Cluster · ETH/USDT'},
   {src:'assets/img-015.webp',cap:'ORB Ultimate v2.5 - Opening Range Breakout · ETH/USDT'},
   {src:'assets/img-016.webp',cap:'AZP v5.2 Full - LONG Signal · TP1/TP2/TP3 · ETH/USDT'},
@@ -13,13 +13,13 @@ const lbData=[
   {src:'assets/img-021.webp',cap:'Oracle Goyaline v7.0 - CRYPTO · BTC/USDT · Daily'},
   {src:'assets/img-022.webp',cap:'Octopus Scanner v25.1 - Multi-Asset · IMPULSE UP · FET/NEAR'},
   {src:'assets/img-023.webp',cap:'BTC DCA v3.7 - STRONG DCA · Score 11/23 · Weekly'},
-  {src:'assets/img-033.webp',cap:'Turtle X Terminal v7.0 - SCORE 70f · H4 · READY'},
+  {src:'assets/img-026.webp',cap:'Turtle X Terminal v7.0 - SCORE 70 · H4 · READY'},
   {src:'assets/img-027.webp',cap:'Apex Execution Framework v1.2 - STAGE A · ACTIVE LONG'},
   {src:'assets/img-028.webp',cap:'EMA v2 Cloud Squeeze - BEAR SWEEP · Cloud · BTC/USDT'},
 ];
 let lbIdx=0;
-function openLb(i){lbIdx=i||0;lbLastFocus=document.activeElement;document.getElementById('lb-img').src=lbData[lbIdx].src;document.getElementById('lb-cap').textContent=lbData[lbIdx].cap;document.getElementById('lb').classList.add('open');document.body.style.overflow='hidden';var c=document.querySelector('.lb-close');if(c)c.focus();}
-function navLb(dir){lbIdx=(lbIdx+dir+lbData.length)%lbData.length;document.getElementById('lb-img').src=lbData[lbIdx].src;document.getElementById('lb-cap').textContent=lbData[lbIdx].cap;}
+function openLb(i){lbIdx=i||0;lbLastFocus=document.activeElement;document.getElementById('lb-img').src=lbData[lbIdx].src;document.getElementById('lb-cap').textContent=lbData[lbIdx].cap;renderGuide();document.getElementById('lb').classList.add('open');document.body.style.overflow='hidden';var c=document.querySelector('.lb-close');if(c)c.focus();}
+function navLb(dir){lbIdx=(lbIdx+dir+lbData.length)%lbData.length;document.getElementById('lb-img').src=lbData[lbIdx].src;document.getElementById('lb-cap').textContent=lbData[lbIdx].cap;renderGuide();}
 function closeLb(e){if(e&&e.target!==document.getElementById('lb')&&!e.target.classList.contains('lb-close'))return;document.getElementById('lb').classList.remove('open');document.body.style.overflow='';if(lbLastFocus&&lbLastFocus.focus)lbLastFocus.focus();}
 var lbLastFocus=null;
 document.addEventListener('keydown',e=>{
@@ -29,7 +29,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){navLb(1);return;}
   if(e.key==='ArrowLeft'){navLb(-1);return;}
   if(e.key==='Tab'){
-    var focusables=lb.querySelectorAll('button');
+    var focusables=lb.querySelectorAll('button,a[href]');
     if(!focusables.length)return;
     var first=focusables[0],last=focusables[focusables.length-1];
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
@@ -339,7 +339,7 @@ setTimeout(() => {
 const newLbData = {
   cluster_radar: {src:'assets/img-008.webp', cap:'Apex Cluster Radar v2.7 - CVD · Delta · Whales · Volume Profile · MAX ALPHA'},
 
-  turtle_x_v7: {src:'assets/img-026.webp', cap:'Turtle X Terminal v7.0 - STRONG TREND - SCORE 70 - H4 - Protected Free'},
+  
 
   apex_core: {src:'assets/img-024.webp', cap:'Apex Core v3.7 [THS] - Full Execution · JSON TA Bridge · Protected Free'},
   harmony_trinity: {src:'assets/img-034.webp', cap:'Harmony Trinity HMS v2.4.1 - ТС1·ТС2·ТС3 · HTF Confluence · Free'},
@@ -347,8 +347,102 @@ const newLbData = {
   smart_flow: {src:'assets/img-018.webp', cap:'Smart Flow [THS] - SCALP SNIPER · Flow/Confluence · Cluster зоны · Free'}
 };
 lbData.push(...Object.values(newLbData));
+
+// The numbers match the existing chart filenames. Keep the guide tied to the image
+// so the hero, picker, catalog and keyboard navigation show the same explanation.
+const chartGuide = {
+  8: ['Объём у уровня','Найдите зону максимального объёма. Сравните направление дельты с тем, удержалась ли цена за границей зоны.'],
+  9: ['Согласованность тренда','Сопоставьте направления на панели разных таймфреймов. Класс A или B показывает согласованность условий, а не вероятность прибыли.'],
+  32:['Общая оценка рынка','Сравните итоговый балл с отдельными компонентами. Обратите внимание, какие факторы противоречат общему направлению.'],
+  11:['Направление на разных периодах','Сравните направление старшего таймфрейма с рабочим. Процент на панели описывает оценку системы.'],
+  12:['План сделки','Сравните расстояние от предполагаемого входа до стопа и до первой цели. Проверьте, где на графике сценарий теряет смысл.'],
+  13:['Короткие движения','Найдите начало сессии и ближайший локальный экстремум. Сравните размер движения со спредом и комиссиями.'],
+  14:['Профиль объёма','Найдите самую длинную полосу профиля. Проверьте, где цена остановилась при возврате в эту область.'],
+  15:['Диапазон открытия','Отметьте границы первой части сессии. Сравните прокол тенью с закрытием свечи за границей.'],
+  16:['Волатильность внутри дня','Сопоставьте расстояние до защитного уровня с текущим ATR. Сравните его с размахом соседних свечей.'],
+  17:['Смена структуры','Найдите отметку CHoCH, затем ближайшую зону FVG. Проверьте, вернулась ли цена в зону после пробоя.'],
+  18:['Импульс и поглощение','Сравните объём двух соседних свечей и длину их тел. Рост объёма при замедлении цены может указывать на поглощение.'],
+  19:['Дивергенции','Сопоставьте два последовательных экстремума цены с теми же точками осциллятора. Сначала определите направление тренда.'],
+  20:['Активность покупателей и продавцов','Сравните преобладающую сторону потока с направлением свечи. Выделите места, где цена перестала следовать за потоком.'],
+  21:['Устойчивость тренда','Посмотрите, в какой момент изменилось направление линии тренда. Сверьте это изменение с фильтром уверенности.'],
+  22:['Поиск импульса','Выберите два инструмента на панели и сравните их импульс на одном периоде. Для проверки откройте отдельный график каждого.'],
+  23:['Периодические покупки BTC','Найдите недельную зону DCA. Сопоставьте её границы с предыдущим диапазоном и своим графиком пополнений.'],
+  24:['Пробой и возврат','Найдите пробитый уровень. Проверьте, осталась ли цена снаружи диапазона после повторного касания.'],
+  26:['Пробой диапазона','Сравните закрытие свечи с границей канала и показанием ADX. Это базовая версия v7.0.'],
+  27:['Режим рынка','Найдите активную стадию на панели и сравните её с направлением старшего периода. Отметьте переход между режимами.'],
+  28:['Сжатие волатильности','Найдите узкий участок облака EMA. Сравните диапазон свечей до сжатия и после выхода из него.'],
+  34:['Уровни прошлого дня','Сравните реакцию у вчерашнего максимума или минимума с направлением H4 и D1. Обратите внимание на возврат за уровень.'],
+  35:['Адаптивная оценка','Сопоставьте балл с разметкой структуры и зонами FVG. На снимке расширенная версия v14.6.']
+};
+function chartNumber(item) {
+  return Number(item.src.match(/img-(\d+)/)?.[1]);
+}
+function renderGuide(){
+  const item=lbData[lbIdx], number=chartNumber(item), guide=chartGuide[number];
+  const panel=document.getElementById('chart-guide');
+  panel.replaceChildren();
+  document.getElementById('lb-img').alt=item.cap;
+  document.querySelector('.lb-inner').scrollTop=0;
+  if(!guide)return;
+  const title=document.createElement('h3'), text=document.createElement('p');
+  title.textContent=guide[0];
+  text.textContent=guide[1];
+  panel.append(title,text);
+  const plan=document.createElement('a');
+  const access=[18,24,26,27,34,33].includes(number)?'free':[11,17,19,22,23,28].includes(number)?'start':[8,32,35].includes(number)?'max':'pro';
+  plan.href='#plan-'+access;
+  plan.textContent='Доступ · '+(access==='max'?'MAX ALPHA':access.toUpperCase())+' →';
+  plan.addEventListener('click',()=>closeLb());
+  panel.append(plan);
+  if(number===26 || number===35){
+    const swap=document.createElement('button');
+    swap.type='button';
+    swap.textContent=number===26?'Смотреть v14.6 · MAX ALPHA':'Смотреть v7.0 · FREE';
+    swap.onclick=()=>{
+      lbIdx=lbData.findIndex(item=>chartNumber(item)===(number===26?35:26));
+      navLb(0);
+      panel.querySelector('button').focus();
+    };
+    panel.append(swap);
+  }
+}
+
+(function(){
+  const finder=document.getElementById('finder');
+  const choices=[
+    [[13,18,20],[18,24]],
+    [[15,17,24],[24,18,34]],
+    [[34,11,14],[34,26,27]],
+    [[23,22,26],[26,27]]
+  ];
+  const tabs=Array.from(finder.querySelectorAll('button'));
+  const free=finder.querySelector('input'),out=finder.querySelector('.pick-output');
+  let selected=2;
+  function show(){
+    tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(selected===i)));
+    out.replaceChildren();
+    for(const n of choices[selected][Number(free.checked)]){
+      const index=lbData.findIndex(item=>chartNumber(item)===n);
+      if(index<0) continue;
+      const btn=document.createElement('button'), label=document.createElement('span'),
+        heading=document.createElement('strong'), note=document.createElement('span');
+      btn.type='button';
+      label.textContent=([18,24,26,27,34].includes(n)?'FREE':[11,17,22,23].includes(n)?'START':'PRO')+'  ·  График ↗';
+      heading.textContent=lbData[index].cap.split(' - ')[0];
+      note.textContent=chartGuide[n][0];
+      btn.append(label,heading,note);
+      btn.addEventListener('click',()=>openLb(index));
+      out.append(btn);
+    }
+  }
+  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{selected=i;show();}));
+  free.addEventListener('change',show);
+  show();
+  finder.hidden=false;
+})();
+
 function openLbNew(key){
-  const data = newLbData[key];
+  const data = key==='turtle_x_v7'?lbData[14]:newLbData[key];
   if (data) openLb(lbData.indexOf(data));
 }
 

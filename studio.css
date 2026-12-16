@@ -125,3 +125,67 @@ body>.ths-universe{margin:24px auto 64px;width:min(92%,540px)}
 .plan-items b{display:block;margin:10px 0 4px;color:var(--white)}
 .plan-items .price-list{margin:0 0 10px}
 #library .lib-buy{white-space:normal;text-align:center}
+
+/* Indicator selection and plan comparison */
+#finder,#compare,.price-card[id],#ths-validation{scroll-margin-top:88px}
+#finder,#compare{background:linear-gradient(120deg,#202631,#121720 68%);border:1px solid #dfc28c42;border-radius:18px;margin-bottom:28px;color:var(--text)}
+#finder{padding:clamp(16px,3vw,32px)}
+.pick-head,.pick-options,.pick-links{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+.pick-head{justify-content:space-between}
+.pick-head h3,#compare caption{font:700 clamp(20px,3vw,25px)/1.3 Manrope,Arial,sans-serif;letter-spacing:-.025em}
+.pick-head label{display:flex;align-items:center;gap:9px;cursor:pointer;color:#84e5c9;font-size:14px;min-height:44px}
+.pick-head input{width:19px;height:19px;accent-color:var(--green)}
+.pick-options{gap:8px;margin:16px 0 22px}
+#finder button,#chart-guide button{border:1px solid #ffffff30;border-radius:9px;background:#10151d;color:var(--text);cursor:pointer;min-height:44px;font:600 14px/1.45 var(--sans);padding:10px 16px}
+#finder button[aria-pressed=true]{background:var(--gold);color:#181712}
+#finder button:hover,#finder button:focus-visible,#chart-guide button:hover{border-color:var(--gold)}
+.pick-output{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+#finder .pick-output button{text-align:left;padding:19px;display:flex;flex-direction:column;gap:7px;border-radius:12px;background:#0d121ac9}
+.pick-output span:first-child{color:var(--gold);font:500 12px/1.4 var(--mono)}
+.pick-output strong{font-size:17px}
+.pick-output span:last-child{font-weight:400;color:#b9c3d2}
+.pick-links{margin-top:18px}
+.pick-links a,#compare a,#chart-guide a{font:600 14px/1.6 var(--sans);color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.pick-links a,#chart-guide a{padding-block:11px;display:inline-block}
+#compare{overflow:hidden}
+#compare table{width:100%;border-collapse:collapse;text-align:left;font:400 14px/1.55 var(--sans)}
+#compare caption{text-align:left;padding:22px}
+#compare th,#compare td{padding:14px 20px;border-top:1px solid #ffffff1c;vertical-align:top}
+#compare tbody th{width:18%}
+#compare td:nth-child(2){color:#81e1c4;font-weight:600}
+#compare td:nth-child(3){width:29%}
+#compare thead{color:#bdc7d4;background:#ffffff07}
+#compare tbody tr:hover{background:#dfc28c0a}
+.price-card:target{outline:2px solid var(--gold);outline-offset:3px}
+.bundle-note{font:500 14px/1.6 var(--sans);color:#80e0c1;margin-top:7px}
+.check-note{margin-bottom:16px}
+.check-note p{margin:10px 0}
+#lb .lb-inner{width:min(1100px,96vw);max-height:96dvh;overflow:auto;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:10px;padding:10px;cursor:auto;background:#10151d;border:1px solid #ffffff28;border-radius:14px}
+#lb .lb-inner>button{position:static;transform:none;width:44px;height:44px;justify-self:center}
+#lb .lb-prev{grid-area:1/1}
+#lb .lb-next{grid-area:1/3}
+#lb .lb-close{grid-area:1/2;justify-self:end}
+#lb .lb-cap{grid-area:1/2;min-width:0;padding:0 48px 0 0;pointer-events:none;text-align:left;overflow-wrap:anywhere}
+#lb .lb-img{grid-area:2/1/3/4;width:100%;max-height:52dvh;object-fit:contain}
+#chart-guide{grid-column:1/-1;padding:8px clamp(6px,2vw,18px);color:var(--text)}
+#chart-guide p{font:400 15px/1.6 var(--sans);color:#c1ccd8;max-width:82ch;margin:6px 0}
+#chart-guide a{margin-right:20px}
+@media(max-width:760px){
+ #compare table,#compare tbody{display:block}
+ #compare caption{display:block;padding:16px}
+ #compare thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #compare tbody tr{display:grid;grid-template-columns:1fr auto;gap:6px;padding:16px;border-top:1px solid #ffffff20}
+ #compare tbody th,#compare td,#compare td:nth-child(3){border:0;padding:0;width:auto}
+ #compare td:nth-child(n+3){grid-column:1/-1}
+ #compare td:nth-child(2)::after{content:" / мес."}
+ #compare td:last-child{color:#b4becd}
+ .pick-options{display:grid;grid-template-columns:1fr 1fr;margin:8px 0 16px}
+ #finder .pick-options button{padding:10px 3px;font-size:13px}
+ #finder .pick-output button{gap:4px;padding:13px}
+ .pick-links{gap:0 12px}
+ #lb .lb-inner{gap:6px;grid-template-columns:44px 44px 1fr}
+ #lb .lb-next{grid-area:1/2}
+ #lb .lb-close{grid-area:1/3}
+ #lb .lb-cap{grid-area:2/1/3/4;padding:4px 6px}
+ #lb .lb-img{grid-area:3/1/4/4}
+}

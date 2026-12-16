@@ -87,6 +87,21 @@ jobs:
                 assert.equal(await page.locator('a[href="https://web.tribute.tg/l/1HV"][data-goal]').count(),5);
                 assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(links=>links.filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[]);
                 await page.locator('#ymDeny').click();
+                assert.equal(await page.locator('#compare tbody tr').count(),4);
+                await page.locator('#only-free').check();
+                for(const choice of await page.locator('.pick-options button').all()){
+                  await choice.click();
+                  const cards=page.locator('.pick-output button');
+                  assert(await cards.count()>=2);
+                  assert((await cards.allTextContents()).every(text=>text.startsWith('FREE')));
+                }
+                await page.locator('.pick-output button').first().click();
+                await page.locator('#lb-img').evaluate(img=>img.decode());
+                assert.equal(await page.locator('#chart-guide a').getAttribute('href'),'#plan-free');
+                await page.locator('#chart-guide button').click();
+                assert.equal(await page.locator('#chart-guide a').getAttribute('href'),'#plan-max');
+                await page.locator('.lb-close').click();
+                await page.locator('#only-free').uncheck();
                 await page.locator('#catalogToggleBtn').click();
                 await page.locator('[data-goal="catalog_free"]').click();
                 assert.equal(await page.locator('.ind-card:visible').count(),5);
