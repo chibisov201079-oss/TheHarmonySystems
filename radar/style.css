@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{margin:auto;max-width:1460px;background:radial-gradient(ellipse at 20% 0,#242422,transparent 45%),#0c0e11;color:#f4f2ed;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0 3vw;--gold:#efd094;--dim:#afb6c1;--line:#30353b}
+header,header a,.toolbar,.row,#periods{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding:22px 0}
+a{color:var(--gold);text-decoration:none}
+h1,h2{margin:0;letter-spacing:.06em;font-size:20px}
+h2{font-size:16px;margin-bottom:8px}
+em{color:var(--gold);font-style:normal;font-weight:400}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px}
+section,details{border:1px solid var(--line);padding:18px;background:#14171cf5;border-radius:16px}
+.toolbar,.assistant,details{margin:14px 0}
+.toolbar{margin-top:0}
+aside{display:grid;align-content:start;gap:14px}
+.plot{min-width:0;display:flex;flex-direction:column}
+#chart{position:relative;min-height:370px;flex:1;margin:10px 0}
+button,select{font:inherit;font-weight:500;color:inherit;background:#20242a;border:1px solid #363b43;border-radius:9px;padding:9px 13px;cursor:pointer}
+select{font-weight:700;color:var(--gold)}
+button:hover,button[aria-pressed=true]{background:#372f22;color:var(--gold);border-color:#aa8959}
+#periods{gap:4px}
+#timer,#status,#reset{margin-left:auto}
+#clock,#timer,#status,small,footer,#ohlc,dt,label,details{color:var(--dim);font:14px/1.6 system-ui}
+#price{font-size:28px}
+dl{margin:8px 0 0}
+dl div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0}
+dd{margin:0;font-weight:600}
+input{accent-color:var(--gold);margin-right:6px}
+summary{cursor:pointer;color:var(--gold)}
+footer{text-align:center;padding:15px 0 32px}
+#answer{max-width:780px;margin-bottom:0}
+#status.warn,.down{color:#ff9191}
+.up{color:#57d6ae}
+@media(max-width:900px){.grid{grid-template-columns:100%}aside{grid-template-columns:1fr 1fr}#status{width:100%}}
+@media(max-width:620px){header{padding:12px 0;gap:6px}section,details{padding:12px}aside{grid-template-columns:1fr}#chart{min-height:315px}button,select{padding:9px 8px;font-size:14px}#clock{width:100%}#timer{width:100%}.toolbar,.row{gap:7px}#price{font-size:23px}#ohlc{font-size:12px;min-height:38px}h1{font-size:17px}#refresh{order:3}#status{width:auto;flex:1;order:4;font-size:12px}#periods{margin-left:auto}.layers{gap:2px}label{font-size:13px}}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>RADAR LITE • The Harmony Systems</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="chart.js"></script><script defer src="app.js"></script>
+<body>
+<header><a href="../"><img src="../logo_hs.png" width="44" height="44" alt="THS"> На главную</a><h1>RADAR <em>LITE</em></h1><span id="clock"></span></header>
+<main>
+<section class="toolbar">
+<select id="coin" aria-label="Монета"></select>
+<div id="periods"><button data-t="15m">15м</button><button data-t="1h">1ч</button><button data-t="4h">4ч</button><button data-t="1d">1Д</button></div>
+<button id="refresh">Обновить</button>
+<span id="status" role="status"></span>
+</section>
+<div class="grid">
+<section class="plot">
+<div class="row"><strong id="price">—</strong><span id="change"></span><span id="timer"></span></div>
+<div id="ohlc">Hyperliquid • Бессрочные контракты</div>
+<div id="chart"></div>
+<div class="row layers"><label><input type="checkbox" id="sr" checked>Уровни</label><label><input type="checkbox" id="day">Вчера UTC</label><button id="reset">К цене</button></div>
+</section>
+<aside>
+<section><h2>Закрытая свеча</h2><small id="stamp"></small><dl id="metrics"></dl></section>
+<section><h2>Деривативы</h2><small id="ds"></small><dl id="stats"></dl></section>
+</aside>
+</div>
+<section class="assistant"><h2>Вектор <small>• локальный разбор</small></h2>
+<div class="row" id="topics"><button>Где уровни?</button><button>Почему такой режим?</button><button>Что с фандингом?</button></div>
+<p id="answer" aria-live="polite"></p></section>
+<details><summary>Методика и ограничения</summary>
+<p>Источник данных • Hyperliquid. Свечи включают текущую цену последней сделки. Изменение рассчитано от открытия текущей свечи. Обновление каждые 60 секунд при открытой вкладке. Время графика и границы суток указаны в UTC. Сессии Лондона и Нью-Йорка показаны в будни с 08 до 17 по местному времени без учёта праздников. Криптовалюты торгуются круглосуточно.</p>
+<p>Уровни — минимум и максимум 20 закрытых свечей перед последней закрытой. Выход тенью за уровень и закрытие внутри диапазона отмечаются как возврат. Линии показывают текущие ориентиры, исторических сигналов на графике нет.</p>
+<p>ATR(14) сглажен по Уайлдеру. ADX(14) ниже 20 обозначает возможный флэт. При ADX от 20 направление определяется сравнением +DI и −DI. Это эвристика, её точность не тестировалась. OI в долларах равен числу базовых единиц открытых позиций, умноженному на маркировочную цену.</p>
+</details>
+<footer>Для анализа • Не финансовая рекомендация<br>График <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a> © 2026 TradingView, Inc. • <a href="LICENSE.txt">Apache 2.0</a></footer>
+</main></body></html>
