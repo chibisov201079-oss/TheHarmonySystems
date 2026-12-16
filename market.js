@@ -107,6 +107,67 @@
     while(log.childElementCount>32)log.firstElementChild.remove();
     log.scrollTop=log.scrollHeight;
   }
+  // Local nearest-neighbour retrieval over the visible catalog. No network, storage or generated links.
+  const library=Array.from(document.querySelectorAll?.('#indicators .ind-card') || []).map(card=>({
+    name:card.querySelector('.ind-name').textContent.trim(),
+    description:card.querySelector('.ind-desc').textContent.trim(),
+    tier:card.querySelector('.tier').textContent.trim()
+  }));
+  const lessons=[
+    ['скальпинг скальп короткие движения минутный график быстрые сделки','ASM','Smart Flow'],
+    ['внутри дня внутридневная торговля интрадей волатильность пробой возврат уровня','AZP','Apex Core'],
+    ['сессии открытие лондон нью йорк утренний диапазон','ORB','Apex Core'],
+    ['свинг среднесрок несколько дней старшие таймфреймы h4 d1','Radar Harmony','Harmony Trinity'],
+    ['объемы объемный профиль где прошел объем дельта кластер поглощение','Apex Orca','Smart Flow'],
+    ['ликвидность структура рынка smc ict бос bos choch fvg смена тренда','LCE','Harmony Trinity'],
+    ['долгосрочно долгосрок долгосрочная торговля накопление биткоина dca регулярные покупки','BTC DCA','Turtle X'],
+    ['сканер поиск импульса несколько монет одновременно','Octopus',''],
+    ['дивергенция осциллятор расхождение экстремумы','Stoch',''],
+    ['сжатие волатильности облако средних squeeze','EMA','']
+  ];
+  const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim();
+  function grams(s){
+    const result=new Set();
+    for(const term of norm(s).split(' ')){
+      if(term.length<3)continue;
+      for(let i=0;i<=term.length-3;i++)result.add(term.slice(i,i+3));
+    }
+    return result;
+  }
+  const lookup=lessons.map(([phrase,paid,free])=>({words:grams(phrase),paid,free}));
+  function chooseTools(t,reply){
+    if(!library.length)return false;
+    const key=' '+norm(t)+' ';
+    const free=/бесплат|без оплаты|\bfree\b/.test(t);
+    const selected=library.filter(item=>{
+      if(key.includes(' apex zenith pro ')&&item.name.includes('TrendFlow'))return false;
+      const title=norm(item.name.split(/ v\d| \[THS\]/)[0]);
+      return key.includes(' '+title+' ') || (title.includes(' ') && title!=='harmony engine' && title!=='radar harmony' && title.split(' ').some(x=>['orca','trinity','turtle','octopus','stoch'].includes(x)&&key.includes(' '+x+' ')));
+    });
+    function describe(items){
+      reply(items.slice(0,2).map(item=>item.name+' · '+item.tier+'\n'+item.description).join('\n\n'),'#finder','Открыть подбор');
+      return true;
+    }
+    if(selected.length)return describe(selected);
+    if(/книг|тариф|калькулятор|риск|фандинг|funding|\boi\b|лидер|рейтинг|обзор рынка|блог|пульс/.test(t))return false;
+    if(/бесплат|без оплаты|\bfree\b/.test(t)&&!/(скальп|свинг|сесси|объем|уров|ликвид|структур|среднесрок|долгоср|интрадей|пробо|сжат|диверген|импульс)/.test(t)){
+      reply('Доступны бесплатно\n'+library.filter(i=>i.tier.startsWith('FREE')).map(i=>i.name.startsWith('Turtle')?'Turtle X Terminal v7.0':i.name).join('\n'),'#finder','Выбрать по стилю');
+      return true;
+    }
+    if(/битко|эфир|солан|\b(btc|eth|sol)\b/.test(t)&&!/подоб|индикатор|накоп|стил|стратег/.test(t))return false;
+    const q=grams(t);
+    if(q.size<3)return false;
+    const scores=lookup.map(row=>{
+      const hits=[...q].filter(x=>row.words.has(x)).length;
+      return {...row,score:hits>=3?hits/Math.sqrt(row.words.size*q.size):0};
+    }).sort((a,b)=>b.score-a.score);
+    const best=scores[0];
+    if(best.score<0.14 || best.score-scores[1].score<0.035)return false;
+    const picks=(free?[best.free]:[best.paid,best.free]).filter(Boolean).map(name=>library.find(i=>i.name.startsWith(name))).filter(Boolean);
+    if(!picks.length)return false;
+    return describe(picks);
+  }
+
   function ask(q){
     q=q.trim().slice(0,150);
     if(!q)return;
@@ -119,6 +180,11 @@
     post(q,null,null,true);
     const t=q.toLowerCase().replace(/ё/g,'е');
     const reply=(msg,href='#derivatives',label='Рейтинг')=>post(msg,href,label);
+    if(/безопасн|мошенн|взлом|парол|сид.фраз|api.ключ|приватн.*ключ/.test(t)){
+      post('Для просмотра THS не нужны пароль от биржи, ключ API или подключение кошелька. Никому не сообщайте коды входа и фразу восстановления. Если кто-то просит их от имени THS, прервите общение.');
+      return;
+    }
+    if(!/купить|продать|лонг|шорт|сигнал|входить|перерисов|тариф|стоимость|подписк/.test(t) && chooseTools(t,reply))return;
     if(/тариф|подписк|стоимость|сколько стоит pro/.test(t))return reply('FREE — 5 бесплатных индикаторов. START — 6 за $60 в месяц. PRO — 14 за $115. MAX ALPHA — все 21 за $170.','#compare','Сравнить тарифы');
     if(/перерисов/.test(t))return reply('Сохраните график после закрытия свечи и сравните ту же свечу после перезагрузки. Учитывайте закрытие старшего периода.','research/repainting.html','Пошаговая проверка');
     if(/индикатор|подобрать|скальп|свинг|бесплатн|tradingview/.test(t))return reply('Выберите стиль торговли. Фильтр «Только бесплатные» оставит варианты FREE.','#finder','Подобрать индикатор');
@@ -157,12 +223,13 @@
   }
   function openChat(q){
     if(!dialog.open)dialog.showModal();
-    if(!log.childElementCount)post('Я помощник THS. Сравню до трёх монет, объясню OI и Funding или помогу найти индикатор. Попробуйте «BTC и ETH».');
+    if(!log.childElementCount)post('Я Вектор, локальный помощник THS. Сравню до трёх монет и подберу инструмент из каталога. Попробуйте «BTC и ETH» или «Профиль объёма».');
     if(q)ask(q);
     log.scrollTop=log.scrollHeight;
   }
   $('ths-chat-launch').hidden=false;
   $('ths-chat-launch').onclick=()=>openChat();
+  $('chat-clear').onclick=()=>{log.replaceChildren();input.value='';post('История очищена. Можно задать новый вопрос.');};
   $('chat-close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
   for(const root of [$('derivatives'),dialog])root.addEventListener('click',e=>{

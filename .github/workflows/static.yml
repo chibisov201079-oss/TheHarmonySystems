@@ -68,6 +68,7 @@ jobs:
           node-version: '22'
       - name: Validate production before publication
         run: |
+          node cloudflare/check.mjs
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
           python3 -m http.server 4173 --directory public --bind 127.0.0.1 >/tmp/ths-release-http.log 2>&1 &
@@ -117,6 +118,11 @@ jobs:
                 await page.locator('#chat-query').fill('api key: example');
                 await page.locator('#chat-form button').click();
                 assert(!(await page.locator('#chat-log').innerText()).includes('api key: example'));
+                await page.locator('#chat-query').fill('Профиль объёма');
+                await page.locator('#chat-form button').click();
+                assert.match(await page.locator('#chat-log').innerText(),/Apex Orca/);
+                await page.locator('#chat-clear').click();
+                assert(!(await page.locator('#chat-log').innerText()).includes('Apex Orca'));
                 await page.locator('#chat-close').click();
                 assert(!await page.locator('#ths-chat').isVisible());
                 assert.equal(await page.locator('#compare tbody tr').count(),4);
