@@ -741,16 +741,18 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
     var daily = data && data.data_kind === 'closed_daily';
     const crypto = key === 'BTC' || key === 'ETH';
     const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
-    if (crypto && (!data || data.data_kind !== 'closed_crypto_daily' || !data.updated_at ||
+    const legacy = crypto && valid && !data.data_kind && !data.candle_date && data.symbol === key+'USDT';
+    if (crypto && !legacy && (!data || data.data_kind !== 'closed_crypto_daily' || !data.updated_at ||
         !/^\d{4}-\d{2}-\d{2}$/.test(data.candle_date) || data.candle_date > yesterday)) valid = false;
     const labels = crypto ? ['Макс. 24ч','Мин. 24ч','Макс. D1','Мин. D1'] :
                             ['Макс. D1','Мин. D1','Пред. макс.','Пред. мин.'];
     document.querySelectorAll('#market-pulse .mp-pc-lbl').forEach((el,i)=>el.textContent=labels[i]);
-    var stale = !valid || (crypto && data.candle_date !== yesterday) || age > (daily ? 6*3600000 : 3600000) || mpLoadFailed || (daily && (!Number.isFinite(Date.parse(data.candle_date)) || Date.now()-Date.parse(data.candle_date)>5*86400000));
+    var stale = !valid || legacy || (crypto && data.candle_date !== yesterday) || age > (daily ? 6*3600000 : 3600000) || mpLoadFailed || (daily && (!Number.isFinite(Date.parse(data.candle_date)) || Date.now()-Date.parse(data.candle_date)>5*86400000));
     var notice = document.getElementById('ths-data-notice');
     var share = document.getElementById('mpShare');
     if (notice) notice.textContent = !valid ? 'Подтверждённые данные для этого актива недоступны.' : (stale ? 'АРХИВ · ' : 'Снимок · ') + new Date(stamp).toLocaleString('ru-RU') + ' (время устройства).' + (stale ? ' Не является актуальным сигналом.' : '');
     if (crypto && valid && notice) notice.textContent = (stale ? 'АРХИВ · ' : '') + 'Закрытая свеча D1 · ' + data.candle_date + ' UTC · Binance';
+    if (legacy && notice) notice.textContent='АРХИВ · старая методика с открытой свечой. Ожидаем расчёт по закрытому дню.';
     if (daily && valid && notice) notice.textContent = (stale ? 'АРХИВ · ' : 'D1 · ') + data.candle_date + ' UTC · ' + data.source + ' · 4 фактора, MFI исключён. Не live-котировка.';
     if (share) share.disabled = !!stale || !!daily;
     if (!valid) {
@@ -808,6 +810,10 @@ document.querySelectorAll('.btn-outline').forEach(function(btn){
   });
 
   document.getElementById('mpShare').addEventListener('click', function(){
+    if (MP_DATA && MP_DATA.assets[mpCurrentAsset]?.candle_date !== new Date(Date.now()-86400000).toISOString().slice(0,10)) {
+      mpRenderAsset(mpCurrentAsset);
+      return;
+    }
     if (!MP_DATA || this.disabled || mpLoadFailed || Date.now()-Date.parse(MP_DATA.assets[mpCurrentAsset]?.updated_at || (['XAU','EURUSD'].includes(mpCurrentAsset)?MP_DATA.forex_updated_at:MP_DATA.updated_at))>3600000) return;
     var data = MP_DATA.assets[mpCurrentAsset];
     if (!data) return;

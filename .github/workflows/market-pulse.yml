@@ -2,7 +2,7 @@ name: THS Market Pulse — обновление данных
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '11,41 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,6 +16,8 @@ permissions:
 jobs:
   update-market-pulse:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: ths-market-pulse
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,16 +34,7 @@ jobs:
         env:
           ALPHA_VANTAGE_KEY: ${{ secrets.ALPHA_VANTAGE_KEY }}
         run: |
-          if [ -f "scripts/calculate_market_pulse.py" ]; then
-            sed -i 's|api.binance.com|data-api.binance.vision|g' scripts/calculate_market_pulse.py
-            python scripts/calculate_market_pulse.py
-          elif [ -f "calculate_market_pulse.py" ]; then
-            sed -i 's|api.binance.com|data-api.binance.vision|g' calculate_market_pulse.py
-            python calculate_market_pulse.py
-          else
-            sed -i 's|api.binance.com|data-api.binance.vision|g' .github/workflows/scripts/calculate_market_pulse.py
-            python .github/workflows/scripts/calculate_market_pulse.py
-          fi
+          python scripts/calculate_market_pulse.py
 
       - name: Commit and push if changed
         run: |
