@@ -252,12 +252,38 @@ function renderScan(){
  const span=scan.minutes[hours];
  $('fresh').textContent='Hyperliquid · '+stamp(scan.time*1000)+' · '+(expired()?'Устаревший снимок': '100 контрактов')+(span?' · Окно '+span+' мин':'');
  if(expired()){$('notice').textContent='Снимку больше 75 минут. Рейтинг скрыт до обновления.';return}
+ const hints={
+  rate:'Сначала самые большие ставки по модулю, независимо от знака.',
+  negative:'Только отрицательные ставки, от самых низких к нулю.',
+  positive:'Только положительные ставки, от самых высоких к нулю.',
+  signed:'Все ставки по убыванию, от максимальной до минимальной.',
+  volume:'Сначала наибольший оборот за последние сутки.'
+ };
+ for(const option of $('sortBy').options){
+  option.dataset.name??=option.textContent;
+  option.textContent=option.dataset.name+(!span&&!hints[option.value]?' · ждём данные':'');
+ }
  const metrics=Object.entries(scan.rows).map(([sym,r])=>{
-  const c=r.changes[hours];
-  return {sym,r,c,score:mode==='volume'?r.now[3]:mode==='rate'?Math.abs(r.now[2]):mode==='turnover'&&c?c[2]:mode==='watch'&&!risk(r,c)?null:c?c[1]*(mode==='flush'?-1:1):null};
- }).filter(x=>Number.isFinite(x.score)&&(mode!=='oi'&&mode!=='flush'||x.score>0)).sort((a,b)=>b.score-a.score);
- $('notice').textContent=(!span?'Нет парных снимков за '+hours+'ч. Изменения появятся после сбора данных. ':'')+
- (metrics.length?'Нажми на контракт, чтобы открыть график.':span?'По этому фильтру совпадений нет.':'Доступна сортировка по фандингу и обороту.');
+  const c=r.changes[hours],rate=r.now[2];
+  let score=null;
+  switch(mode){
+   case 'rate': score=Math.abs(rate);break;
+   case 'negative': if(rate<0)score=-rate;break;
+   case 'positive': if(rate>0)score=rate;break;
+   case 'signed': score=rate;break;
+   case 'volume': score=r.now[3];break;
+   case 'turnover': score=c?.[2];break;
+   case 'oi': if(c?.[1]>0)score=c[1];break;
+   case 'flush': if(c?.[1]<0)score=-c[1];break;
+   case 'watch': if(risk(r,c))score=c[1];break;
+  }
+  return {sym,r,c,score};
+ }).filter(x=>Number.isFinite(x.score)).sort((a,b)=>b.score-a.score||b.r.now[3]-a.r.now[3]||a.sym.localeCompare(b.sym));
+ const waiting=!span&&!hints[mode];
+ $('notice').textContent=waiting?
+  'Ждём два снимка с интервалом около '+hours+'ч. Пока доступны фандинг и оборот за 24ч.':
+  [hints[mode],metrics.length?'Контрактов '+metrics.length+'. Нажми для открытия графика.':'По этому фильтру совпадений нет.',
+   !span?'Δ за '+hours+'ч пока недоступна.':''].filter(Boolean).join(' ');
  $('more').hidden=metrics.length<=10;
  $('more').textContent=expanded?'Свернуть до 10':'Показать все ('+metrics.length+')';
  for(const [i,{sym,r,c}] of metrics.slice(0,expanded?100:10).entries()){
@@ -345,3 +371,36 @@ tick();refresh(true);setInterval(tick,1000);
 loadScan();
 setInterval(()=>{if(!document.hidden)loadScan()},300000);
 setInterval(()=>{if(expired()&&scan)renderScan()},30000);
+
+
+// Fullscreen API where supported, viewport layout for embedded mobile browsers.
+const terminal=$('terminal'),fullButton=$('fullscreen');
+let previousScroll=0;
+function setWide(active){
+ if(active===terminal.classList.contains('wide'))return;
+ if(active)previousScroll=window.scrollY;
+ terminal.classList.toggle('wide',active);
+ document.documentElement.classList.toggle('chart-only',active);
+ fullButton.textContent=active?'⤢ Выйти':'⛶ На весь экран';
+ fullButton.setAttribute('aria-pressed',String(active));
+ $('options').hidden=true;
+ $('layersCount').setAttribute('aria-expanded','false');
+ if(!active)window.scrollTo(0,previousScroll);
+}
+async function exitWide(){
+ if(document.fullscreenElement===terminal){
+  try{await document.exitFullscreen()}catch{}
+ }
+ setWide(false);
+}
+fullButton.onclick=async()=>{
+ if(terminal.classList.contains('wide'))return exitWide();
+ setWide(true);
+ if(document.fullscreenEnabled&&terminal.requestFullscreen){
+  try{await terminal.requestFullscreen()}catch{/* CSS viewport mode stays available */}
+ }
+};
+document.addEventListener('fullscreenchange',()=>setWide(document.fullscreenElement===terminal));
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&terminal.classList.contains('wide'))exitWide();
+});

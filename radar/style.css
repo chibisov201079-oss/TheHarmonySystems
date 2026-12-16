@@ -58,3 +58,31 @@ footer{text-align:center;padding:15px 0 32px}
 #argus select{max-width:100%}
 #argus[hidden],#terminal[hidden]{display:none}
 @media(max-width:620px){#windows{margin:0;display:flex;width:100%;gap:5px}#windows button{flex:1}#argus select{width:100%}#argus h2{font-size:14px}#sync{font-size:12px}}
+#fullscreen{color:var(--gold);margin-left:auto}
+.chart-only,.chart-only body{overflow:hidden}
+.chart-only header,.chart-only #tabs,.chart-only footer,.wide aside,.wide>.assistant,.wide>details,.wide #refresh,.wide #status{display:none}
+#terminal.wide{position:fixed;inset:0;z-index:1000;background:#14171c;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wide .toolbar,.wide .plot{margin:0;border:0;border-radius:0;padding:6px 9px}
+.wide .toolbar{border-bottom:1px solid var(--line)}
+.wide .grid{display:flex;flex:1;min-height:0}
+.wide .plot{flex:1;position:relative}
+.wide #chart{min-height:0;margin:4px 0}
+.wide #options{position:absolute;bottom:54px;left:5px;right:5px;max-height:70%;overflow:auto;z-index:10;padding:6px;background:#14171c;border:1px solid var(--line);border-radius:10px}
+.wide #periods{margin-left:auto}
+.wide #legend{max-height:54px;overflow:auto}
+@media(max-width:390px){
+ .plot button{padding:9px 6px;font-size:13px}
+ .plot .row{gap:4px}
+ #sortBy{font-size:13px}
+}
+@media(max-height:510px){
+ .wide .toolbar,.wide .plot{padding:3px 8px}
+ .wide .toolbar{gap:4px}
+ .wide #ohlc,.wide #legend,.wide #timer{display:none}
+ .wide #price{font-size:17px}
+ .wide .row{gap:6px}
+ .wide button,.wide select{padding:5px 9px;font-size:13px}
+ .wide #options{bottom:38px;grid-template-columns:repeat(3,1fr)}
+ .wide #options label{min-height:36px}
+}
+.wide #status.warn{display:block;color:#ff9191}
