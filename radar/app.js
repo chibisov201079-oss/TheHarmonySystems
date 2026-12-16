@@ -19,6 +19,81 @@ const chart=L.createChart($('chart'),{
 });
 const series=chart.addSeries(L.CandlestickSeries,{upColor:'#57d6ae',wickUpColor:'#57d6ae',downColor:'#ef777b',wickDownColor:'#ef777b',borderVisible:false});
 let lines=[],bars=[],data,deriv,topic=0,job,dayLevels;
+const overlays={};
+const palette={ema20:'#f8c767',ema50:'#73baff',ema200:'#f795cf',vwap:'#64e4ce',upper:'#b49be8',lower:'#b49be8',mid:'#8776a8'};
+for(const [key,color] of Object.entries(palette)){
+ overlays[key]=chart.addSeries(L.LineSeries,{color,lineWidth:1,lineStyle:key==='mid'?2:0,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false});
+}
+const volumes=chart.addSeries(L.HistogramSeries,{priceScaleId:'volume',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
+volumes.priceScale().applyOptions({scaleMargins:{top:.83,bottom:0}});
+const markers=L.createSeriesMarkers(series,[]);
+const switches=[...document.querySelectorAll('.layers input')];
+const savedKey='ths-radar-layers-1';
+try{
+ const saved=JSON.parse(localStorage.getItem(savedKey));
+ switches.forEach(b=>{if(typeof saved?.[b.id]==='boolean')b.checked=saved[b.id]});
+}catch{}
+function eventAt(b,low,high){
+ if(b.close>high)return 'Пробой вверх';
+ if(b.close<low)return 'Пробой вниз';
+ if(b.close>low&&b.close<high){
+  if(b.low<low&&b.high>high)return 'Возврат с обеих сторон';
+  if(b.low<low)return 'Возврат снизу';
+  if(b.high>high)return 'Возврат сверху';
+ }
+ return 'В диапазоне';
+}
+function updateLayers(){
+ const closed=bars.slice(0,-1);
+ const values=Object.fromEntries(Object.keys(palette).map(k=>[k,[]]));
+ const events=[];
+ closed.forEach((b,i)=>{
+  const time=b.time;
+  for(const n of [20,50,200]){
+   if(i<n-1)continue;
+   const out=values['ema'+n],prev=out.at(-1)?.value;
+   out.push({time,value:prev===undefined?closed.slice(0,n).reduce((s,x)=>s+x.close,0)/n:prev+2*(b.close-prev)/(n+1)});
+  }
+  if(i<19)return;
+  const w=closed.slice(i-19,i+1);
+  const mean=w.reduce((s,x)=>s+x.close,0)/20;
+  const width=2*Math.sqrt(w.reduce((s,x)=>s+(x.close-mean)**2,0)/20);
+  values.mid.push({time,value:mean});
+  values.upper.push({time,value:mean+width});
+  values.lower.push({time,value:mean-width});
+  const qty=w.reduce((s,x)=>s+x.volume,0);
+  values.vwap.push(qty?{time,value:w.reduce((s,x)=>s+(x.high+x.low+x.close)/3*x.volume,0)/qty}:{time});
+  if(i<20) return;
+  const base=closed.slice(i-20,i),lo=Math.min(...base.map(x=>x.low)),hi=Math.max(...base.map(x=>x.high));
+  const ev=eventAt(b,lo,hi);
+  if(ev==='В диапазоне')return;
+  const down=ev==='Пробой вниз'||ev==='Возврат сверху',br=ev.startsWith('Пробой');
+  events.push({time,position:down?'aboveBar':'belowBar',color:br?(down?'#ff9191':'#57d6ae'):'#f8c767',shape:br?(down?'arrowDown':'arrowUp'):'circle',size:.7});
+ });
+ const legend=[];
+ for(const [k,line] of Object.entries(overlays)){
+  const active=$(k==='upper'||k==='lower'||k==='mid'?'bb':k).checked;
+  line.setData(active?values[k]:[]);
+  if(active&&values[k].at(-1)?.value!=null){
+   const label=document.createElement('span');
+   label.style.color=palette[k];
+   label.textContent=({upper:'BB↑',lower:'BB↓',mid:'BB'}[k]||k.toUpperCase())+' '+fmt(+values[k].at(-1).value.toPrecision(6));
+   legend.push(label);
+  }
+ }
+ const vol=$('vol').checked;
+ volumes.setData(vol?closed.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#57d6ae88':'#ef777b88'})):[]);
+ series.priceScale().applyOptions({scaleMargins:{top:.08,bottom:vol ? 0.23 : 0.1}});
+ markers.setMarkers($('events').checked?events:[]);
+ if(data&&$('events').checked)legend.push('↑↓ пробой · ● возврат');
+ $('legend').replaceChildren(...legend);
+ $('layersCount').textContent='Слои · '+switches.filter(b=>b.checked&&!b.disabled).length;
+}
+switches.forEach(b=>b.onchange=()=>{
+ try{localStorage.setItem(savedKey,JSON.stringify(Object.fromEntries(switches.map(x=>[x.id,x.checked]))))}catch{}
+ draw();updateLayers();
+});
+
 function table(id,rows){
  $(id).replaceChildren(...rows.map(([key,value])=>{
   const row=document.createElement('div');
@@ -50,7 +125,7 @@ function analyze(closed){
 function draw(){
  lines.forEach(l=>series.removePriceLine(l));lines=[];
  function add(price,title,color){lines.push(series.createPriceLine({price,title,color,lineWidth:1,lineStyle:2,axisLabelVisible:true}))}
- if(data&&$('sr').checked){add(data.high,'R','#eab96b');add(data.low,'S','#6bb9fc')}
+ if(data&&$('sr').checked){add(data.high,data.last.close>data.high?'R↑':'R','#eab96b');add(data.low,data.last.close<data.low?'S↓':'S','#6bb9fc')}
  if(dayLevels&&$('day').checked){add(dayLevels.high,'YH','#c4a8fd');add(dayLevels.low,'YL','#90cecb')}
 }
 function explain(){
@@ -59,7 +134,7 @@ function explain(){
  $('answer').textContent=topic===2?(deriv?
  coin+' • '+deriv.rate+' за час. '+(deriv.f>0?'При положительной ставке лонги платят шортам.':deriv.f<0?'При отрицательной ставке шорты платят лонгам.':'Ставка равна нулю.')+' По одной ставке нельзя определить направление цены.':'Нет свежей ставки.'):
  !a?'Для разбора нужны свежие свечи.':topic===0?
- coin+' • '+tf+' • Поддержка '+fmt(a.low)+', сопротивление '+fmt(a.high)+'. Последнее закрытие '+fmt(a.last.close)+(a.last.close>a.high?' выше диапазона.':a.last.close<a.low?' ниже диапазона.':' в пределах диапазона.')+' Возврат после выхода за уровень — '+a.back.toLowerCase()+'.':
+ coin+' • '+tf+' • Низ диапазона '+fmt(a.low)+', верх '+fmt(a.high)+'. Последнее закрытие '+fmt(a.last.close)+(a.last.close>a.high?' выше диапазона.':a.last.close<a.low?' ниже диапазона.':' в пределах диапазона.')+' Возврат после выхода за уровень — '+a.back.toLowerCase()+'.':
  a.regime+' • ADX '+a.adx.toFixed(1)+(a.adx<20?' ниже порога 20. Выраженного тренда по этому критерию нет.':' достиг порога 20. +DI '+a.p.toFixed(1)+', −DI '+a.m.toFixed(1)+'. Более сильное направление определяет режим.')+' Оценка по закрытой свече '+tf+'.';
 }
 function ohlc(b){
@@ -72,9 +147,9 @@ function reset(){
 }
 function paint(raw,first){
  const step=periods[tf],now=Date.now(),bucket=Math.floor(now/1000/step)*step;
- const arr=raw.map(b=>({time:b.t/1000,open:+b.o,high:+b.h,low:+b.l,close:+b.c}));
+ const arr=raw.map(b=>({time:b.t/1000,volume:+b.v,open:+b.o,high:+b.h,low:+b.l,close:+b.c}));
  if(arr.length<55||arr.at(-1).time!==bucket||arr.some((b,i)=>raw[i].s!==coin||raw[i].i!==tf||
- b.time%step!==0||(i&&b.time-arr[i-1].time!==step)||!Object.values(b).every(Number.isFinite)||b.low<=0||
+ b.time%step!==0||(i&&b.time-arr[i-1].time!==step)||!Object.values(b).every(Number.isFinite)||b.volume<0||b.low<=0||
  b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)))throw Error('bars');
  bars=arr;
  const last=arr.at(-1),closed=arr.slice(0,-1);
@@ -85,16 +160,16 @@ function paint(raw,first){
  $('day').disabled=!dayLevels;
  const precision=Math.max(0,Math.min(8,5-Math.floor(Math.log10(last.close))));
  series.applyOptions({priceFormat:{type:'price',precision,minMove:10**(-precision)}});
- series.setData(arr);draw();if(first)reset();ohlc(last);
+ series.setData(arr);draw();updateLayers();if(first)reset();ohlc(last);
  $('price').textContent='$'+fmt(last.close);
  const pct=(last.close/last.open-1)*100;
  $('change').textContent=(pct>0?'+':'')+pct.toFixed(2)+'% за свечу';
  $('change').className=pct>=0?'up':'down';
  $('stamp').textContent='Закрытие '+stamp(bucket*1000);
- table('metrics',[['Режим',data.regime],['ADX (14)',data.adx.toFixed(1)],['ATR (14)',fmt(+data.atr.toPrecision(4))],['Сопротивление',fmt(data.high)],['Поддержка',fmt(data.low)],['Возврат',data.back]]);
+ table('metrics',[['Режим',data.regime],['ADX (14)',data.adx.toFixed(1)],['ATR (14)',fmt(+data.atr.toPrecision(4))],[data.last.close>data.high?'Пробито вверх':'Сопротивление',fmt(data.high)],[data.last.close<data.low?'Пробито вниз':'Поддержка',fmt(data.low)],['Событие',eventAt(data.last,data.low,data.high)],['Объём, '+coin,fmt(+data.last.volume.toPrecision(5))]]);
 }
 function clearBars(){
- data=dayLevels=null;bars=[];draw();series.setData([]);ohlc();
+ data=dayLevels=null;bars=[];draw();series.setData([]);updateLayers();ohlc();
  $('price').textContent='—';$('timer').textContent=$('change').textContent=$('stamp').textContent='';table('metrics',[]);
 }
 function market(raw){
@@ -143,7 +218,7 @@ function tick(){
 $('coin').onchange=()=>{coin=$('coin').value;refresh(true)};
 buttons.forEach(b=>b.onclick=()=>{tf=b.dataset.t;refresh(true)});
 [...$('topics').children].forEach((b,i)=>b.onclick=()=>{topic=i;explain()});
-$('sr').onchange=$('day').onchange=draw;
+$('layersCount').onclick=()=>{const x=$('options');x.hidden=!x.hidden;$('layersCount').setAttribute('aria-expanded',!x.hidden)};
 $('reset').onclick=reset;$('refresh').onclick=()=>refresh();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
 tick();refresh(true);setInterval(tick,1000);

@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>RADAR LITE • The Harmony Systems</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="chart.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script defer src="chart.js"></script><script defer src="app.js?v=2"></script>
 <body>
 <header><a href="../"><img src="../logo_hs.png" width="44" height="44" alt="THS"> На главную</a><h1>RADAR <em>LITE</em></h1><span id="clock"></span></header>
 <main>
@@ -18,8 +18,19 @@
 <section class="plot">
 <div class="row"><strong id="price">—</strong><span id="change"></span><span id="timer"></span></div>
 <div id="ohlc">Hyperliquid • Бессрочные контракты</div>
-<div id="chart"></div>
-<div class="row layers"><label><input type="checkbox" id="sr" checked>Уровни</label><label><input type="checkbox" id="day">Вчера UTC</label><button id="reset">К цене</button></div>
+<div id="legend"></div><div id="chart"></div>
+<div class="row"><button id="layersCount" aria-expanded="false" aria-controls="options">Слои</button><button id="reset">К цене</button></div>
+<div class="layers" id="options" hidden>
+<label><input type="checkbox" id="sr" checked>Уровни 20</label>
+<label><input type="checkbox" id="day">Вчера UTC</label>
+<label><input type="checkbox" id="vol" checked>Объём</label>
+<label><input type="checkbox" id="events">Пробои и возвраты</label>
+<label><input type="checkbox" id="ema20" checked>EMA 20</label>
+<label><input type="checkbox" id="ema50" checked>EMA 50</label>
+<label><input type="checkbox" id="ema200">EMA 200</label>
+<label><input type="checkbox" id="vwap">VWAP 20</label>
+<label><input type="checkbox" id="bb">Боллинджер 20, 2σ</label>
+</div>
 </section>
 <aside>
 <section><h2>Закрытая свеча</h2><small id="stamp"></small><dl id="metrics"></dl></section>
@@ -31,7 +42,9 @@
 <p id="answer" aria-live="polite"></p></section>
 <details><summary>Методика и ограничения</summary>
 <p>Источник данных • Hyperliquid. Свечи включают текущую цену последней сделки. Изменение рассчитано от открытия текущей свечи. Обновление каждые 60 секунд при открытой вкладке. Время графика и границы суток указаны в UTC. Сессии Лондона и Нью-Йорка показаны в будни с 08 до 17 по местному времени без учёта праздников. Криптовалюты торгуются круглосуточно.</p>
-<p>Уровни — минимум и максимум 20 закрытых свечей перед последней закрытой. Выход тенью за уровень и закрытие внутри диапазона отмечаются как возврат. Линии показывают текущие ориентиры, исторических сигналов на графике нет.</p>
+<p>Последняя свеча учитывает текущую сделку, слои и значения в легенде рассчитаны по закрытым свечам. Столбики показывают объём в базовой монете. EMA начинается со среднего первых N закрытий. VWAP 20 — скользящее среднее типичной цены (максимум, минимум и закрытие) с весом по объёму за 20 свечей. Полосы Боллинджера — среднее 20 закрытий плюс и минус два стандартных отклонения.</p>
+<p>Стрелка отмечает закрытие за границей предыдущих 20 свечей, золотая точка — выход с возвратом. Границы пересчитываются для каждой свечи. Метки описывают события и не являются указаниями на вход. S и R — границы диапазона, S↓ и R↑ — пробитые границы, YH и YL — максимум и минимум вчерашнего дня. Браузер запоминает выбранные слои.</p>
+<p>Уровни — минимум и максимум 20 закрытых свечей перед последней закрытой. Выход тенью за уровень и закрытие внутри диапазона отмечаются как возврат. Линии показывают текущие ориентиры.</p>
 <p>ATR(14) сглажен по Уайлдеру. ADX(14) ниже 20 обозначает возможный флэт. При ADX от 20 направление определяется сравнением +DI и −DI. Это эвристика, её точность не тестировалась. OI в долларах равен числу базовых единиц открытых позиций, умноженному на маркировочную цену.</p>
 </details>
 <footer>Для анализа • Не финансовая рекомендация<br>График <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a> © 2026 TradingView, Inc. • <a href="LICENSE.txt">Apache 2.0</a></footer>
