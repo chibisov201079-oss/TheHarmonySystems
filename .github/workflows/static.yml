@@ -97,9 +97,9 @@ jobs:
                 }
                 await page.locator('.pick-output button').first().click();
                 await page.locator('#lb-img').evaluate(img=>img.decode());
-                assert.equal(await page.locator('#chart-guide a').getAttribute('href'),'#plan-free');
+                assert.equal(await page.locator('#chart-guide a[href^="#plan-"]').getAttribute('href'),'#plan-free');
                 await page.locator('#chart-guide button').click();
-                assert.equal(await page.locator('#chart-guide a').getAttribute('href'),'#plan-max');
+                assert.equal(await page.locator('#chart-guide a[href^="#plan-"]').getAttribute('href'),'#plan-max');
                 await page.locator('.lb-close').click();
                 await page.locator('#only-free').uncheck();
                 await page.locator('#catalogToggleBtn').click();
@@ -118,6 +118,14 @@ jobs:
                 await page.goto('http://127.0.0.1:4173/research/risk-and-signals.html',{waitUntil:'domcontentloaded'});
                 await page.locator('#ths-risk-form button').click();
                 assert.match(await page.locator('#ths-risk-output').innerText(),/10 USDT/);
+                for(const route of ["indicators/apex-cluster-radar.html", "indicators/apex-zenith-pro.html", "indicators/harmony-engine.html", "indicators/radar-harmony.html", "indicators/turtle-x-terminal.html", "research/repainting.html", "research/market-pulse.html", "research/blog.html"]){
+                  const dest='http://127.0.0.1:4173/'+route;
+                  assert.equal((await page.goto(dest,{waitUntil:'domcontentloaded'})).status(),200);
+                  assert.equal(await page.locator('h1').count(),1);
+                  assert((await page.locator('link[rel="canonical"]').getAttribute('href')).endsWith('/'+route));
+                  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+                  if(route.startsWith('indicators/'))await page.locator('figure img').first().evaluate(img=>img.decode());
+                }
                 assert.deepEqual(errors,[]);
                 console.log('THS release PASS '+width+'px (film, market, mobile menu, calculator)');
                 await page.close();

@@ -394,6 +394,14 @@ function renderGuide(){
   plan.textContent='Доступ · '+(access==='max'?'MAX ALPHA':access.toUpperCase())+' →';
   plan.addEventListener('click',()=>closeLb());
   panel.append(plan);
+  const guides = {8:'apex-cluster-radar',9:'apex-zenith-pro',11:'radar-harmony',32:'harmony-engine',26:'turtle-x-terminal',35:'turtle-x-terminal'};
+  if(guides[number]){
+    const guideLink=document.createElement('a');
+    guideLink.className='guide-link';
+    guideLink.href='indicators/'+guides[number]+'.html';
+    guideLink.textContent='Разбор графика →';
+    panel.append(guideLink);
+  }
   if(number===26 || number===35){
     const swap=document.createElement('button');
     swap.type='button';
