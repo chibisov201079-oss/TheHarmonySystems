@@ -54,6 +54,8 @@ jobs:
           cp index.html logo_hs.png robots.txt sitemap.xml styles.css studio.css reading.css market.css script.js metrika.js market.js public/
           cp universe-lite9.mp4 universe-core7.webm universe-core6-poster.jpg public/
           cp -R assets public/
+          mkdir public/radar
+          cp radar/index.html radar/app.js radar/chart.js radar/style.css radar/LICENSE.txt public/radar/
           cp indicators/*.html public/indicators/
           cp research/*.html research/risk.js public/research/
           cp data/market-pulse.json data/derivatives.json public/data/
