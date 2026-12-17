@@ -20,6 +20,8 @@ x.window.thsGoal('radar_layers',{layer:'bb',enabled:false});assert.deepEqual(x.s
 x.window.thsGoal('radar_timeframe',{timeframe:'4h'});assert.deepEqual(x.sent().at(-1)[3],{timeframe:'4h'});
 x.window.thsGoal('vector_request',{surface:'site',text:'private'});assert.deepEqual(x.sent().at(-1)[3],{surface:'site'});
 x.listeners.click({target:{closest:()=>({dataset:{goal:'catalog_free'}})}});assert.equal(x.sent().at(-1)[2],'catalog_free');
+x.listeners.click({target:{closest:()=>({dataset:{goal:'ths_bot'}})}});assert.equal(x.sent().at(-1)[2],'ths_bot');
+assert.equal((fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').match(/data-goal="ths_bot" href="https:\/\/t\.me\/THS_Argus_bot"/g)||[]).length,1);
 let n=x.sent().length;x.window.thsGoal('unknown',{text:'private'});assert.equal(x.sent().length,n);
 x.deny.onclick();assert.equal(x.reload,1);assert.equal(x.store.get(old),'denied');n=x.sent().length;x.window.thsGoal('argus_open');assert.equal(x.sent().length,n);
 x=fixture({[old]:'granted'},true);assert.equal(x.tags.length,0);assert.equal(x.box.hidden,false);
