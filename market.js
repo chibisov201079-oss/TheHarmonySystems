@@ -177,6 +177,7 @@
       post('Вопрос похож на секретные данные. Не отправляйте ключи и пароли. Задайте вопрос без личных данных.');
       return;
     }
+    window.thsGoal?.('vector_request',{surface:'site'});
     post(q,null,null,true);
     const t=q.toLowerCase().replace(/ё/g,'е');
     const reply=(msg,href='#derivatives',label='Рейтинг')=>post(msg,href,label);
@@ -222,7 +223,7 @@
     reply('Я понимаю тикеры из списка THS и короткие запросы, например «BTC и ETH», «Лидеры падения», «Что такое OI?», «Тарифы», «Книги».');
   }
   function openChat(q){
-    if(!dialog.open)dialog.showModal();
+    if(!dialog.open){dialog.showModal();window.thsGoal?.('vector_open',{surface:'site'});}
     if(!log.childElementCount)post('Я Вектор, локальный помощник THS. Сравню до трёх монет и подберу инструмент из каталога. Попробуйте «BTC и ETH» или «Профиль объёма».');
     if(q)ask(q);
     log.scrollTop=log.scrollHeight;

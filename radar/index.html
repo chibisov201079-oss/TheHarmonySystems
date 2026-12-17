@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://fapi.binance.com/fapi/v1/klines https://fapi.binance.com/fapi/v1/fundingRate https://api-contract.weex.com/capi/v3/market/fundingRate; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://mc.yandex.ru; script-src-attr 'none'; connect-src https://mc.yandex.ru https://*.yandex.ru https://api.hyperliquid.xyz https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://fapi.binance.com/fapi/v1/klines https://fapi.binance.com/fapi/v1/fundingRate https://api-contract.weex.com/capi/v3/market/fundingRate; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://mc.yandex.ru https://*.yandex.ru; frame-src https://mc.yandex.ru; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>RADAR LITE • The Harmony Systems</title>
-<link rel="stylesheet" href="style.css?v=smc1">
-<script defer src="chart.js"></script><script defer src="app.js?v=argus2"></script>
-<body>
+<link rel="stylesheet" href="style.css?v=ths-analytics1">
+<script defer src="../metrika.js?v=ths-analytics1"></script><script defer src="chart.js"></script><script defer src="app.js?v=ths-analytics1"></script>
+<body data-analytics-page="radar">
 <header><a href="../"><img src="../logo_hs.png" width="44" height="44" alt="THS"> На главную</a><h1>RADAR <em>LITE</em></h1><span id="clock"></span></header>
 <main>
 <nav class="row" id="tabs" aria-label="Режим терминала"><button id="chartTab" aria-pressed="true">График</button><button id="scanTab" aria-pressed="false">ARGUS Lite · Топ-100</button></nav>
@@ -92,5 +92,5 @@
 <p>Уровни — минимум и максимум 20 закрытых свечей перед последней закрытой. Выход тенью за уровень и закрытие внутри диапазона отмечаются как возврат. Линии показывают текущие ориентиры.</p>
 <p>ATR(14) сглажен по Уайлдеру. ADX(14) ниже 20 обозначает возможный флэт. При ADX от 20 направление определяется сравнением +DI и −DI. Это эвристика, её точность не тестировалась. OI в долларах равен числу базовых единиц открытых позиций, умноженному на маркировочную цену.</p>
 </details>
-</div><footer>Для анализа • Не финансовая рекомендация<br>График <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a> © 2026 TradingView, Inc. • <a href="LICENSE.txt">Apache 2.0</a></footer>
+</div><footer>Для анализа • Не финансовая рекомендация<br>График <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a> © 2026 TradingView, Inc. • <a href="LICENSE.txt">Apache 2.0</a><br><button type="button" id="privacySettings" aria-controls="consentBanner" aria-expanded="false" hidden>Настройки аналитики</button></footer>
 </main></body></html>
