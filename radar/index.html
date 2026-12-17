@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.hyperliquid.xyz https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://fapi.binance.com/fapi/v1/klines https://fapi.binance.com/fapi/v1/fundingRate https://api-contract.weex.com/capi/v3/market/fundingRate; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>RADAR LITE • The Harmony Systems</title>
 <link rel="stylesheet" href="style.css?v=smc1">
-<script defer src="chart.js"></script><script defer src="app.js?v=smc1"></script>
+<script defer src="chart.js"></script><script defer src="app.js?v=argus2"></script>
 <body>
 <header><a href="../"><img src="../logo_hs.png" width="44" height="44" alt="THS"> На главную</a><h1>RADAR <em>LITE</em></h1><span id="clock"></span></header>
 <main>
@@ -36,7 +36,7 @@
 <button id="more" hidden>Показать все 100</button>
 <details><summary>Как читать рейтинг</summary>
 <p>Отбираем 100 бессрочных контрактов Hyperliquid по обороту за сутки. Фандинг указан в процентах за час. Сортировка по модулю показывает наиболее отклонённые от нуля ставки обоих знаков. Время снимка может отличаться от времени на графике.</p>
-<p>Цена для сравнения — маркировочная. Изменение открытого интереса (OI) считаем в базовых единицах. Δ оборота сравнивает два скользящих суточных оборота, а не объём торгов внутри окна. Сбор запланирован дважды в час. Допуск к окнам 1, 4 и 24 часа составляет 12, 18 и 22 минуты. При пропусках ставим прочерк.</p>
+<p>Цена для сравнения — маркировочная. Изменение открытого интереса (OI) считаем в базовых единицах. Δ оборота сравнивает два скользящих суточных оборота, а не объём торгов внутри окна. При открытой вкладке ARGUS запрашивает данные каждую минуту. Архив пополняется по расписанию дважды в час с возможными задержками. При сбое используем последний снимок до 75 минут. Допуск к окнам 1, 4 и 24 часа составляет 12, 18 и 22 минуты. При пропусках ставим прочерк.</p>
 <p>Фильтр риска сквиза ищет рост OI от 3% при изменении цены в пределах 1% и модуле фандинга от 0,01% за час. Отрицательная ставка даёт повод проверить риск для шортов, положительная — для лонгов. Это экспериментальный фильтр без оценки вероятности и без сигнала на сделку.</p>
 </details>
 </section>

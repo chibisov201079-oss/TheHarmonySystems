@@ -372,6 +372,7 @@ async function refresh(change=false){
  ]);
  clearTimeout(timeout);if(job!==controller)return;
  try{paint(c.value,!bars.length)}catch{clearBars()}
+ if($('argus').hidden&&d.value){try{acceptLive(d.value)}catch{liveFailed=true}}
  try{market(d.value)}catch{deriv=null;table('stats',[]);$('ds').textContent='Нет свежих данных'}
  $('status').textContent=data?'Hyperliquid • получено '+stamp(Date.now()):'Нет свежих свечей. Повторите позже.';
  $('status').className=data?'':'warn';$('refresh').disabled=false;tick();explain();
@@ -397,11 +398,70 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$("termi
 
 setInterval(()=>{if(!document.hidden&&!$("terminal").hidden)refresh()},60000);
 
-// ARGUS uses a single periodic snapshot. No visitor history or exchange credentials.
+// Public data only. Keep comparison points in memory for this tab.
+const samples=new Map(),windowsOI={1:12,4:18,24:22};
+let archiveTimes=[],lastArchive=0,liveFailed=false;
+const nowSec=()=>Math.floor(Date.now()/1000);
+function validRow(sym,a){
+ return /^[a-zA-Z0-9]{1,20}$/.test(sym)&&Array.isArray(a)&&a.length===5&&a.every(Number.isFinite)&&a[0]>0&&a[1]>0&&a[3]>0&&a[4]>0;
+}
+function liveTop([meta,contexts]){
+ if(!Array.isArray(contexts)||meta.universe.length!==contexts.length)throw Error('alignment');
+ const rows=new Map();
+ meta.universe.forEach(({name,isDelisted},i)=>{
+  const ctx=contexts[i];
+  if(isDelisted||typeof name!=='string'||!ctx)return;
+  const a=['markPx','openInterest','funding','dayNtlVlm','prevDayPx'].map(k=>{
+   const v=ctx[k];
+   return typeof v==='number'||(typeof v==='string'&&v.trim())?Number(v):NaN;
+  });
+  a[2]=Number((a[2]*100).toFixed(9));
+  if(!validRow(name,a))return;
+  if(rows.has(name))throw Error('duplicate');
+  rows.set(name,{now:a,changes:{}});
+ });
+ if(rows.size<100||!rows.has('BTC')||!rows.has('ETH'))throw Error('incomplete');
+ return {time:nowSec(),live:true,minutes:{},rows:Object.fromEntries([...rows].sort((a,b)=>b[1].now[3]-a[1].now[3]).slice(0,100))};
+}
+function remember(s){
+ for(const t of samples.keys())if(t<nowSec()-90000)samples.delete(t);
+ if(s.time>=nowSec()-90000)samples.set(s.time,Object.fromEntries(Object.entries(s.rows).map(([k,r])=>[k,r.now])));
+}
+function closest(times,target,tolerance){
+ let best;
+ for(const t of times)if(Math.abs(t-target)<=tolerance*60&&(best===undefined||Math.abs(t-target)<Math.abs(best-target)))best=t;
+ return best;
+}
+function compareSamples(s){
+ for(const [h,tol] of Object.entries(windowsOI)){
+  const t=closest(samples.keys(),s.time-h*3600,tol);
+  if(t===undefined)continue;
+  s.minutes[h]=Math.round((s.time-t)/60);
+  for(const [sym,r] of Object.entries(s.rows)){
+   const old=samples.get(t)[sym];
+   delete r.changes[h];
+   if(!Array.isArray(old))continue;
+   const delta=[0,1,3].map(i=>Number((100*(r.now[i]/old[i]-1)).toFixed(6)));
+   delta.push(Number((r.now[2]-old[2]).toFixed(9)));
+   if(delta.every(Number.isFinite))r.changes[h]=delta;
+  }
+ }
+}
+function acceptLive(payload){
+ const s=liveTop(payload);
+ if(!scan?.live||Math.floor(scan.time/300)!==Math.floor(s.time/300))remember(s);
+ scan=s;liveFailed=false;compareSamples(s);showScan();
+}
+function showScan(){
+ for(const sym of Object.keys(scan?.rows||{}))if(!coins.includes(sym)){
+  coins.push(sym);$('coin').add(new Option(sym+' / USD',sym));
+ }
+ renderScan();
+}
 let scan=null,hours='1',expanded=false,compareJob,loading=false;
 const rawURL='https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/latest.json';
 const pctText=(n,d=2)=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(d).replace('.',',')+'%':'—';
-const expired=()=>!scan||Date.now()/1000-scan.time>4500;
+const expired=()=>!scan||nowSec()-scan.time>4500;
 const risk=(r,c)=>c&&c[1]>=3&&Math.abs(c[0])<=1&&Math.abs(r.now[2])>=.01;
 function historyNote(){
  const r=scan?.rows[coin];
@@ -418,9 +478,9 @@ function renderScan(){
  for(const b of $('fundOrder').children)b.setAttribute('aria-pressed',b.dataset.sort===mode);
  for(const b of $('windows').children)b.setAttribute('aria-pressed',b.dataset.h===hours);
  $('list').replaceChildren();$('more').hidden=true;
- if(!scan){$('fresh').textContent=loading&&$('sync').disabled?'Обзор пока недоступен. Повторите обновление.':'График работает отдельно.';return}
+ if(!scan){$('notice').textContent='';$('fresh').textContent=loading?'Получаем данные…':'Обзор недоступен. Повторите обновление.';return}
  const span=scan.minutes[hours];
- $('fresh').textContent='Hyperliquid · '+stamp(scan.time*1000)+' · '+(expired()?'Устаревший снимок': '100 контрактов')+(span?' · Окно '+span+' мин':'');
+ $('fresh').textContent='Hyperliquid · '+stamp(scan.time*1000)+' · '+(expired()?'Устаревший снимок': !scan.live?'Резервный снимок':liveFailed||nowSec()-scan.time>90?'Последние данные · нет обновления':'Топ-100 · обновление раз в минуту')+(span?' · Окно '+span+' мин':'');
  if(expired()){$('notice').textContent='Снимку больше 75 минут. Рейтинг скрыт до обновления.';return}
  const hints={
   rate:'Сначала самые большие ставки по модулю, независимо от знака.',
@@ -434,10 +494,11 @@ function renderScan(){
   option.dataset.name??=option.textContent;
   option.textContent=option.dataset.name+(!span&&!hints[option.value]?' · ждём данные':'');
  }
+ const waiting=!span&&!hints[mode];
  const metrics=Object.entries(scan.rows).map(([sym,r])=>{
   const c=r.changes[hours],rate=r.now[2];
   let score=null;
-  switch(mode){
+  switch(waiting?'volume':mode){
    case 'rate': score=Math.abs(rate);break;
    case 'negative': if(rate<0)score=-rate;break;
    case 'positive': if(rate>0)score=rate;break;
@@ -451,9 +512,8 @@ function renderScan(){
   }
   return {sym,r,c,score};
  }).filter(x=>Number.isFinite(x.score)).sort((a,b)=>b.score-a.score||b.r.now[3]-a.r.now[3]||a.sym.localeCompare(b.sym));
- const waiting=!span&&!hints[mode];
  $('notice').textContent=waiting?
-  'Ждём два снимка с интервалом около '+hours+'ч. Пока доступны фандинг и оборот за 24ч.':
+  'Нет пары снимков за '+hours+'ч. Временно сортируем по обороту за 24ч.':
   [hints[mode],metrics.length?'Контрактов '+metrics.length+'. Нажми для открытия графика.':'По этому фильтру совпадений нет.',
    !span?'Δ за '+hours+'ч пока недоступна.':''].filter(Boolean).join(' ');
  $('more').hidden=metrics.length<=10;
@@ -471,33 +531,67 @@ function renderScan(){
   $('list').append(b);
  }
 }
+async function archiveJSON(url){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+ try{
+  const res=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});
+  if(!res.ok)throw Error('archive');
+  return await res.json();
+ }finally{clearTimeout(timer)}
+}
+let archiveJob;
+async function readArchive(){
+ const s=await archiveJSON(rawURL);
+ if(!Number.isInteger(s.time)||s.time>nowSec()+120||!s.minutes||Object.keys(s.rows).length!==100)throw Error('snapshot');
+ for(const [sym,r] of Object.entries(s.rows)){
+  if(!validRow(sym,r.now))throw Error('row');
+  for(const [k,v] of Object.entries(r.changes)){
+   if(!Object.hasOwn(windowsOI,k)||!Number.isFinite(s.minutes[k])||Math.abs(s.minutes[k]-k*60)>windowsOI[k]||v.length!==4||!v.every(Number.isFinite))throw Error('delta');
+  }
+ }
+ s.live=false;remember(s);lastArchive=nowSec();
+ archiveTimes=Array.isArray(s.samples)?s.samples.filter(t=>Number.isInteger(t)&&t<s.time&&t>=nowSec()-90000):[];
+ if(!scan||s.time>scan.time)scan=s;
+ if(scan.live)compareSamples(scan);
+ showScan();
+}
+async function getArchive(){
+ if(!archiveJob)archiveJob=readArchive().catch(()=>{}).finally(()=>{archiveJob=null});
+ await archiveJob;
+}
+async function fillHistory(){
+ if(!scan?.live)return;
+ const s=scan;
+ await Promise.allSettled(Object.entries(windowsOI).map(async ([h,tol])=>{
+  const target=s.time-h*3600,t=closest([...samples.keys(),...archiveTimes],target,tol);
+  if(t===undefined||samples.has(t))return;
+  const old=await archiveJSON(rawURL.replace('latest.json','sample-'+t+'.json'));
+  if(old.time!==t||Object.keys(old.rows).length!==100||!Object.entries(old.rows).every(([k,a])=>validRow(k,a)))return;
+  samples.set(t,old.rows);
+ }));
+ if(scan===s){compareSamples(s);renderScan()}
+}
 async function loadScan(){
  if(loading)return;
  loading=true;$('sync').disabled=true;
+ if(!scan)renderScan();
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ const backup=nowSec()-lastArchive>=300?getArchive():null;
  try{
-  const res=await fetch(rawURL,{cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});
-  if(!res.ok)throw Error();
-  const s=await res.json();
-  if(!Number.isInteger(s.time)||s.time>Date.now()/1000+120||!s.minutes||Object.keys(s.rows).length!==100)throw Error();
-  for(const [sym,r] of Object.entries(s.rows)){
-   if(!/^[A-Za-z0-9]{1,20}$/.test(sym)||r.now.length!==5||!r.now.every(Number.isFinite)||r.now[0]<=0||r.now[1]<=0||r.now[3]<=0)throw Error();
-   for(const [k,v] of Object.entries(r.changes)){
-    if(!['1','4','24'].includes(k)||!Number.isFinite(s.minutes[k])||v.length!==4||!v.every(Number.isFinite))throw Error();
-   }
-  }
-  if(!scan||scan.time<=s.time)scan=s;
-  for(const sym of Object.keys(scan.rows))if(!coins.includes(sym)){
-   coins.push(sym);$('coin').add(new Option(sym+' / USD',sym));
-  }
-  renderScan();
- }catch{renderScan();if(scan)$('fresh').append(' · Обновление не удалось')}
- finally{loading=false;clearTimeout(timer);$('sync').disabled=false}
+  acceptLive(await request({type:'metaAndAssetCtxs'},ctrl.signal));
+ }catch{
+  liveFailed=true;
+  if(!backup)await getArchive();
+ }finally{
+  clearTimeout(timer);loading=false;$('sync').disabled=false;renderScan();
+ }
+ await backup;
+ await fillHistory();
 }
 function viewScan(on){
  $('terminal').hidden=on;$('argus').hidden=!on;
  $('chartTab').setAttribute('aria-pressed',!on);$('scanTab').setAttribute('aria-pressed',on);
- if(on){if(scan)renderScan();if(expired())loadScan()}
+ if(on){renderScan();loadScan()}
  else{refresh(true);requestAnimationFrame(reset)}
 }
 $('chartTab').onclick=()=>viewScan(false);
@@ -544,9 +638,10 @@ $('compare').onclick=async()=>{
  el.append('Сумма доступных ставок за последние сутки. В скобках число начислений. Возможны пропуски.');$('compare').disabled=false;
 };
 tick();refresh(true);setInterval(tick,1000);
-loadScan();
-setInterval(()=>{if(!document.hidden)loadScan()},300000);
-setInterval(()=>{if(expired()&&scan)renderScan()},30000);
+getArchive();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('argus').hidden)loadScan()});
+setInterval(()=>{if(!document.hidden&&!$('argus').hidden)loadScan()},60000);
+setInterval(()=>{if(scan&&(expired()||scan.live&&nowSec()-scan.time>90))renderScan()},30000);
 
 
 // Fullscreen API where supported, viewport layout for embedded mobile browsers.

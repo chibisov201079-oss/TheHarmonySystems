@@ -64,6 +64,7 @@ def save(current, folder):
         elif t>=current['time']:
             raise ValueError('Out-of-order sample')
     public=summarize(current,history)
+    public['samples']=sorted(h['time'] for h in history)
     keep={k:v for k,v in current['rows'].items() if k in public['rows']}
     for name,record in [('sample-%d.json'%current['time'],dict(time=current['time'],rows=keep)),('latest.json',public)]:
         (root/name).write_text(json.dumps(record,allow_nan=False,separators=(',',':'))+'\n')
