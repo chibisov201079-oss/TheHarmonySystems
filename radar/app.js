@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id);
 const coins='BTC ETH SOL HYPE XRP BNB DOGE ADA AVAX LINK LTC BCH DOT SUI AAVE NEAR ATOM UNI INJ TRX'.split(' ');
 const periods={'15m':900,'1h':3600,'4h':14400,'1d':86400};
+const analyticsSymbols=new Set(coins);
+const reportGoal=(name,params)=>window.thsGoal?.(name,params);
 const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:8});
 const stamp=t=>new Date(t).toISOString().slice(5,16).replace('T',' ')+' UTC';
 const buttons=[...$('periods').children];
@@ -242,6 +244,7 @@ function updateLayers(){
  $('layersCount').textContent='Слои · '+switches.filter(b=>b.checked&&!b.disabled).length;
 }
 switches.forEach(b=>b.onchange=()=>{
+ reportGoal('radar_layers',{layer:b.id,enabled:b.checked});
  try{localStorage.setItem(savedKey,JSON.stringify(Object.fromEntries(switches.map(x=>[x.id,x.checked]))))}catch{}
  draw();updateLayers();
 });
@@ -389,9 +392,9 @@ function tick(){
  const left=bars.at(-1).time+periods[tf]-Math.floor(now/1000);
  $('timer').textContent=left<=0?'Ожидаем новую свечу':'До закрытия '+[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
-$('coin').onchange=()=>{coin=$('coin').value;refresh(true)};
-buttons.forEach(b=>b.onclick=()=>{tf=b.dataset.t;refresh(true)});
-[...$('topics').children].forEach((b,i)=>b.onclick=()=>{topic=i;explain()});
+$('coin').onchange=()=>{const next=$('coin').value;if(next!==coin)reportGoal('radar_symbol',analyticsSymbols.has(next)?{symbol:next}:undefined);coin=next;refresh(true)};
+buttons.forEach(b=>b.onclick=()=>{if(tf!==b.dataset.t)reportGoal('radar_timeframe',{timeframe:b.dataset.t});tf=b.dataset.t;refresh(true)});
+[...$('topics').children].forEach((b,i)=>b.onclick=()=>{reportGoal('vector_request',{surface:'radar'});topic=i;explain()});
 $('layersCount').onclick=()=>{const x=$('options');x.hidden=!x.hidden;$('layersCount').setAttribute('aria-expanded',!x.hidden)};
 $('reset').onclick=reset;$('refresh').onclick=()=>refresh();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$("terminal").hidden)refresh(true)});
@@ -453,8 +456,9 @@ function acceptLive(payload){
  scan=s;liveFailed=false;compareSamples(s);showScan();
 }
 function showScan(){
- for(const sym of Object.keys(scan?.rows||{}))if(!coins.includes(sym)){
-  coins.push(sym);$('coin').add(new Option(sym+' / USD',sym));
+ for(const sym of Object.keys(scan?.rows||{})){
+  analyticsSymbols.add(sym);
+  if(!coins.includes(sym)){coins.push(sym);$('coin').add(new Option(sym+' / USD',sym));}
  }
  renderScan();
 }
@@ -527,7 +531,7 @@ function renderScan(){
     part('Оборот 24ч, млн $',fmt(+(vol/1e6).toFixed(2))),part('OI, млн $',fmt(+(px*oi/1e6).toFixed(2))));
   if(c)b.append(part('Δ оборота 24ч',pctText(c[2])),part('Δ ставки, п.п.',(c[3]>0?'↑ +':c[3]<0?'↓ ':'→ ')+c[3].toFixed(5).replace('.',',')));
   if(risk(r,c)){const flag=document.createElement('em');flag.textContent='Проверить риск для '+(rate<0?'шортов':'лонгов');b.append(flag)}
-  b.onclick=()=>{coin=sym;$('coin').value=coin;viewScan(false);$('tabs').scrollIntoView()};
+  b.onclick=()=>{reportGoal('argus_symbol',{symbol:sym});coin=sym;$('coin').value=coin;viewScan(false);$('tabs').scrollIntoView()};
   $('list').append(b);
  }
 }
@@ -595,8 +599,8 @@ function viewScan(on){
  else{refresh(true);requestAnimationFrame(reset)}
 }
 $('chartTab').onclick=()=>viewScan(false);
-$('scanTab').onclick=()=>viewScan(true);
-$('sync').onclick=loadScan;
+$('scanTab').onclick=()=>{if($('argus').hidden)reportGoal('argus_open');viewScan(true)};
+$('sync').onclick=()=>{if(!loading)reportGoal('argus_refresh');loadScan()};
 for(const b of $('fundOrder').children)b.onclick=()=>{
  $('sortBy').value=b.dataset.sort;
  expanded=false;renderScan();

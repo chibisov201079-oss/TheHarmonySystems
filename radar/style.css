@@ -99,3 +99,10 @@ footer{text-align:center;padding:15px 0 32px}
 @media(max-height:510px){.wide #flowInfo{font-size:10px;margin:0}.wide #mtfBox:not(:empty){margin:0;font-size:11px}.wide #mtfBox span{padding:0}}
 #legend{column-gap:12px}
 #legend:not(:empty){white-space:normal}
+
+/* Shared consent UI. */
+#consentBanner{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(680px,94vw);padding:14px;background:#191d23;border:1px solid var(--gold);border-radius:14px;box-shadow:0 8px 30px #0009;z-index:1100;display:block}
+#consentBanner[hidden],#privacySettings[hidden]{display:none}
+#consentBanner .consent-text{margin:0 0 10px;font-size:13px;color:#f4f2ed}
+#consentBanner .consent-btns{display:flex;gap:8px;flex-wrap:wrap}
+#privacySettings{margin-top:10px;font-size:12px}
