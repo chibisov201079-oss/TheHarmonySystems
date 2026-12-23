@@ -564,6 +564,7 @@
       liq: { g: 'struct', ico: '▓', title: 'Зоны BSL / SSL', desc: 'Полки стопов и ликвидности' },
       sweep: { g: 'struct', ico: '⚡', title: 'Sweep', desc: 'Снятие ликвидности тенью' },
       events: { g: 'struct', ico: '↺', title: 'Пробои и возвраты', desc: 'Ложные пробои уровней' },
+      thsP5Flat: { g: 'struct', ico: '▭', title: 'Флэт · боковик', desc: 'Коридор, возраст и ширина' },
       thsP4Ladder: { g: 'sys', ico: '🪜', title: 'Лесенка хода', desc: 'Ц1–Ц4, баланс и отбой' },
       thsP4Sltp: { g: 'sys', ico: '🎯', title: 'Расчётные SL / TP', desc: 'Ориентиры стопа и тейка' },
       thsP4Surge: { g: 'sys', ico: '◉', title: 'Размах', desc: 'Сверхволатильные свечи L/S' },
