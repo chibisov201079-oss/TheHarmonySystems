@@ -171,10 +171,16 @@
     padding: 1px 5px;
     font-size: 10px;
   }
+  .u2-top-left {
+    flex-wrap: wrap !important;
+    row-gap: 4px !important;
+    max-width: 100% !important;
+  }
   .ths-p5-watermark {
-    right: 68px;
-    bottom: 34px;
-    font-size: 18px;
+    right: 66px !important;
+    bottom: 32px !important;
+    font-size: 16px !important;
+    letter-spacing: 0.04em !important;
   }
   .ths-p5-break-pill {
     right: 66px !important;
