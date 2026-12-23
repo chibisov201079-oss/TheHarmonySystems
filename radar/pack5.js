@@ -8,6 +8,7 @@
 
   const { chart, series, getState, fmt } = api;
   const FLAT_KEY = 'ths_p5_flat_on';
+  const SRZ_KEY = 'ths_p5_srz_on';
   const SNAP_KEY = 'ths_p5_clean_snapshot_v1';
 
   const fmtPx = (n) => {
@@ -49,6 +50,17 @@
     flatCb.id = 'thsP5Flat';
     try { flatCb.checked = localStorage.getItem(FLAT_KEY) === '1'; } catch {}
     lbl.append(flatCb, document.createTextNode(' Флэт · боковик'));
+    optionsBox.append(lbl);
+  }
+  // 1b. Register "Зоны S/R (THS)" checkbox in #options BEFORE ui2.js runs
+  let srzCb = byId('thsP5SRZones');
+  if (optionsBox && !srzCb) {
+    const lbl = document.createElement('label');
+    srzCb = document.createElement('input');
+    srzCb.type = 'checkbox';
+    srzCb.id = 'thsP5SRZones';
+    try { srzCb.checked = localStorage.getItem(SRZ_KEY) === '1'; } catch {}
+    lbl.append(srzCb, document.createTextNode(' Зоны S/R (THS)'));
     optionsBox.append(lbl);
   }
 
@@ -690,12 +702,160 @@
     });
   }
 
+  // Soft LuxAlgo / BigBeluga style S/R Demand & Supply Zones (#thsP5SRZones)
+  function renderSoftSRZones(bars) {
+    if (!srzCb || !srzCb.checked || !bars || bars.length < 30) return;
+    const closed = bars.slice(0, -1);
+    const n = closed.length;
+    const lastClose = bars[bars.length - 1].close;
+    const atr = Math.max(computeAtr(closed, 20), lastClose * 0.004);
+    const bandTol = atr * 0.85;
+    const look = 4;
+
+    const pivots = [];
+    for (let i = look; i < n - look; i++) {
+      let isHi = true, isLo = true;
+      for (let j = i - look; j <= i + look; j++) {
+        if (j === i) continue;
+        if (closed[j].high >= closed[i].high) isHi = false;
+        if (closed[j].low <= closed[i].low) isLo = false;
+      }
+      if (isHi) pivots.push({ price: closed[i].high, body: Math.max(closed[i].open, closed[i].close), idx: i, time: closed[i].time });
+      if (isLo) pivots.push({ price: closed[i].low, body: Math.min(closed[i].open, closed[i].close), idx: i, time: closed[i].time });
+    }
+
+    // Cluster nearby pivots into clean zones
+    const zones = [];
+    for (const p of pivots) {
+      let match = zones.find((z) => Math.abs(z.mid - p.price) <= bandTol);
+      if (match) {
+        match.hi = Math.max(match.hi, p.price, p.body);
+        match.lo = Math.min(match.lo, p.price, p.body);
+        match.mid = (match.hi + match.lo) / 2;
+        match.touches += 1;
+        match.lastIdx = Math.max(match.lastIdx, p.idx);
+        if (p.idx < match.firstIdx) { match.firstIdx = p.idx; match.firstTime = p.time; }
+      } else {
+        const hi = Math.max(p.price, p.body);
+        const lo = Math.min(p.price, p.body);
+        zones.push({
+          hi: hi === lo ? hi + atr * 0.22 : hi,
+          lo: hi === lo ? lo - atr * 0.22 : lo,
+          mid: p.price,
+          touches: 1,
+          firstIdx: p.idx,
+          lastIdx: p.idx,
+          firstTime: p.time
+        });
+      }
+    }
+
+    // Cap overly tall zones to 1.35 * ATR so they stay sleek like LuxAlgo / BigBeluga
+    zones.forEach((z) => {
+      if (z.hi - z.lo > atr * 1.35) {
+        const half = atr * 0.65;
+        z.hi = z.mid + half;
+        z.lo = z.mid - half;
+      }
+      z.score = z.touches * 3 + (z.lastIdx / n) * 2;
+    });
+
+    const supports = zones.filter((z) => z.mid < lastClose).sort((a, b) => b.score - a.score);
+    const resists  = zones.filter((z) => z.mid >= lastClose).sort((a, b) => b.score - a.score);
+
+    const pickNonOverlapping = (list, limit) => {
+      const out = [];
+      for (const z of list) {
+        if (out.length >= limit) break;
+        if (out.some((o) => !(z.hi < o.lo - atr * 0.3 || z.lo > o.hi + atr * 0.3))) continue;
+        out.push(z);
+      }
+      return out;
+    };
+
+    const chosen = [
+      ...pickNonOverlapping(supports, 3).map((z) => ({ ...z, kind: 'sup' })),
+      ...pickNonOverlapping(resists, 3).map((z) => ({ ...z, kind: 'res' }))
+    ];
+    if (!chosen.length) return;
+
+    const xRight = Math.max(120, chartBox.clientWidth - 70);
+    // Horizontal soft gradients (LuxAlgo / BigBeluga style)
+    const defs = document.createElementNS(svgNS, 'defs');
+    const mkHGrad = (id, col, o1, o2) => {
+      const g = document.createElementNS(svgNS, 'linearGradient');
+      g.setAttribute('id', id);
+      g.setAttribute('x1', '0'); g.setAttribute('y1', '0');
+      g.setAttribute('x2', '1'); g.setAttribute('y2', '0');
+      const s1 = document.createElementNS(svgNS, 'stop');
+      s1.setAttribute('offset', '0%'); s1.setAttribute('stop-color', col); s1.setAttribute('stop-opacity', o1);
+      const s2 = document.createElementNS(svgNS, 'stop');
+      s2.setAttribute('offset', '100%'); s2.setAttribute('stop-color', col); s2.setAttribute('stop-opacity', o2);
+      g.append(s1, s2);
+      return g;
+    };
+    defs.append(
+      mkHGrad('thsSupZone', '#10b981', '0.18', '0.07'),
+      mkHGrad('thsResZone', '#f43f5e', '0.18', '0.07')
+    );
+    overlaySvg.append(defs);
+
+    chosen.forEach((z) => {
+      const yTop = series.priceToCoordinate(z.hi);
+      const yBot = series.priceToCoordinate(z.lo);
+      if (yTop == null || yBot == null || !Number.isFinite(yTop) || !Number.isFinite(yBot)) return;
+      const top = Math.min(yTop, yBot);
+      const h = Math.max(10, Math.abs(yBot - yTop));
+      if (top + h < 0 || top > chartBox.clientHeight - 28) return;
+
+      const rawX = chart.timeScale().timeToCoordinate(z.firstTime);
+      const left = (rawX != null && Number.isFinite(rawX)) ? Math.max(0, Math.min(xRight - 40, rawX)) : 0;
+      const w = Math.max(30, xRight - left);
+      const isSup = z.kind === 'sup';
+
+      const rect = document.createElementNS(svgNS, 'rect');
+      rect.setAttribute('x', left.toFixed(1));
+      rect.setAttribute('y', top.toFixed(1));
+      rect.setAttribute('width', w.toFixed(1));
+      rect.setAttribute('height', h.toFixed(1));
+      rect.setAttribute('rx', '3');
+      rect.setAttribute('fill', isSup ? 'url(#thsSupZone)' : 'url(#thsResZone)');
+      overlaySvg.append(rect);
+
+      // Soft top & bottom borders (no harsh vertical box)
+      const edgeCol = isSup ? 'rgba(16, 185, 129, 0.45)' : 'rgba(244, 63, 94, 0.45)';
+      [top, top + h].forEach((yy) => {
+        const ln = document.createElementNS(svgNS, 'line');
+        ln.setAttribute('x1', left.toFixed(1));
+        ln.setAttribute('x2', xRight.toFixed(1));
+        ln.setAttribute('y1', yy.toFixed(1));
+        ln.setAttribute('y2', yy.toFixed(1));
+        ln.setAttribute('stroke', edgeCol);
+        ln.setAttribute('stroke-width', '1');
+        overlaySvg.append(ln);
+      });
+
+      const lbl = `${isSup ? 'Поддержка' : 'Сопротивление'} · ${fmtPx(z.lo)} - ${fmtPx(z.hi)}${z.touches > 1 ? ` · ${z.touches}x` : ''}`;
+      const txt = document.createElementNS(svgNS, 'text');
+      txt.setAttribute('x', (left + 8).toFixed(1));
+      txt.setAttribute('y', (top + Math.min(h - 3, Math.max(12, h / 2 + 4))).toFixed(1));
+      txt.setAttribute('fill', isSup ? 'rgba(110, 231, 183, 0.85)' : 'rgba(253, 164, 175, 0.85)');
+      txt.setAttribute('font-size', '10.5');
+      txt.setAttribute('font-weight', '600');
+      txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+      txt.textContent = lbl;
+      overlaySvg.append(txt);
+    });
+  }
   let rafId = 0;
   function renderOverlays() {
     rafId = 0;
     while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
     const st = getState ? getState() : null;
     if (!st || !st.bars || st.bars.length < 16) return;
+
+    // A-1. Soft S/R Demand & Supply zones (when #thsP5SRZones is ON)
+    renderSoftSRZones(st.bars);
 
     // A0. Soft move exhaustion band (when Ladder is ON)
     renderExhaustionBand(st.bars);
@@ -772,6 +932,12 @@
   if (flatCb) {
     flatCb.addEventListener('change', () => {
       try { localStorage.setItem(FLAT_KEY, flatCb.checked ? '1' : '0'); } catch {}
+      scheduleAll();
+    });
+  }
+  if (srzCb) {
+    srzCb.addEventListener('change', () => {
+      try { localStorage.setItem(SRZ_KEY, srzCb.checked ? '1' : '0'); } catch {}
       scheduleAll();
     });
   }
