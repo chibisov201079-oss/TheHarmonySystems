@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://api.hyperliquid.xyz; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+<title>ARGUS PRO v1.3 • Сканер систем THS</title>
+<style>
+  :root{
+    --bg:#0B1017; --card:#111827; --card2:#151E2E; --border:rgba(212,175,106,0.22);
+    --gold:#D4AF6A; --gold-hi:#F5DFA7; --text:#F1F5F9; --muted:#94A3B8;
+    --up:#00D99A; --dn:#FF5263; --warn:#F5B942; --cyan:#38BDF8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  a{color:var(--gold-hi);text-decoration:none}
+  .wrap{max-width:1360px;margin:0 auto;padding:16px 18px 40px}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand img{width:34px;height:34px;object-fit:contain}
+  .brand h1{margin:0;font-size:20px;letter-spacing:.04em}
+  .brand h1 em{font-style:normal;color:var(--gold)}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(212,175,106,.14);color:var(--gold-hi);border:1px solid var(--border)}
+  .meta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+  .btn:hover{border-color:var(--gold);color:var(--gold-hi)}
+  .btn-png{background:rgba(212,175,106,.14);color:var(--gold-hi);border:1px solid rgba(212,175,106,.45);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn-png:hover{background:rgba(212,175,106,.26);border-color:var(--gold)}
+  .btn-png:disabled{opacity:.55;cursor:wait}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
+  .sys-chip{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:9px;background:var(--card2);border:1px solid rgba(148,163,184,.18);cursor:pointer;user-select:none}
+  .sys-chip.on{border-color:var(--gold);background:rgba(212,175,106,.12)}
+  .sys-chip input{accent-color:var(--gold);width:15px;height:15px}
+  .sys-chip span{font-weight:600;font-size:13px}
+  .sys-chip small{display:block;font-size:11px;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:10px;border-top:1px solid rgba(148,163,184,.14)}
+  .ctrl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  select,input[type="search"]{background:var(--card2);color:var(--text);border:1px solid rgba(148,163,184,.25);border-radius:7px;padding:6px 9px;font-size:13px}
+  .stats{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .stats strong{color:var(--gold-hi)}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(148,163,184,.1)}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:rgba(255,255,255,.02)}
+  tbody tr{cursor:pointer;transition:background .12s}
+  tbody tr:hover{background:rgba(212,175,106,.08)}
+  .sym{font-weight:700;font-size:14px;color:var(--text)}
+  .rank{color:var(--muted);font-size:11px;margin-right:6px}
+  .num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+  .up{color:var(--up)} .dn{color:var(--dn)} .warn{color:var(--warn)}
+  .tags{display:flex;flex-wrap:wrap;gap:5px}
+  .tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+  .tag.LONG{background:rgba(0,217,154,.14);color:var(--up);border-color:rgba(0,217,154,.35)}
+  .tag.SHORT{background:rgba(255,82,99,.14);color:var(--dn);border-color:rgba(255,82,99,.35)}
+  .tag.NEUTRAL{background:rgba(245,185,66,.14);color:var(--warn);border-color:rgba(245,185,66,.35)}
+  .score-pill{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(212,175,106,.16);color:var(--gold-hi);border:1px solid rgba(212,175,106,.4);margin-left:6px}
+  .ctx{font-size:11px;color:var(--muted)}
+  .empty{padding:32px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <a class="btn" href="./">← RADAR LITE</a>
+      <img src="./assets/ths-shield.png" alt="THS" onerror="this.style.display='none'">
+      <h1>ARGUS <em>PRO</em></h1>
+      <span class="badge">v1.3 · 5 систем THS · Закрытые свечи</span>
+    </div>
+    <div class="meta">
+      <span id="updated">Загрузка снимка...</span>
+      <button class="btn" id="reloadBtn" type="button">Обновить</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="grid" id="sysGrid">
+      <label class="sys-chip on"><input type="checkbox" value="trinity" checked><div><span>Harmony Trinity</span><small>TS1 / TS2 · v2.4.19</small></div></label>
+      <label class="sys-chip on"><input type="checkbox" value="smartFlow" checked><div><span>Smart Flow</span><small>TRAP / TRAP⚡ · v1.7.4</small></div></label>
+      <label class="sys-chip on"><input type="checkbox" value="turtle" checked><div><span>Turtle X Terminal</span><small>L / S / SW · v7.2.2</small></div></label>
+      <label class="sys-chip on"><input type="checkbox" value="apexCore" checked><div><span>Apex Core</span><small>AC пробой · v3.7.4</small></div></label>
+      <label class="sys-chip on"><input type="checkbox" value="apexExec" checked><div><span>Apex Execution</span><small>AE / Сжатие · v1.2.5</small></div></label>
+      <label class="sys-chip"><input type="checkbox" value="structure"><div><span>Структура / Рынок</span><small>Sweep · Баланс · Объём · Фандинг</small></div></label>
+    </div>
+
+    <div class="controls">
+      <label class="ctrl">Логика:
+        <select id="matchMode">
+          <option value="OR" selected>ИЛИ (любая из выбранных)</option>
+          <option value="AND">И (все выбранные вместе)</option>
+        </select>
+      </label>
+      <label class="ctrl">Таймфрейм:
+        <select id="tfSel">
+          <option value="4h" selected>4H</option>
+          <option value="1h">1H</option>
+          <option value="15m">15m</option>
+        </select>
+      </label>
+      <label class="ctrl">Давность:
+        <select id="barsSel">
+          <option value="1">Последняя закрытая (1 бар)</option>
+          <option value="2" selected>Последние 2 бара</option>
+          <option value="3">Последние 3 бара</option>
+          <option value="5">Последние 5 баров</option>
+        </select>
+      </label>
+      <label class="ctrl">Направление:
+        <select id="dirSel">
+          <option value="ALL" selected>Все</option>
+          <option value="LONG">Только LONG</option>
+          <option value="SHORT">Только SHORT</option>
+        </select>
+      </label>
+      <label class="ctrl">Тренд EMA50:
+        <select id="trendSel">
+          <option value="ALL" selected>Все</option>
+          <option value="TREND">По тренду</option>
+          <option value="COUNTER">Контртренд</option>
+        </select>
+      </label>
+      <label class="ctrl">Оборот 24ч:
+        <select id="volSel">
+          <option value="0">Любой</option>
+          <option value="1000000" selected>≥ $1M</option>
+          <option value="5000000">≥ $5M</option>
+          <option value="20000000">≥ $20M</option>
+        </select>
+      </label>
+      <label class="ctrl">Вселенная:
+        <select id="uniSel">
+          <option value="25">Топ-25</option>
+          <option value="50">Топ-50</option>
+          <option value="100" selected>Топ-100</option>
+        </select>
+      </label>
+      <label class="ctrl">Поиск:
+        <input id="qInput" type="search" placeholder="BTC, SOL, WLFI...">
+      </label>
+    </div>
+  </section>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Монета</th>
+          <th>Цена</th>
+          <th>24ч %</th>
+          <th>Оборот 24ч</th>
+          <th>Фандинг / ч</th>
+          <th>Совпавшие события THS</th>
+          <th>Контекст</th>
+          <th>Карточка</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td colspan="8" class="empty">Загрузка данных ARGUS PRO...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const DATA_URL = 'https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/argus-signals.json';
+  const HL_URL = 'https://api.hyperliquid.xyz/info';
+  const STORE_KEY = 'ths_argus_pro_v13_filters';
+  const VALID_IND = ['trinity', 'smartFlow', 'turtle', 'apexCore', 'apexExec'];
+  const TF_MS = { '15m': 900e3, '1h': 3600e3, '4h': 14400e3 };
+
+  let snapshot = null;
+  let lastMatched = [];
+  let shieldImgPromise = null;
+
+  const $ = (id) => document.getElementById(id);
+  const sysInputs = Array.from(document.querySelectorAll('#sysGrid input[type="checkbox"]'));
+  const selectIds = ['matchMode', 'tfSel', 'barsSel', 'dirSel', 'trendSel', 'volSel', 'uniSel'];
+
+  function saveFilters() {
+    try {
+      const state = { sys: sysInputs.filter((c) => c.checked).map((c) => c.value) };
+      selectIds.forEach((id) => { state[id] = $(id).value; });
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function restoreFilters() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      const state = JSON.parse(raw);
+      if (Array.isArray(state.sys)) {
+        sysInputs.forEach((c) => {
+          c.checked = state.sys.includes(c.value);
+          c.closest('.sys-chip').classList.toggle('on', c.checked);
+        });
+      }
+      selectIds.forEach((id) => {
+        if (state[id] !== undefined && $(id)) $(id).value = state[id];
+      });
+    } catch {}
+  }
+
+  restoreFilters();
+
+  sysInputs.forEach((cb) => {
+    cb.addEventListener('change', () => {
+      cb.closest('.sys-chip').classList.toggle('on', cb.checked);
+      saveFilters();
+      render();
+    });
+  });
+
+  selectIds.forEach((id) => $(id).addEventListener('change', () => { saveFilters(); render(); }));
+  $('qInput').addEventListener('input', render);
+  $('reloadBtn').addEventListener('click', loadData);
+
+  function fmtUsd(v) {
+    if (!Number.isFinite(v)) return '—';
+    if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+    if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+    if (v >= 1e3) return '$' + Math.round(v / 1e3) + 'K';
+    return '$' + Math.round(v);
+  }
+
+  function fmtPx(x) {
+    if (!Number.isFinite(x)) return '—';
+    if (x >= 10000) return Math.round(x).toLocaleString('ru-RU');
+    if (x >= 1000) return x.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+    if (x >= 10) return x.toFixed(2);
+    if (x >= 1) return x.toFixed(4);
+    if (x >= 0.01) return x.toFixed(5);
+    return x.toFixed(6);
+  }
+
+  function loadShieldImage() {
+    if (!shieldImgPromise) {
+      shieldImgPromise = new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = './assets/ths-shield.png';
+      });
+    }
+    return shieldImgPromise;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawPill(ctx, x, y, text, font, fill, stroke, textColor, padX = 12, padY = 6, radius = 8) {
+    ctx.font = font;
+    const tw = ctx.measureText(text).width;
+    const m = font.match(/(\d+)px/);
+    const fh = m ? Number(m[1]) : 16;
+    const w = tw + padX * 2;
+    const h = fh + padY * 2;
+    roundRect(ctx, x, y, w, h, radius);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = textColor;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + padX, y + h / 2 + 1);
+    return x + w;
+  }
+
+  function calcEma(vals, period = 50) {
+    const k = 2 / (period + 1);
+    let e = vals[0];
+    return vals.map((v) => { e = v * k + e * (1 - k); return e; });
+  }
+
+  function calcAtr14(bars) {
+    if (bars.length < 16) return 0;
+    let atr = 0;
+    for (let i = 1; i < bars.length; i++) {
+      const tr = Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c));
+      atr = i <= 14 ? atr + tr / 14 : (atr * 13 + tr) / 14;
+    }
+    return atr;
+  }
+
+  async function downloadSignalCard(rowObj, tf, btn) {
+    const { item, tfData, evs } = rowObj;
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '...';
+    try {
+      const nowMs = Date.now();
+      const stepMs = TF_MS[tf] || 14400e3;
+      const res = await fetch(HL_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'candleSnapshot',
+          req: { coin: item.symbol, interval: tf, startTime: nowMs - stepMs * 110, endTime: nowMs }
+        })
+      });
+      const raw = await res.json();
+      let bars = (Array.isArray(raw) ? raw : []).map((c) => ({
+        t: Number(c.t), o: Number(c.o), h: Number(c.h), l: Number(c.l), c: Number(c.c)
+      })).filter((b) => Number.isFinite(b.c));
+      if (bars.length > 2 && bars[bars.length - 1].t + stepMs > nowMs - 1000) bars = bars.slice(0, -1);
+      if (bars.length < 20) throw new Error('Недостаточно свечей');
+
+      const vis = bars.slice(-52);
+      const emaFull = calcEma(bars.map((b) => b.c), 50);
+      const emaVis = emaFull.slice(-vis.length);
+
+      let plan = tfData.tradePlan;
+      if (!plan) {
+        const dir = evs.filter((e) => e.dir === 'LONG').length >= evs.filter((e) => e.dir === 'SHORT').length ? 'LONG' : 'SHORT';
+        const entry = vis[vis.length - 1].c;
+        const atr = calcAtr14(bars) || entry * 0.015;
+        const highs = [], lows = [];
+        for (let i = 2; i < bars.length - 2; i++) {
+          const b = bars[i];
+          if (b.h > bars[i-1].h && b.h > bars[i-2].h && b.h >= bars[i+1].h && b.h >= bars[i+2].h && b.h > entry + atr * 0.35) highs.push(b.h);
+          if (b.l < bars[i-1].l && b.l < bars[i-2].l && b.l <= bars[i+1].l && b.l <= bars[i+2].l && b.l < entry - atr * 0.35) lows.push(b.l);
+        }
+        highs.sort((a, b) => a - b); lows.sort((a, b) => b - a);
+        const res1 = highs[0] || entry + atr * 2.2, res2 = highs[1] || res1 + atr * 2.0;
+        const sup1 = lows[0] || entry - atr * 2.2, sup2 = lows[1] || sup1 - atr * 2.0;
+        const sl = dir === 'LONG' ? Math.max(entry * 0.01, sup1 - atr * 0.65) : res1 + atr * 0.65;
+        const rDist = Math.abs(entry - sl);
+        const riskPct = (rDist / entry) * 100;
+        let tp1 = dir === 'LONG' ? Math.max(entry + atr * 0.3, res1 - atr * 0.15) : Math.min(entry - atr * 0.3, sup1 + atr * 0.15);
+        let rr1 = Math.abs(tp1 - entry) / Math.max(rDist, 1e-12);
+        if (rr1 < 1.3) {
+          tp1 = dir === 'LONG' ? res2 - atr * 0.15 : sup2 + atr * 0.15;
+          rr1 = Math.abs(tp1 - entry) / Math.max(rDist, 1e-12);
+        }
+        const tp2 = dir === 'LONG' ? Math.max(tp1 + rDist * 1.2, res2 - atr * 0.15) : Math.min(tp1 - rDist * 1.2, sup2 + atr * 0.15);
+        const rr2 = Math.abs(tp2 - entry) / Math.max(rDist, 1e-12);
+        const be = dir === 'LONG' ? entry * 1.001 : entry * 0.999;
+        const safeLeverage = Math.min(10, Math.max(1, Math.floor(30 / Math.max(riskPct, 0.5))));
+        const ctx0 = tfData.context || {};
+        const trendAligned = (dir === 'LONG' && ctx0.ema50Bias === 'BULL') || (dir === 'SHORT' && ctx0.ema50Bias === 'BEAR');
+        plan = {
+          direction: dir, trendAligned,
+          trendLabel: trendAligned ? 'ПО ТРЕНДУ' : 'КОНТРТРЕНД',
+          score: 75,
+          systemsText: [...new Set(evs.map((e) => e.code))].slice(0, 4).join(' + '),
+          entry, sl, be, tp1, tp2, safeLeverage,
+          riskDepPct: trendAligned ? 1.0 : 0.25,
+          retestLo: dir === 'LONG' ? Math.max(sl + rDist * 0.25, entry - atr * 0.35) : entry,
+          retestHi: dir === 'LONG' ? entry : Math.min(sl - rDist * 0.25, entry + atr * 0.35),
+          rr1, rr2
+        };
+      }
+
+      const shield = await loadShieldImage();
+      const W = 1080, H = 1280;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Background + grid
+      ctx.fillStyle = '#090D14'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#0D121B'; ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 45) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 0; gy < H; gy += 45) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      // Outer gold frame
+      roundRect(ctx, 20, 20, W - 40, H - 40, 22);
+      ctx.fillStyle = '#0E131C'; ctx.fill();
+      ctx.strokeStyle = '#846E44'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Header
+      let tx = 44;
+      if (shield) {
+        const shH = 68, shW = Math.round(shield.width * (shH / shield.height));
+        ctx.drawImage(shield, 44, 38, shW, shH);
+        tx += shW + 18;
+      }
+      ctx.textBaseline = 'top';
+      ctx.font = '700 22px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7';
+      ctx.fillText('THE HARMONY SYSTEMS', tx, 43);
+      ctx.font = '700 13px Inter,system-ui,sans-serif'; ctx.fillStyle = '#D4AF6A';
+      ctx.fillText('ARGUS PRO  •  HYPERLIQUID  •  ЗАКРЫТЫЕ СВЕЧИ', tx, 75);
+
+      const badgeTxt = `THS SIGNAL • ${plan.score}/100`;
+      ctx.font = '700 15px ui-monospace,Menlo,monospace';
+      const bw = ctx.measureText(badgeTxt).width + 28;
+      drawPill(ctx, W - 44 - bw, 40, badgeTxt, '700 15px ui-monospace,Menlo,monospace', '#221E16', '#846E44', '#F5DFA7', 14, 6, 14);
+
+      const dtStr = new Date((tfData.lastBarTime || Date.now() / 1000) * 1000).toISOString().slice(0, 16).replace('T', '  ') + ' UTC';
+      ctx.font = '400 15px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#A4B2C6';
+      ctx.textBaseline = 'top';
+      ctx.fillText(dtStr, W - 44 - ctx.measureText(dtStr).width, 82);
+
+      ctx.strokeStyle = '#6A5734'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(44, 118); ctx.lineTo(W - 44, 118); ctx.stroke();
+
+      // Hero strip
+      roundRect(ctx, 44, 132, W - 88, 92, 14);
+      ctx.fillStyle = '#131A26'; ctx.fill();
+      ctx.strokeStyle = '#6A5734'; ctx.stroke();
+      ctx.font = '700 38px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7';
+      ctx.fillText(`${item.symbol} / USD  •  ${tf.toUpperCase()}`, 66, 144);
+      const pxTxt = `$${fmtPx(item.price)}`;
+      ctx.font = '700 34px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#F4F7FB';
+      ctx.fillText(pxTxt, W - 66 - ctx.measureText(pxTxt).width, 148);
+
+      const isLong = plan.direction === 'LONG';
+      let px = drawPill(ctx, 66, 192, `${plan.direction}  •  ${plan.trendLabel}`, '700 15px Inter,system-ui,sans-serif',
+        isLong ? '#0C2620' : '#301216', isLong ? '#10B981' : '#EF4444', isLong ? '#80F0C4' : '#FFB0B0', 12, 4, 7);
+      drawPill(ctx, px + 10, 192, (plan.systemsText || 'THS').slice(0, 36), '700 15px Inter,system-ui,sans-serif', '#221E16', '#846E44', '#F5DFA7', 12, 4, 7);
+
+      // 2x2 Trade Plan
+      const tp1Pct = Math.abs((plan.tp1 - plan.entry) / plan.entry * 100);
+      const tp2Pct = Math.abs((plan.tp2 - plan.entry) / plan.entry * 100);
+      const slPct = Math.abs((plan.sl - plan.entry) / plan.entry * 100);
+      const bePx = plan.be || (isLong ? plan.entry * 1.001 : plan.entry * 0.999);
+      const safeLev = plan.safeLeverage || Math.min(10, Math.max(1, Math.floor(30 / Math.max(slPct, 0.5))));
+      const riskDep = plan.riskDepPct || (plan.trendAligned ? 1.0 : 0.25);
+      const boxes = [
+        [0, 0, 'ТВХ  •  ТОЧКА ВХОДА', fmtPx(plan.entry), `Ретест: ${fmtPx(plan.retestLo)} – ${fmtPx(plan.retestHi)}  •  БУ ${fmtPx(bePx)}`, '#0C2620', '#10B981', '#80F0C4'],
+        [1, 0, 'СТОП  •  ЗАЩИТА КАПИТАЛА', fmtPx(plan.sl), `-${slPct.toFixed(1)}%  •  Плечо до ${safeLev}x  •  Риск ${riskDep}%`, '#301216', '#EF4444', '#FFB0B0'],
+        [0, 1, 'ТЕЙК 1  •  50% + В БУ', fmtPx(plan.tp1), `+${tp1Pct.toFixed(1)}%  •  1:${(plan.rr1 || 2.0).toFixed(1)}  •  Фикс 50% → СТОП в БУ`, '#201636', '#9C72FF', '#E8D0FF'],
+        [1, 1, 'ТЕЙК 2  •  ФИНАЛЬНАЯ ЦЕЛЬ', fmtPx(plan.tp2), `+${tp2Pct.toFixed(1)}%  •  R:R  1 : ${(plan.rr2 || 3.8).toFixed(1)}  •  Остаток 50%`, '#221E16', '#D4AF6A', '#F5DFA7']
+      ];
+      const boxW = (W - 88 - 16) / 2, boxH = 128;
+      boxes.forEach(([ci, ri, lbl, val, sub, bg, out, vc]) => {
+        const bx = 44 + ci * (boxW + 16), by = 240 + ri * (boxH + 16);
+        roundRect(ctx, bx, by, boxW, boxH, 14);
+        ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = out; ctx.lineWidth = 2; ctx.stroke();
+        roundRect(ctx, bx, by + 14, 6, boxH - 28, 3); ctx.fillStyle = out; ctx.fill();
+        ctx.textBaseline = 'top';
+        ctx.font = '700 15px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F4F7FB'; ctx.fillText(lbl, bx + 24, by + 14);
+        ctx.font = '700 36px ui-monospace,Menlo,monospace'; ctx.fillStyle = vc; ctx.fillText(val, bx + 24, by + 42);
+        ctx.font = '400 16px Inter,system-ui,sans-serif'; ctx.fillStyle = '#A4B2C6'; ctx.fillText(sub, bx + 24, by + 94);
+      });
+
+      // Chart
+      const cx1 = 44, cy1 = 530, cx2 = W - 44, cy2 = 1096;
+      roundRect(ctx, cx1, cy1, cx2 - cx1, cy2 - cy1, 14);
+      ctx.fillStyle = '#071512'; ctx.fill(); ctx.strokeStyle = '#24463A'; ctx.lineWidth = 2; ctx.stroke();
+
+      const px1 = cx1 + 18, py1 = cy1 + 46, px2 = cx2 - 158, py2 = cy2 - 28;
+      if (shield) {
+        const wmH = 260, wmW = Math.round(shield.width * (wmH / shield.height));
+        ctx.save(); ctx.globalAlpha = 0.09;
+        ctx.drawImage(shield, (px1 + px2) / 2 - wmW / 2, (py1 + py2) / 2 - wmH / 2, wmW, wmH);
+        ctx.restore();
+      }
+
+      let pMin = Math.min(...vis.map((b) => b.l), plan.sl, plan.tp1, plan.tp2, plan.entry);
+      let pMax = Math.max(...vis.map((b) => b.h), plan.sl, plan.tp1, plan.tp2, plan.entry);
+      const span = Math.max(pMax - pMin, plan.entry * 0.02);
+      pMin -= span * 0.12; pMax += span * 0.12;
+      const py = (p) => py1 + (pMax - p) / (pMax - pMin) * (py2 - py1);
+
+      const lvYs = [plan.tp2, plan.tp1, plan.entry, plan.sl].map((p) => py(p));
+      for (let i = 0; i <= 5; i++) {
+        const v = pMin + (pMax - pMin) * i / 5, y = py(v);
+        ctx.strokeStyle = '#0F2620'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(px1, y); ctx.lineTo(px2, y); ctx.stroke();
+        if (lvYs.every((ly) => Math.abs(y - ly) > 26)) {
+          ctx.font = '400 16px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#8A9EAC'; ctx.textBaseline = 'middle';
+          ctx.fillText(fmtPx(v), px2 + 12, y);
+        }
+      }
+
+      // Dashed levels + right axis pills
+      [
+        [plan.tp2, '#D4AF6A', '#221E16', '#F5DFA7'],
+        [plan.tp1, '#9C72FF', '#201636', '#E8D0FF'],
+        [plan.entry, '#10B981', '#0C2620', '#80F0C4'],
+        [plan.sl, '#EF4444', '#301216', '#FFB0B0']
+      ].forEach(([p, col, bg, fg]) => {
+        const y = py(p);
+        ctx.save(); ctx.setLineDash([9, 5]); ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px1, y); ctx.lineTo(px2, y); ctx.stroke(); ctx.restore();
+        roundRect(ctx, px2 + 8, y - 16, (cx2 - 8) - (px2 + 8), 32, 7);
+        ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = '700 18px ui-monospace,Menlo,monospace'; ctx.fillStyle = fg; ctx.textBaseline = 'middle';
+        const txt = fmtPx(p), tw = ctx.measureText(txt).width;
+        ctx.fillText(txt, px2 + 8 + ((cx2 - 16 - px2) - tw) / 2, y + 1);
+      });
+
+      const step = (px2 - px1 - 24) / vis.length;
+      const cw = Math.max(7, Math.floor(step * 0.64));
+
+      // EMA50
+      ctx.strokeStyle = '#9C72FF'; ctx.lineWidth = 3; ctx.beginPath();
+      emaVis.forEach((ev, i) => {
+        const x = px1 + 12 + i * step, y = py(ev);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Candles
+      vis.forEach((b, i) => {
+        const x = px1 + 12 + i * step;
+        const up = b.c >= b.o;
+        const col = up ? '#10B981' : '#EF4444';
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, py(b.h)); ctx.lineTo(x, py(b.l)); ctx.stroke();
+        const top = Math.min(py(b.o), py(b.c)), bot = Math.max(py(b.o), py(b.c));
+        ctx.fillRect(x - cw / 2, top, cw, Math.max(2, bot - top));
+      });
+
+      // Left inline tags (no overlap)
+      const tags = [
+        [py(plan.tp2), `ТЕЙК 2 · ${fmtPx(plan.tp2)} (+${tp2Pct.toFixed(1)}%)`, '#221E16', '#D4AF6A', '#F5DFA7'],
+        [py(plan.tp1), `ТЕЙК 1 · ${fmtPx(plan.tp1)} (+${tp1Pct.toFixed(1)}%)`, '#201636', '#9C72FF', '#E8D0FF'],
+        [py(plan.entry), `ТВХ · ${fmtPx(plan.entry)}`, '#0C2620', '#10B981', '#80F0C4'],
+        [py(plan.sl), `СТОП · ${fmtPx(plan.sl)} (-${slPct.toFixed(1)}%)`, '#301216', '#EF4444', '#FFB0B0']
+      ].sort((a, b) => a[0] - b[0]);
+      const placed = [];
+      tags.forEach(([by, txt, bg, out, fg]) => {
+        let ty = Math.max(py1 + 4, Math.min(py2 - 36, by - 36));
+        placed.forEach((p) => { if (Math.abs(ty - p) < 38) ty = p + 38; });
+        ty = Math.min(py2 - 36, ty);
+        placed.push(ty);
+        drawPill(ctx, px1 + 10, ty, txt, '700 18px Inter,system-ui,sans-serif', bg, out, fg, 12, 5, 7);
+      });
+
+      ctx.textBaseline = 'top';
+      ctx.font = '700 17px Inter,system-ui,sans-serif'; ctx.fillStyle = '#A8D4C4';
+      ctx.fillText(`THS RADAR LITE  •  ${tf.toUpperCase()} (Hyperliquid)  •  EMA50 + Уровни сделки`, px1 + 8, cy1 + 12);
+
+      // Context bar
+      const cObj = tfData.context || {};
+      roundRect(ctx, 44, 1112, W - 88, 52, 12);
+      ctx.fillStyle = '#221E16'; ctx.fill(); ctx.strokeStyle = '#846E44'; ctx.lineWidth = 1; ctx.stroke();
+      const barTxt = `Плечо: до ${safeLev}x   |   Риск: ${riskDep}%   |   БУ после Т1: ${fmtPx(bePx)}   |   Оборот: ${fmtUsd(item.dayVolumeUsd)}`;
+      ctx.font = '700 17px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7'; ctx.textBaseline = 'middle';
+      ctx.fillText(barTxt, (W - ctx.measureText(barTxt).width) / 2, 1139);
+
+      // Footer
+      ctx.strokeStyle = '#262E3C'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(44, 1184); ctx.lineTo(W - 44, 1184); ctx.stroke();
+      ctx.textBaseline = 'top';
+      ctx.font = '700 16px Inter,system-ui,sans-serif'; ctx.fillStyle = '#D4AF6A'; ctx.fillText('@TheHarmony_Systems', 44, 1204);
+      ctx.font = '400 15px Inter,system-ui,sans-serif'; ctx.fillStyle = '#A4B2C6'; ctx.fillText('•   Не финансовая рекомендация', 266, 1205);
+      const slg = '«Главное, не упусти главное».';
+      ctx.font = '700 16px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7';
+      ctx.fillText(slg, W - 44 - ctx.measureText(slg).width, 1204);
+
+      const link = document.createElement('a');
+      link.download = `THS_ARGUS_${item.symbol}_${tf.toUpperCase()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      alert('Не удалось собрать карточку: ' + String(err.message || err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+
+  function render() {
+    const tbody = $('rows');
+    if (!snapshot || !Array.isArray(snapshot.items)) return;
+
+    const selected = sysInputs.filter((c) => c.checked).map((c) => c.value);
+    const mode = $('matchMode').value;
+    const tf = $('tfSel').value;
+    const maxBars = Number($('barsSel').value) || 2;
+    const dir = $('dirSel').value;
+    const trendFilter = $('trendSel').value;
+    const minVol = Number($('volSel').value) || 0;
+    const maxRank = Number($('uniSel').value) || 100;
+    const query = $('qInput').value.trim().toUpperCase();
+
+    const matched = [];
+    for (const item of snapshot.items) {
+      if (item.rank > maxRank) continue;
+      if (item.dayVolumeUsd < minVol) continue;
+      if (query && !item.symbol.toUpperCase().includes(query)) continue;
+      const tfData = item.tf && item.tf[tf];
+      if (!tfData) continue;
+
+      const evs = (tfData.events || []).filter((e) => {
+        if (e.barsAgo > maxBars) return false;
+        if (selected.length && !selected.includes(e.system)) return false;
+        if (dir !== 'ALL' && e.dir !== dir) return false;
+        return true;
+      });
+      if (!evs.length) continue;
+
+      if (mode === 'AND' && selected.length > 1) {
+        const present = new Set(evs.map((e) => e.system));
+        if (!selected.every((s) => present.has(s))) continue;
+      }
+
+      const ctx = tfData.context || {};
+      const domDir = evs.filter((e) => e.dir === 'LONG').length >= evs.filter((e) => e.dir === 'SHORT').length ? 'LONG' : 'SHORT';
+      const isTrend = (domDir === 'LONG' && ctx.ema50Bias === 'BULL') || (domDir === 'SHORT' && ctx.ema50Bias === 'BEAR');
+      if (trendFilter === 'TREND' && !isTrend) continue;
+      if (trendFilter === 'COUNTER' && isTrend) continue;
+
+      const uniqueSys = new Set(evs.map((e) => e.system)).size;
+      const freshest = Math.min(...evs.map((e) => e.barsAgo));
+      const score = tfData.tradePlan ? tfData.tradePlan.score : 0;
+      matched.push({ item, tfData, evs, uniqueSys, freshest, score });
+    }
+
+    matched.sort((a, b) => b.score - a.score || b.uniqueSys - a.uniqueSys || a.freshest - b.freshest || a.item.rank - b.item.rank);
+    lastMatched = matched;
+
+    $('stats').innerHTML =
+      `Найдено: <strong>${matched.length}</strong> из ${Math.min(maxRank, snapshot.universeSize)} монет · ` +
+      `ТФ: <strong>${tf.toUpperCase()}</strong> · Только закрытые свечи · Окно: <strong>${maxBars} б.</strong>`;
+
+    if (!matched.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">По выбранным фильтрам совпадений нет. Попробуйте режим «ИЛИ», снизьте мин. оборот или выберите «Все» по тренду.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = matched.map(({ item, tfData, evs, score }, idx) => {
+      const chCls = item.change24hPct >= 0 ? 'up' : 'dn';
+      const fCls = item.fundingHourlyPct >= 0.01 ? 'dn' : item.fundingHourlyPct <= -0.01 ? 'up' : '';
+      const ctx = tfData.context || {};
+      const tags = evs.map((e) => `<span class="tag ${e.dir}" title="${e.label}">${e.code} · ${e.barsAgo}б</span>`).join('');
+      const indKeys = [...new Set(evs.map((e) => e.system).filter((s) => VALID_IND.includes(s)))];
+      const indQs = indKeys.length ? `?ind=${indKeys.join(',')}` : '';
+      const url = `./${indQs}#${encodeURIComponent(item.symbol)}/${tf}/events,sweep,mtf,vwap`;
+      const scoreBadge = score ? `<span class="score-pill" title="THS Signal Score">${score}</span>` : '';
+      return `<tr data-href="${url}">
+        <td><span class="rank">#${item.rank}</span><span class="sym">${item.symbol}</span>${scoreBadge}</td>
+        <td class="num">$${fmtPx(item.price)}</td>
+        <td class="num ${chCls}">${item.change24hPct > 0 ? '+' : ''}${item.change24hPct}%</td>
+        <td class="num">${fmtUsd(item.dayVolumeUsd)}</td>
+        <td class="num ${fCls}">${item.fundingHourlyPct > 0 ? '+' : ''}${item.fundingHourlyPct.toFixed(4)}%</td>
+        <td><div class="tags">${tags}</div></td>
+        <td class="ctx">${ctx.regime || '—'} · EMA50 ${ctx.ema50Bias || '—'} · ${ctx.pdZone || '—'}</td>
+        <td><button type="button" class="btn-png" data-idx="${idx}">PNG</button></td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('tr[data-href]').forEach((tr) => {
+      tr.addEventListener('click', (e) => {
+        if (e.target.closest('.btn-png')) return;
+        window.location.href = tr.dataset.href;
+      });
+    });
+
+    tbody.querySelectorAll('.btn-png').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rowObj = lastMatched[Number(btn.dataset.idx)];
+        if (rowObj) downloadSignalCard(rowObj, tf, btn);
+      });
+    });
+  }
+
+  async function loadData() {
+    $('updated').textContent = 'Обновление...';
+    try {
+      const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      snapshot = await res.json();
+      const dt = new Date(snapshot.updatedAt);
+      $('updated').textContent = `Обновлено: ${dt.toLocaleString('ru-RU')} (${snapshot.durationSec}с · ${snapshot.universeSize} монет)`;
+      render();
+    } catch (err) {
+      $('updated').textContent = 'Нет снимка argus-signals.json (запустите workflow ARGUS PRO в GitHub Actions)';
+      $('rows').innerHTML = `<tr><td colspan="8" class="empty">Не удалось загрузить <code>argus-signals.json</code>: ${String(err.message || err)}</td></tr>`;
+    }
+  }
+
+  loadData();
+})();
+</script>
+</body>
+</html>

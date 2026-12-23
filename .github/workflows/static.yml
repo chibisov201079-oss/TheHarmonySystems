@@ -1,0 +1,200 @@
+# Simple workflow for deploying static content to GitHub Pages
+name: Deploy static content to Pages
+
+on:
+  # Runs on pushes targeting the default branch
+  push:
+    branches: ["main"]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # Single deploy job since we're just deploying
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Build preview cinematic video
+        if: ${{ hashFiles('preview/index.html') != '' }}
+        run: |
+          python3 -m venv /tmp/ths-video-env
+          /tmp/ths-video-env/bin/pip install --quiet Pillow==11.3.0
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          /tmp/ths-video-env/bin/python .github/scripts/render-preview-video.py
+      - name: Copy production video assets
+        run: |
+          cp preview/universe-lite9.mp4 preview/universe-core7.webm preview/universe-core6-poster.jpg .
+          test -s universe-lite9.mp4
+          test -s universe-core7.webm
+      - name: Stage only public site files
+        run: |
+          mkdir -p public/data public/indicators public/research
+          cp index.html logo_hs.png robots.txt sitemap.xml styles.css studio.css reading.css market.css script.js metrika.js market.js public/
+          cp universe-lite9.mp4 universe-core7.webm universe-core6-poster.jpg public/
+          cp -R assets public/
+          mkdir public/radar
+          cp radar/*.html radar/*.js radar/*.css radar/*.pdf radar/LICENSE.txt public/radar/
+          cp indicators/*.html public/indicators/
+          cp research/*.html research/risk.js public/research/
+          cp data/market-pulse.json data/derivatives.json public/data/
+          if [ -d preview ]; then
+            mkdir public/preview
+            find preview -type f -regextype posix-extended -iregex '.*\.(html|css|js|webp|jpg|png|mp4|webm|svg)' -exec cp --parents {} public/ \;
+          fi
+          test -z "$(find public -type l -print -quit)"
+      - name: Install browser for release smoke check
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate production before publication
+        run: |
+          node cloudflare/check.mjs
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 4173 --directory public --bind 127.0.0.1 >/tmp/ths-release-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+            try{
+              for(const width of [390,1440]){
+                const page=await browser.newPage({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,reducedMotion:'reduce'});
+                const errors=[];
+                page.on('pageerror',e=>errors.push(String(e)));
+                await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4173/')||r.request().url().startsWith('blob:')?r.continue():r.abort());
+                await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+                await page.locator('.ths-brand img').first().evaluate(img=>img.decode());
+                assert.match(await page.locator('h1').innerText(),/Видеть рынок/);
+                assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'index, follow');
+                assert.equal(await page.locator('.hero .btn-primary').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+                assert.equal(await page.locator('#ths-mobile-menu').isVisible(),width===390);
+                if(width===390){
+                  await page.locator('#ths-mobile-menu summary').click();
+                  await page.locator('#ths-mobile-menu a[href="#ths-lab"]').click();
+                  assert.equal(await page.locator('#ths-mobile-menu').evaluate(e=>e.open),false);
+                }
+                await page.locator('label[for="ths-lab-bear"]').click();
+                assert(await page.locator('#ths-lab-panel-bear').isVisible());
+                await page.waitForFunction(()=>document.getElementById('mpScore').textContent.includes('%'));
+                await page.waitForFunction(()=>document.getElementById('cfRowsHigh').textContent.includes('SUI'));
+                assert(!await page.locator('#cfRowsHigh').innerText().then(s=>s.includes('TAO')));
+                assert.equal(await page.locator('.ind-card .tier').count(),21);
+                assert.equal(await page.locator('.plan-items li').count(),14);
+                assert.equal(await page.locator('a[href="https://web.tribute.tg/l/1HV"][data-goal]').count(),5);
+                assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(links=>links.filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[]);
+                assert.equal(await page.locator('[onclick],[onload],script:not([src]):not([type="application/ld+json"])').count(),0);
+                await page.locator('#ymDeny').click();
+                await page.waitForSelector('.ds-row');
+                await page.locator('#ds-more').click();
+                assert((await page.locator('.ds-row').count())>=10);
+                await page.selectOption('#ds-sort','oi_usd');
+                await page.locator('.ds-row').first().click();
+                assert(await page.locator('#ths-chat').isVisible());
+                assert.match(await page.locator('#chat-log').innerText(),/Hyperliquid/);
+                await page.locator('#chat-query').fill('Что такое Funding?');
+                await page.locator('#chat-form button').click();
+                assert.match(await page.locator('#chat-log').innerText(),/почасовой/);
+                await page.locator('#chat-query').fill('api key: example');
+                await page.locator('#chat-form button').click();
+                assert(!(await page.locator('#chat-log').innerText()).includes('api key: example'));
+                await page.locator('#chat-query').fill('Профиль объёма');
+                await page.locator('#chat-form button').click();
+                assert.match(await page.locator('#chat-log').innerText(),/Apex Orca/);
+                await page.locator('#chat-clear').click();
+                assert(!(await page.locator('#chat-log').innerText()).includes('Apex Orca'));
+                await page.locator('#chat-close').click();
+                assert(!await page.locator('#ths-chat').isVisible());
+                assert.equal(await page.locator('#compare tbody tr').count(),4);
+                await page.locator('#only-free').check();
+                for(const choice of await page.locator('.pick-options button').all()){
+                  await choice.click();
+                  const cards=page.locator('.pick-output button');
+                  assert(await cards.count()>=2);
+                  assert((await cards.allTextContents()).every(text=>text.startsWith('FREE')));
+                }
+                await page.locator('.pick-output button').first().click();
+                await page.locator('#lb-img').evaluate(img=>img.decode());
+                assert.equal(await page.locator('#chart-guide a[href^="#plan-"]').getAttribute('href'),'#plan-free');
+                await page.locator('#chart-guide button').click();
+                assert.equal(await page.locator('#chart-guide a[href^="#plan-"]').getAttribute('href'),'#plan-max');
+                await page.locator('.lb-close').click();
+                await page.locator('#only-free').uncheck();
+                await page.locator('#catalogToggleBtn').click();
+                await page.locator('[data-goal="catalog_free"]').click();
+                assert.equal(await page.locator('.ind-card:visible').count(),5);
+                await page.locator('.ind-card:visible').first().click();
+                assert(await page.locator('#lb').isVisible());
+                await page.locator('.lb-close').click();
+                assert.equal(await page.evaluate(()=>typeof window.ym),'undefined');
+                await page.locator('.filter-btn').first().click();
+                assert.equal(await page.locator('.ind-card:visible').count(),21);
+                await page.locator('#catalogToggleBtn').click();
+                await page.locator('.plan-items summary').click();
+                assert.equal(await page.locator('.plan-items li:visible').count(),14);
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+                await page.locator('#ths-film-toggle').click();
+                await page.waitForFunction(()=>{const v=document.querySelector('#ths-universe-video');return v.currentTime>0.3&&!v.paused;},{},{timeout:18000});
+                assert(await page.locator('#ths-film-stage').evaluate(e=>e.classList.contains('ths-film-playing')));
+                await page.goto('http://127.0.0.1:4173/research/risk-and-signals.html',{waitUntil:'domcontentloaded'});
+                await page.locator('#ths-risk-form button').click();
+                assert.match(await page.locator('#ths-risk-output').innerText(),/10 USDT/);
+                for(const route of ["indicators/apex-cluster-radar.html", "indicators/apex-zenith-pro.html", "indicators/harmony-engine.html", "indicators/radar-harmony.html", "indicators/turtle-x-terminal.html", "research/repainting.html", "research/market-pulse.html", "research/blog.html"]){
+                  const dest='http://127.0.0.1:4173/'+route;
+                  assert.equal((await page.goto(dest,{waitUntil:'domcontentloaded'})).status(),200);
+                  assert.equal(await page.locator('h1').count(),1);
+                  assert((await page.locator('link[rel="canonical"]').getAttribute('href')).endsWith('/'+route));
+                  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+                  if(route.startsWith('indicators/'))await page.locator('figure img').first().evaluate(img=>img.decode());
+                }
+                assert.deepEqual(errors,[]);
+                console.log('THS release PASS '+width+'px (film, market, mobile menu, calculator)');
+                await page.close();
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: public
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: github-pages-${{ github.run_attempt }}
+        run: |
+          for attempt in {1..12}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT" --jq '.artifacts[].name' | grep -Fxq "$ARTIFACT"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

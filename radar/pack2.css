@@ -1,0 +1,255 @@
+/* THS Radar Lite — Package 2: Book Balance, Spot vs Perp CVD, Share URL, Layer Presets, Watchlist, ARGUS Funding Thermometer */
+
+/* Book Balance & Spot vs Perp cards in aside */
+.ths-p2-card h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ths-depth-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ths-depth-tabs button {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.ths-ob-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #23272e;
+  margin: 10px 0 8px;
+  border: 1px solid #30353b;
+}
+
+.ths-ob-bid {
+  background: linear-gradient(90deg, #2e9c7b, #57d6ae);
+  transition: width 0.25s ease;
+}
+
+.ths-ob-ask {
+  background: linear-gradient(90deg, #ef777b, #c95256);
+  transition: width 0.25s ease;
+}
+
+.ths-ob-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-family: ui-monospace, 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.ths-p2-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--dim, #afb6c1);
+  line-height: 1.45;
+}
+
+.ths-p2-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #232018;
+  border: 1px solid #6b5839;
+  color: var(--gold, #efd094);
+  margin-top: 8px;
+}
+
+.ths-p2-pill[data-tone="up"] {
+  background: rgba(87, 214, 174, 0.14);
+  border-color: #57d6ae;
+  color: #7ee8c6;
+}
+
+.ths-p2-pill[data-tone="down"] {
+  background: rgba(255, 145, 145, 0.14);
+  border-color: #ff9191;
+  color: #ffb8b8;
+}
+
+/* Watchlist & Quick Search bar */
+.ths-watch-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(20, 23, 28, 0.88);
+  border: 1px solid var(--line, #30353b);
+}
+
+.ths-watch-chip {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: ui-monospace, 'JetBrains Mono', monospace;
+  background: #1a1e24;
+  border: 1px solid #30353b;
+  color: #f4f2ed;
+  cursor: pointer;
+}
+
+.ths-watch-chip[aria-pressed="true"],
+.ths-watch-chip:hover {
+  border-color: var(--gold, #efd094);
+  color: var(--gold, #efd094);
+  background: #2b251b;
+}
+
+.ths-star-btn {
+  min-height: 38px;
+  min-width: 38px;
+  padding: 6px 9px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.ths-star-btn[aria-pressed="true"] {
+  color: var(--gold, #efd094);
+  border-color: #aa8959;
+  background: #372f22;
+}
+
+.ths-search-wrap {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ths-search-input {
+  min-height: 34px;
+  width: 150px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #363b43;
+  background: #101318;
+  color: #f4f2ed;
+  font-size: 13px;
+}
+
+.ths-search-input:focus {
+  outline: none;
+  border-color: var(--gold, #efd094);
+}
+
+.ths-search-results {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #262b31;
+}
+
+.ths-search-results[hidden] {
+  display: none;
+}
+
+/* Layer Presets inside #options */
+.ths-presets-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line, #30353b);
+}
+
+.ths-presets-bar span {
+  font-size: 12px;
+  color: var(--dim, #afb6c1);
+  margin-right: 4px;
+}
+
+.ths-presets-bar button {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* ARGUS Funding Thermometer */
+.ths-thermo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #101318;
+  border: 1px solid #2e333b;
+}
+
+.ths-thermo div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ths-thermo small {
+  font-size: 11px;
+  color: var(--dim, #afb6c1);
+}
+
+.ths-thermo strong {
+  font-size: 14px;
+  font-family: ui-monospace, 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Share toast */
+.ths-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1400;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(20, 23, 28, 0.96);
+  border: 1px solid var(--gold, #efd094);
+  color: var(--gold, #efd094);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.ths-toast[hidden] {
+  display: none;
+}
+
+.chart-only .ths-watch-bar,
+.chart-only .ths-p2-card {
+  display: none !important;
+}
+
+@media (max-width: 620px) {
+  .ths-search-wrap {
+    width: 100%;
+    margin-left: 0;
+  }
+  .ths-search-input {
+    flex: 1;
+    width: auto;
+  }
+}

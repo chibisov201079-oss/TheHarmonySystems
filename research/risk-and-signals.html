@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://mc.yandex.ru; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc.yandex.ru https://*.yandex.ru; media-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/main/data/ https://mc.yandex.ru https://*.yandex.ru; frame-src https://mc.yandex.ru; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Риск-менеджмент и проверка сигналов TradingView - методология THS</title>
+<meta name="description" content="Как проверять сигналы на закрытых свечах, определять точку отмены сценария, рассчитывать размер позиции и R/R. Практический калькулятор THS.">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Риск-менеджмент и проверка сигналов TradingView - методология THS">
+<meta property="og:description" content="Как проверять сигналы на закрытых свечах, определять точку отмены сценария, рассчитывать размер позиции и R/R. Практический калькулятор THS.">
+<meta property="og:url" content="https://chibisov201079-oss.github.io/TheHarmonySystems/research/risk-and-signals.html">
+<meta property="og:image" content="https://chibisov201079-oss.github.io/TheHarmonySystems/logo_hs.png">
+<link rel="stylesheet" href="../styles.css?v=consent1">
+
+<link rel="canonical" href="https://chibisov201079-oss.github.io/TheHarmonySystems/research/risk-and-signals.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Риск-менеджмент и проверка сигналов TradingView - методология THS","description":"Как проверять сигналы на закрытых свечах, определять точку отмены сценария, рассчитывать размер позиции и R/R. Практический калькулятор THS.","mainEntityOfPage":"https://chibisov201079-oss.github.io/TheHarmonySystems/research/risk-and-signals.html","datePublished":"2026-12-15","dateModified":"2026-12-15","inLanguage":"ru","author":{"@type":"Person","name":"Сергей","url":"https://chibisov201079-oss.github.io/TheHarmonySystems/"},"publisher":{"@type":"Organization","name":"The Harmony Systems","logo":{"@type":"ImageObject","url":"https://chibisov201079-oss.github.io/TheHarmonySystems/logo_hs.png"}}}</script>
+</head>
+<body class="ths-research-page">
+<main class="ths-article">
+  <a class="ths-back" href="blog.html">← Блог THS</a>
+  <header class="ths-article-head">
+    <img src="../logo_hs.png" alt="Эмблема The Harmony Systems" width="64" height="64">
+    <p class="ths-lab-kicker">THS RESEARCH · МЕТОДОЛОГИЯ</p>
+    <h1>Риск-менеджмент и проверка торговых сигналов</h1>
+    <p class="ths-article-byline">Сергей · основатель THS · <time datetime="2026-12-15">15 декабря 2026</time></p>
+    <p>Мой принцип: не верьте графику на слово - проверяйте. Индикатор помогает сформулировать гипотезу, но решение зависит от контекста, подтверждения и риска. Если условия не выполнены, отсутствие сделки - полноценный результат анализа.</p>
+  </header>
+  <nav class="ths-article-toc" aria-label="Содержание"><a href="#context">Контекст</a><a href="#repaint">Проверка сигнала</a><a href="#risk-math">Математика риска</a><a href="#position-calc">Калькулятор</a><a href="#journal">Журнал</a></nav>
+  <article>
+    <section id="context"><h2>1. От контекста к торговому сценарию</h2><p>В THS я разделяю анализ на четыре этапа: направление старшего таймфрейма, структура рынка и ликвидность, подтверждение на закрытом баре, точка отмены и риск. Harmony MTF помогает организовать контекст, а SMC - описать структуру. Ни один фильтр сам по себе не гарантирует движение цены.</p><p>Режим TRANSITION означает неопределённость. Когда таймфреймы противоречат друг другу, я предпочитаю дождаться согласованного сценария.</p><p><a href="../#ths-lab">Попробовать учебные сценарии THS Lab →</a></p></section>
+    <section id="repaint"><h2>2. Как проверить сигнал на перерисовку</h2><p>Сравнивайте сигнал в момент закрытия свечи с тем, что остаётся после перезагрузки графика. Изменение значения на открытом баре не равнозначно изменению уже подтверждённого сигнала. Отдельно проверяйте данные старшего таймфрейма: незакрытая HTF-свеча может менять значение до своего закрытия.</p><ol><li>Запишите время закрытия свечи, направление, цену и версию индикатора.</li><li>Сохраните состояние сигнала в реальном времени или на последовательном воспроизведении.</li><li>Перезагрузите график и сравните значения. Проверьте, не использует ли алгоритм будущие данные.</li><li>Повторите проверку на тренде, во флэте и при высокой волатильности. Отдельно сопоставьте алерты и метки.</li></ol><p>Replay полезен, но не заменяет журнал реальных сигналов. Проверка одного инструмента не подтверждает отсутствие перерисовки на всех режимах и настройках.</p></section>
+    <section id="risk-math"><h2>3. Математика риска до входа</h2><p>Для линейной позиции с расчётом в валюте котировки, без учёта комиссий и проскальзывания:</p><div class="ths-formulas"><p>Риск в деньгах = капитал × риск (%) / 100</p><p>Количество актива = риск в деньгах / |вход − стоп|</p><p>Номинал позиции = количество × вход</p><p>R/R (прибыль к риску) = |цель − вход| / |вход − стоп|</p><p>Расчётная начальная маржа ≈ номинал / плечо</p></div><p>Например, при капитале 1 000 USDT, риске 1%, входе 100, стопе 95 и цели 110 плановый риск составляет 10 USDT, количество - 2 единицы, номинал - 200 USDT, R/R - 2. При плече 5× ориентировочная маржа - 40 USDT, но плановый ценовой убыток остаётся 10 USDT. Плечо не уменьшает риск уже выбранного номинала.</p><p>Для линейных фьючерсов фактический риск может быть выше из-за комиссий, финансирования, проскальзывания и ликвидации до стопа. Спецификация контракта, шаг количества и минимальный ордер требуют проверки на площадке.</p></section>
+    <section id="position-calc"><h2>4. Калькулятор позиции THS</h2><p>Введите собственные параметры. Это арифметическая модель, а не рекомендация по сделке.</p>
+      <form id="ths-risk-form" class="ths-risk-form">
+        <div class="ths-risk-fields">
+          <label>Капитал, USDT<input name="capital" type="number" min="0.01" step="any" value="1000" required></label>
+          <label>Риск, %<input name="risk" type="number" min="0.01" max="100" step="any" value="1" required></label>
+          <label>Направление<select name="side"><option value="long">LONG</option><option value="short">SHORT</option></select></label>
+          <label>Вход<input name="entry" type="number" min="0.00000001" step="any" value="100" required></label>
+          <label>Стоп<input name="stop" type="number" min="0.00000001" step="any" value="95" required></label>
+          <label>Цель<input name="target" type="number" min="0.00000001" step="any" value="110" required></label>
+          <label>Плечо, ×<input name="leverage" type="number" min="1" step="any" value="5" required></label>
+        </div>
+        <button class="btn-primary" type="submit">Рассчитать</button>
+        <div id="ths-risk-output" class="ths-risk-output" role="status" aria-live="polite">Введите параметры и нажмите «Рассчитать».</div>
+        <noscript>Для расчёта необходим JavaScript. Формулы доступны выше.</noscript>
+      </form>
+      <p>Не учитывает комиссии, funding, проскальзывание, ликвидационную цену и ограничения биржи. Не используйте расчёт как гарантию максимального убытка. Для реального ордера учитывайте резерв средств и округление количества вниз.</p>
+    </section>
+    <section id="journal"><h2>5. Журнал и проверка математического ожидания</h2><p>Я считаю важным записывать не только результат, но и причину входа, время сигнала, таймфрейм, условия отмены и фактическое исполнение. При оценке стратегии отделяйте обучающую выборку от проверки вне выборки и учитывайте издержки.</p><p>Математическое ожидание в R = доля прибыльных сделок × средний выигрыш в R − доля убыточных × средний убыток в R − средние издержки в R. Один удачный сигнал не доказывает преимущество системы.</p></section>
+    <section><h2>Частые вопросы</h2><details><summary>Достаточно ли одного сигнала для входа?</summary><p>Нет. В методологии THS сначала проверяется режим рынка, подтверждение и риск.</p></details><details><summary>Уменьшает ли плечо ценовой риск?</summary><p>Нет, при неизменном количестве актива плечо меняет расчётную маржу, а не ценовой результат позиции.</p></details><details><summary>Гарантирует ли стоп точный убыток?</summary><p>Нет. Возможны проскальзывание, разрывы цены, комиссии и ликвидация.</p></details></section>
+  </article>
+  <footer class="ths-article-end"><p>Инструменты THS предназначены для анализа. Материал образовательный, не является индивидуальной финансовой рекомендацией.</p><p><a href="repainting.html">Проверка перерисовки</a> · <a href="../#library">Книги и материалы THS</a> · <a href="../#ths-projects">Проекты RADAR и ARGUS</a></p><strong>Главное, не упусти главное!</strong><button type="button" class="ths-privacy" id="privacySettings" aria-controls="consentBanner" aria-expanded="false" hidden>Настройки аналитики</button>
+</footer>
+</main>
+<script src="risk.js?v=25"></script>
+<script src="../metrika.js?v=1"></script>
+</body></html>

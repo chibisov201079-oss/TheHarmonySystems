@@ -1,0 +1,50 @@
+name: THS Market Pulse — обновление данных
+
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/market-pulse.yml'
+      - 'scripts/calculate_market_pulse.py'
+
+permissions:
+  contents: write
+
+jobs:
+  update-market-pulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: ths-market-pulse
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --quiet pandas requests ta dukascopy-python==4.0.1
+
+      - name: Calculate Market Pulse
+        env:
+          ALPHA_VANTAGE_KEY: ${{ secrets.ALPHA_VANTAGE_KEY }}
+        run: |
+          python scripts/calculate_market_pulse.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "THS Market Pulse Bot"
+          git config user.email "actions@github.com"
+          git add data/market-pulse.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: обновление Market Pulse [skip ci]"
+            git pull --rebase origin main
+            git push
+          fi

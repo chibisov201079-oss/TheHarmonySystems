@@ -1,0 +1,60 @@
+name: THS derivatives snapshot
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/derivatives.yml'
+      - 'scripts/update_derivatives.py'
+      - 'tests/test_derivatives.py'
+      - 'scripts/argus.py'
+      - 'tests/test_argus.py'
+permissions:
+  contents: write
+concurrency: ths-derivatives
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check formulas
+        run: PYTHONPATH=. python3 tests/test_derivatives.py
+      - name: Read public perpetual markets
+        run: ARGUS_INPUT="$RUNNER_TEMP/hl.json" python3 scripts/update_derivatives.py
+      - name: Save verified snapshot
+        run: |
+          git config user.name "THS Market Bot"
+          git config user.email "actions@github.com"
+          git add data/derivatives.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh THS derivatives [skip ci]"
+          for attempt in 1 2 3; do
+            if timeout 45 git pull --rebase origin main && timeout 45 git push; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
+      - name: Publish rolling ARGUS samples separately
+        run: |
+          PYTHONPATH=. python3 tests/test_argus.py
+          dest="$RUNNER_TEMP/argus"
+          if git ls-remote --exit-code --heads origin argus-data; then
+            git fetch --depth=1 origin refs/heads/argus-data
+            git worktree add --detach "$dest" FETCH_HEAD
+          else
+            git worktree add --orphan -b argus-data "$dest"
+          fi
+          python3 scripts/argus.py "$RUNNER_TEMP/hl.json" "$dest"
+          git -C "$dest" add -A -- latest.json 'sample-*.json'
+          git -C "$dest" commit -m "Update ARGUS watchlist [skip ci]"
+          for attempt in 1 2 3; do
+            if timeout 45 git -C "$dest" push origin HEAD:refs/heads/argus-data; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1

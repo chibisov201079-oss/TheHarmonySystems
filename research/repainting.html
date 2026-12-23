@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://mc.yandex.ru; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc.yandex.ru https://*.yandex.ru; media-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/main/data/ https://mc.yandex.ru https://*.yandex.ru; frame-src https://mc.yandex.ru; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Как проверить индикатор TradingView на перерисовку | THS</title>
+<meta name="description" content="Пошаговая проверка отметок на закрытой свече. Что записать до перезагрузки, как сравнить два снимка и когда нужен повторный тест."><meta name="robots" content="index, follow">
+<link rel="canonical" href="https://chibisov201079-oss.github.io/TheHarmonySystems/research/repainting.html"><link rel="icon" href="../logo_hs.png">
+<meta property="og:locale" content="ru_RU"><meta property="og:site_name" content="The Harmony Systems">
+<meta property="og:type" content="article"><meta property="og:url" content="https://chibisov201079-oss.github.io/TheHarmonySystems/research/repainting.html">
+<meta property="og:title" content="Как проверить индикатор TradingView на перерисовку | THS"><meta property="og:description" content="Пошаговая проверка отметок на закрытой свече. Что записать до перезагрузки, как сравнить два снимка и когда нужен повторный тест.">
+<meta property="og:image" content="https://chibisov201079-oss.github.io/TheHarmonySystems/logo_hs.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../reading.css?v=23">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "name": "Как проверить индикатор TradingView на перерисовку", "description": "Пошаговая проверка отметок на закрытой свече. Что записать до перезагрузки, как сравнить два снимка и когда нужен повторный тест.", "inLanguage": "ru", "url": "https://chibisov201079-oss.github.io/TheHarmonySystems/research/repainting.html", "image": "https://chibisov201079-oss.github.io/TheHarmonySystems/logo_hs.png", "isPartOf": {"@type": "WebSite", "name": "The Harmony Systems", "url": "https://chibisov201079-oss.github.io/TheHarmonySystems/"}, "publisher": {"@type": "Organization", "name": "The Harmony Systems", "url": "https://chibisov201079-oss.github.io/TheHarmonySystems/"}, "headline": "Как проверить индикатор TradingView на перерисовку", "datePublished": "2026-12-16", "dateModified": "2026-12-16", "author": {"@type": "Person", "name": "Сергей", "url": "https://chibisov201079-oss.github.io/TheHarmonySystems/#author"}}</script></head>
+<body><header><a class="brand" href="../"><img src="../logo_hs.png" width="40" height="40" alt="">THE HARMONY SYSTEMS</a>
+<nav aria-label="Основная навигация"><a href="../research/blog.html">Блог</a><a href="../#finder">Индикаторы</a><a href="../#compare">Тарифы</a><a href="../#library">Книги</a></nav></header>
+<main><article class="copy"><div class="eyebrow">TradingView · Практикум</div><h1>Как проверить индикатор TradingView на перерисовку</h1><div class="stamp"><a href="../#author">Сергей · THS</a><time datetime="2026-12-16">16 декабря 2026</time></div>
+<h2>Какую свечу сравнивать</h2>
+<p>Представьте, что в 12:08 на 15-минутном графике появилась стрелка, а в 12:12 исчезла. Свеча с 12:00 до 12:15 ещё формируется. Внутри неё меняются цена и объём, поэтому показания могут колебаться. Для проверки важнее, что было видно в момент закрытия и что осталось на том же баре после перезагрузки.</p>
+<h2>Два снимка и одна контрольная точка</h2>
+<ol><li>Запишите символ, биржу, таймфрейм, часовой пояс, тип свечей, версию и настройки индикатора. Оставьте на графике видимую шкалу времени.</li>
+<li>Дождитесь начала следующей свечи. Поставьте курсор на только что закрытый бар и сохраните первый снимок. Запишите текст отметки, её положение и значение индикатора.</li>
+<li>Перезагрузите график без изменения настроек. Найдите свечу по времени открытия. Сохраните второй снимок с тем же масштабом.</li>
+<li>Сравните оба кадра. Если отметка сместилась, пропала или появилась только после перезагрузки, отметьте расхождение в журнале.</li></ol>
+<aside><strong>Учебная запись в журнале</strong><p>BTCUSDT · Binance · 15 минут · UTC. Свеча открылась в 12:00. В 12:15 после закрытия была метка BULL. В 12:17 после перезагрузки на той же свече метки нет.</p><p>Вывод для этого примера — есть расхождение. Причину ещё нужно установить. Это условный пример без привязки к конкретному скрипту.</p></aside>
+<h2>Что ещё может измениться</h2><p>Если индикатор использует данные четырёхчасовой свечи, она может быть открыта в момент проверки. Повторите сравнение после её закрытия. Также проверьте, совпадает ли глубина загруженной истории и не менялись ли исходные котировки.</p>
+<p>Отдельный случай — метка экстремума, которую алгоритм ставит задним числом после нескольких подтверждающих свечей. Фиксируйте время, когда впервые увидели её на экране. Именно тогда информация стала доступной.</p>
+<h2>Что доказывает проверка</h2><p>Совпадение двух снимков означает только то, что на выбранном баре расхождений не обнаружено. Повторите проверку на нескольких датах, в тренде и боковике, и сохраните все результаты.</p>
+<p>Источник по поведению скриптов — <a href="https://www.tradingview.com/pine-script-docs/concepts/repainting/">документация Pine Script о перерисовке</a>.</p>
+<div class="links"><a class="cta" href="risk-and-signals.html">Перейти к расчёту риска →</a><a href="../#library">Книга «15 причин перерисовки»</a></div></article></main>
+<footer><p>Материалы THS предназначены для обучения. Торговля связана с риском. Не финсовет.</p>
+<a href="../#author">Сергей, разработчик THS</a><a href="https://t.me/TheHarmony_Systems">Telegram ↗</a>
+<button id="privacySettings" aria-controls="consentBanner" aria-expanded="false" hidden>Настройки аналитики</button></footer>
+<script src="../metrika.js?v=ths22" defer></script></body></html>

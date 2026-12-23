@@ -1,0 +1,219 @@
+/* RADAR LITE Pack 4 — Analytics Deck, Smart Level, Safe SL/TP, Impulse Ladder, 8x False Breakout, MTF Bias */
+
+.ths-p4-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  margin:8px 0 6px;padding:6px 8px;
+  border:1px solid var(--line,#30353b);border-radius:10px;
+  background:rgba(20,23,28,.75);font-size:12px;
+}
+.ths-p4-group{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ths-p4-label{color:var(--dim,#afb6c1);font-size:11px;margin-right:2px}
+.ths-p4-chip{
+  appearance:none;border:1px solid var(--line,#30353b);
+  background:rgba(12,14,17,.85);color:#dce2ea;
+  border-radius:7px;padding:4px 8px;font-size:11px;line-height:1.2;
+  cursor:pointer;font-variant-numeric:tabular-nums;transition:border-color .15s,background .15s,color .15s;
+}
+.ths-p4-chip:hover{border-color:rgba(239,208,148,.55);color:#fff}
+.ths-p4-chip[aria-pressed="true"]{
+  border-color:var(--gold,#efd094);background:rgba(239,208,148,.14);color:var(--gold,#efd094);
+}
+.ths-p4-chip.blue[aria-pressed="true"]{
+  border-color:#73baff;background:rgba(115,186,255,.15);color:#73baff;
+}
+.ths-p4-sep{width:1px;height:18px;background:var(--line,#30353b);margin:0 2px}
+.ths-p4-smart-pill{
+  display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding:3px 8px;border-radius:8px;
+  border:1px solid rgba(239,208,148,.45);background:rgba(239,208,148,.09);
+  color:#f3e3bf;font-size:11px;font-variant-numeric:tabular-nums;
+}
+.ths-p4-smart-pill[hidden]{display:none}
+.ths-p4-mini-btn{
+  appearance:none;border:1px solid var(--line,#30353b);background:rgba(12,14,17,.8);
+  color:#dce2ea;border-radius:6px;padding:2px 6px;font-size:11px;cursor:pointer;
+}
+.ths-p4-mini-btn:hover{border-color:var(--gold,#efd094);color:var(--gold,#efd094)}
+.ths-p4-mini-btn[aria-pressed="true"]{
+  border-color:#57d6ae;background:rgba(87,214,174,.16);color:#57d6ae;
+}
+
+/* Safe SL/TP quick action strip */
+.ths-p4-sltp-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  margin:6px 0;padding:7px 10px;border-radius:10px;
+  border:1px solid rgba(239,208,148,.32);background:rgba(20,23,28,.82);
+  font-size:11.5px;font-variant-numeric:tabular-nums;
+}
+.ths-p4-sltp-bar[hidden]{display:none}
+.ths-p4-sltp-vals{display:flex;flex-wrap:wrap;gap:10px;color:#dce2ea}
+.ths-p4-sltp-vals span b{font-weight:600}
+.ths-p4-sltp-acts{display:flex;flex-wrap:wrap;gap:6px}
+
+/* Bottom Analytics Deck (OI / Crowd vs Whales / 1-3d Range) */
+.ths-p4-deck{
+  margin-top:10px;border:1px solid var(--line,#30353b);border-radius:12px;
+  background:rgba(16,19,24,.9);padding:10px 12px;
+}
+.ths-p4-deck-head{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:8px;
+}
+.ths-p4-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.ths-p4-tab{
+  appearance:none;border:1px solid var(--line,#30353b);background:rgba(12,14,17,.85);
+  color:var(--dim,#afb6c1);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;
+}
+.ths-p4-tab:hover{color:#fff;border-color:rgba(239,208,148,.45)}
+.ths-p4-tab[aria-selected="true"]{
+  border-color:var(--gold,#efd094);background:rgba(239,208,148,.13);color:var(--gold,#efd094);font-weight:600;
+}
+.ths-p4-deck-meta{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  font-size:12px;color:#dce2ea;font-variant-numeric:tabular-nums;
+}
+.ths-p4-badge{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+  font-size:11px;font-weight:600;border:1px solid transparent;
+}
+.ths-p4-badge.up{color:#57d6ae;background:rgba(87,214,174,.12);border-color:rgba(87,214,174,.32)}
+.ths-p4-badge.down{color:#ff9191;background:rgba(255,145,145,.12);border-color:rgba(255,145,145,.32)}
+.ths-p4-badge.warn{color:#efd094;background:rgba(239,208,148,.12);border-color:rgba(239,208,148,.35)}
+.ths-p4-badge.blue{color:#73baff;background:rgba(115,186,255,.12);border-color:rgba(115,186,255,.35)}
+.ths-p4-svg-wrap{
+  width:100%;height:118px;border-radius:8px;background:rgba(11,13,16,.85);
+  border:1px solid rgba(48,53,59,.65);overflow:hidden;position:relative;
+}
+.ths-p4-svg-wrap svg{display:block;width:100%;height:100%}
+.ths-p4-deck-empty{
+  display:flex;align-items:center;justify-content:center;height:100%;
+  color:var(--dim,#afb6c1);font-size:12px;padding:8px;text-align:center;
+}
+.ths-p4-horizon{display:inline-flex;gap:3px}
+.ths-p4-horizon button{
+  appearance:none;border:1px solid var(--line,#30353b);background:#0c0e11;color:var(--dim,#afb6c1);
+  border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;
+}
+.ths-p4-horizon button[aria-pressed="true"]{
+  border-color:var(--gold,#efd094);color:var(--gold,#efd094);background:rgba(239,208,148,.12);
+}
+
+/* Aside cards (MTF Consensus & 8x False Breakout + Unfilled Impulses) */
+.ths-p4-card{
+  margin-top:12px;padding:12px;border:1px solid var(--line,#30353b);
+  border-radius:12px;background:rgba(20,23,28,.88);
+}
+.ths-p4-card h2{
+  margin:0 0 8px;font-size:13px;font-weight:600;color:var(--gold,#efd094);
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+.ths-p4-card small{font-size:11px;color:var(--dim,#afb6c1);font-weight:400}
+
+/* MTF tiles */
+.ths-p4-mtf-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;
+}
+.ths-p4-mtf-tile{
+  padding:6px 4px;border-radius:8px;text-align:center;
+  border:1px solid var(--line,#30353b);background:rgba(12,14,17,.82);
+  font-variant-numeric:tabular-nums;
+}
+.ths-p4-mtf-tile.active{border-color:var(--gold,#efd094);background:rgba(239,208,148,.08)}
+.ths-p4-mtf-tf{font-size:10.5px;color:var(--dim,#afb6c1);margin-bottom:2px}
+.ths-p4-mtf-val{font-size:12.5px;font-weight:700}
+.ths-p4-mtf-val.up{color:#57d6ae}
+.ths-p4-mtf-val.down{color:#ff9191}
+.ths-p4-mtf-sub{font-size:10px;color:var(--dim,#afb6c1);margin-top:2px}
+.ths-p4-balance-bar{
+  height:7px;border-radius:999px;background:rgba(255,145,145,.35);overflow:hidden;margin:6px 0 4px;
+}
+.ths-p4-balance-fill{height:100%;background:#57d6ae;transition:width .25s ease}
+.ths-p4-balance-labels{
+  display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;
+}
+
+/* False Breakout & Impulse list */
+.ths-p4-fb-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.ths-p4-fb-item{
+  padding:6px 8px;border-radius:8px;border:1px solid rgba(48,53,59,.85);
+  background:rgba(12,14,17,.75);font-size:11.5px;line-height:1.35;
+  font-variant-numeric:tabular-nums;
+}
+.ths-p4-fb-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:2px}
+.ths-p4-fb-name{font-weight:600;color:#eef2f7}
+.ths-p4-fb-meta{font-size:11px;color:var(--dim,#afb6c1)}
+.ths-p4-stat-row{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;
+  border-top:1px dashed rgba(48,53,59,.85);font-size:11px;color:var(--dim,#afb6c1);
+  font-variant-numeric:tabular-nums;
+}
+
+/* Risk Calculator upgrade strip */
+.ths-p4-risk-extra{
+  margin-top:8px;padding:8px 10px;border-radius:9px;
+  border:1px solid rgba(115,186,255,.32);background:rgba(115,186,255,.07);
+  display:flex;flex-wrap:wrap;gap:8px 14px;font-size:11.5px;color:#dce2ea;
+  font-variant-numeric:tabular-nums;
+}
+.ths-p4-risk-extra[hidden]{display:none}
+.ths-p4-risk-extra b{color:var(--gold,#efd094)}
+
+/* Toast notification for Smart Level Alert */
+.ths-p4-toast{
+  position:fixed;right:16px;bottom:16px;z-index:9999;max-width:340px;
+  padding:10px 14px;border-radius:10px;
+  border:1px solid var(--gold,#efd094);background:rgba(18,21,26,.96);
+  color:#f5f7fa;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+
+/* Fullscreen safety */
+#terminal.wide .ths-p4-deck,
+#terminal.wide .ths-p4-sltp-bar{display:none}
+
+@media (max-width: 640px){
+  .ths-p4-mtf-grid{grid-template-columns:repeat(2,1fr)}
+  .ths-p4-svg-wrap{height:104px}
+}
+
+/* Fix chart height on desktop so tall aside cards never stretch #chart */
+#terminal:not(.wide) .grid{align-items:start}
+#terminal:not(.wide) #chart{height:clamp(460px,60vh,620px);flex:none}
+@media (max-width: 620px){
+  #terminal:not(.wide) #chart{height:360px}
+}
+
+/* Collapsible aside cards & hideable right sidebar */
+#terminal aside > section > h2{
+  cursor:pointer;user-select:none;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+#terminal aside > section > h2::after{
+  content:'▾';font-size:12px;color:var(--dim,#afb6c1);
+  transition:transform .18s ease;margin-left:auto;flex-shrink:0;
+}
+#terminal aside > section.ths-collapsed > h2{margin-bottom:0}
+#terminal aside > section.ths-collapsed > h2::after{transform:rotate(-90deg)}
+#terminal aside > section.ths-collapsed > :not(h2){display:none !important}
+#terminal.ths-aside-hidden .grid{grid-template-columns:minmax(0,1fr)}
+#terminal.ths-aside-hidden aside{display:none}
+
+/* v4.1: PDF Guide button & compact mobile top-bar */
+.ths-bar-actions a.ths-btn{
+  text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+}
+@media (max-width: 768px){
+  header{padding:8px 10px !important;gap:6px !important}
+  .ths-bar{padding:6px 10px !important;gap:6px !important;flex-direction:column;align-items:stretch}
+  .ths-bar-actions{
+    flex-wrap:nowrap !important;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;padding-bottom:2px;
+  }
+  .ths-bar-actions::-webkit-scrollbar{display:none}
+  .ths-bar-actions .ths-btn{white-space:nowrap;flex-shrink:0;padding:5px 9px;font-size:12px}
+  .ths-p4-bar{
+    flex-wrap:nowrap !important;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;padding:5px 8px;
+  }
+  .ths-p4-bar::-webkit-scrollbar{display:none}
+  .ths-p4-group{flex-wrap:nowrap;flex-shrink:0}
+}
