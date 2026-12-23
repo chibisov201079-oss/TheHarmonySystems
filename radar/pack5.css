@@ -114,3 +114,74 @@
 .ths-p5-break-pill.is-open .ths-p5-b-short { display: none; }
 .ths-p5-break-pill:hover .ths-p5-b-full,
 .ths-p5-break-pill.is-open .ths-p5-b-full { display: inline; }
+/* === Mobile UX Polish (<= 768px — Telegram / Reels / TikTok mobile traffic) === */
+@media (max-width: 768px) {
+  body.ths-ui2 #terminal:not(.wide) #chart {
+    height: 52vh !important;
+    min-height: 390px !important;
+    max-height: 520px !important;
+  }
+  .u2-top {
+    gap: 6px !important;
+    padding: 6px 8px !important;
+  }
+  .u2-top-right,
+  #tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px !important;
+  }
+  .u2-top-right::-webkit-scrollbar,
+  #tabs::-webkit-scrollbar { display: none; }
+  .ths-p5-bot-link,
+  #argusProLink {
+    min-height: 36px;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    flex-shrink: 0;
+  }
+  .u2-draw-dock {
+    opacity: 0.78;
+    left: 3px !important;
+    padding: 2px !important;
+  }
+  .u2-draw-dock:hover,
+  .u2-draw-dock:active { opacity: 1; }
+  .u2-aside-tab {
+    min-height: 40px !important;
+    font-size: 12.5px !important;
+  }
+  .ths-p5-clean-btn {
+    min-height: 38px;
+    font-size: 12.5px;
+    padding: 8px 10px;
+  }
+  .u2-layer-tile {
+    min-height: 54px !important;
+    padding: 8px !important;
+  }
+  .u2-layer-search {
+    min-height: 38px !important;
+    font-size: 14px !important;
+  }
+  .ths-p5-countdown {
+    right: 2px;
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+  .ths-p5-watermark {
+    right: 68px;
+    bottom: 34px;
+    font-size: 18px;
+  }
+  .ths-p5-break-pill {
+    right: 66px !important;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    max-width: calc(100% - 76px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
