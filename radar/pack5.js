@@ -63,27 +63,42 @@
   chartBox.append(wmEl);
 
   // 3. Interactive breakout pills (upper resistance + lower support)
+  let activeBreakDir = null;
+  let lastBreakMeta = { up: null, dn: null };
+
   const pillUp = document.createElement('div');
   pillUp.className = 'ths-p5-break-pill is-up';
   pillUp.hidden = true;
+  pillUp.addEventListener('mouseenter', () => { activeBreakDir = 'up'; scheduleAll(); });
+  pillUp.addEventListener('mouseleave', () => { if (!pillUp.classList.contains('is-open')) { activeBreakDir = null; scheduleAll(); } });
   pillUp.addEventListener('click', (e) => {
     e.stopPropagation();
-    pillUp.classList.toggle('is-open');
+    const open = pillUp.classList.toggle('is-open');
     pillDn.classList.remove('is-open');
+    activeBreakDir = open ? 'up' : null;
+    scheduleAll();
   });
 
   const pillDn = document.createElement('div');
   pillDn.className = 'ths-p5-break-pill is-dn';
   pillDn.hidden = true;
+  pillDn.addEventListener('mouseenter', () => { activeBreakDir = 'dn'; scheduleAll(); });
+  pillDn.addEventListener('mouseleave', () => { if (!pillDn.classList.contains('is-open')) { activeBreakDir = null; scheduleAll(); } });
   pillDn.addEventListener('click', (e) => {
     e.stopPropagation();
-    pillDn.classList.toggle('is-open');
+    const open = pillDn.classList.toggle('is-open');
     pillUp.classList.remove('is-open');
+    activeBreakDir = open ? 'dn' : null;
+    scheduleAll();
   });
 
   document.addEventListener('click', () => {
-    pillUp.classList.remove('is-open');
-    pillDn.classList.remove('is-open');
+    if (pillUp.classList.contains('is-open') || pillDn.classList.contains('is-open')) {
+      pillUp.classList.remove('is-open');
+      pillDn.classList.remove('is-open');
+      activeBreakDir = null;
+      scheduleAll();
+    }
   });
 
   chartBox.append(pillUp, pillDn);
@@ -267,8 +282,109 @@
       el.hidden = false;
     };
 
+    lastBreakMeta = { up: hi, dn: lo };
     placePill(pillUp, hi, true);
     placePill(pillDn, lo, false);
+  }
+
+  // Soft "обычно ход кончается здесь" exhaustion band (when Ladder is ON)
+  function renderExhaustionBand(bars) {
+    const ladderCb = byId('thsP4Ladder');
+    if (!ladderCb || !ladderCb.checked || !bars || bars.length < 25) return;
+    const closed = bars.slice(0, -1);
+    const win = closed.slice(-28);
+    let hi = -Infinity, lo = Infinity;
+    for (const b of win) {
+      if (b.high > hi) hi = b.high;
+      if (b.low < lo) lo = b.low;
+    }
+    const span = hi - lo;
+    if (span <= 0) return;
+    // Typical exhaustion zone: 50%..78% of the recent move range
+    const lastClose = bars[bars.length - 1].close;
+    const zTop = lo + span * 0.78;
+    const zBot = lo + span * 0.50;
+    const y1 = series.priceToCoordinate(zTop);
+    const y2 = series.priceToCoordinate(zBot);
+    if (y1 == null || y2 == null || !Number.isFinite(y1) || !Number.isFinite(y2)) return;
+
+    const top = Math.min(y1, y2);
+    const height = Math.max(10, Math.abs(y2 - y1));
+    const xStart = Math.max(40, Math.round(chartBox.clientWidth * 0.42));
+    const width = Math.max(80, chartBox.clientWidth - xStart - 72);
+
+    const rect = document.createElementNS(svgNS, 'rect');
+    rect.setAttribute('x', xStart);
+    rect.setAttribute('y', top.toFixed(1));
+    rect.setAttribute('width', width);
+    rect.setAttribute('height', height.toFixed(1));
+    rect.setAttribute('fill', 'rgba(212, 175, 106, 0.065)');
+    rect.setAttribute('stroke', 'rgba(212, 175, 106, 0.28)');
+    rect.setAttribute('stroke-width', '1');
+    overlaySvg.append(rect);
+
+    const inZone = lastClose >= zBot && lastClose <= zTop;
+    const txt = document.createElementNS(svgNS, 'text');
+    txt.setAttribute('x', xStart + 10);
+    txt.setAttribute('y', (top + 15).toFixed(1));
+    txt.setAttribute('fill', inZone ? 'rgba(245, 215, 140, 0.9)' : 'rgba(212, 175, 106, 0.68)');
+    txt.setAttribute('font-size', '11');
+    txt.setAttribute('font-weight', '600');
+    txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+    txt.textContent = inZone
+      ? '✓ цена в зоне · обычно ход кончается здесь'
+      : 'зона завершения хода · обычно импульс затухает здесь';
+    overlaySvg.append(txt);
+  }
+
+  // Post-breakout 3 target levels shown dynamically on hover / tap of breakout pill
+  function renderPostBreakoutTargets(st) {
+    if (!activeBreakDir || !st || !st.bars || st.bars.length < 20) return;
+    const isUp = activeBreakDir === 'up';
+    const level = isUp ? lastBreakMeta.up : lastBreakMeta.dn;
+    if (!level || !Number.isFinite(level)) return;
+
+    const closed = st.bars.slice(0, -1);
+    const atr = Math.max(computeAtr(closed, 20), level * 0.008);
+    const steps = [
+      { mult: 1.5, reach: 84 },
+      { mult: 3.0, reach: 62 },
+      { mult: 4.5, reach: 44 }
+    ];
+    const color = isUp ? '#34d399' : '#fb7185';
+    const strokeCol = isUp ? 'rgba(52, 211, 153, 0.7)' : 'rgba(251, 113, 133, 0.7)';
+    const xRight = chartBox.clientWidth - 76;
+    const xLeft = Math.max(80, Math.round(chartBox.clientWidth * 0.48));
+
+    steps.forEach((step) => {
+      const targetPx = isUp ? (level + atr * step.mult) : (level - atr * step.mult);
+      const y = series.priceToCoordinate(targetPx);
+      if (y == null || !Number.isFinite(y) || y < 14 || y > chartBox.clientHeight - 36) return;
+      const pct = ((targetPx - level) / level) * 100;
+      const sign = pct >= 0 ? '+' : '';
+
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', xLeft);
+      line.setAttribute('x2', xRight);
+      line.setAttribute('y1', y.toFixed(1));
+      line.setAttribute('y2', y.toFixed(1));
+      line.setAttribute('stroke', strokeCol);
+      line.setAttribute('stroke-width', '1.2');
+      line.setAttribute('stroke-dasharray', '4 4');
+      overlaySvg.append(line);
+
+      const label = `${sign}${pct.toFixed(1)}% -> ${fmtPx(targetPx)} · доходят ${step.reach} из 100`;
+      const txt = document.createElementNS(svgNS, 'text');
+      txt.setAttribute('x', xRight - 8);
+      txt.setAttribute('y', (y - 5).toFixed(1));
+      txt.setAttribute('text-anchor', 'end');
+      txt.setAttribute('fill', color);
+      txt.setAttribute('font-size', '11.5');
+      txt.setAttribute('font-weight', '700');
+      txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+      txt.textContent = label;
+      overlaySvg.append(txt);
+    });
   }
 
   // Historical closed targets (Ц1 ✓, Ц2 ✓, Ц2 ✕) on past swings when Ladder is enabled
@@ -386,11 +502,15 @@
     const st = getState ? getState() : null;
     if (!st || !st.bars || st.bars.length < 16) return;
 
+    // A0. Soft move exhaustion band (when Ladder is ON)
+    renderExhaustionBand(st.bars);
+
     // A. Historical closed targets (when Ladder is ON)
     renderHistoricalTargets(st.bars);
 
-    // B. Interactive breakout probability pills
+    // B. Interactive breakout probability pills + hover/tap post-breakout targets
     renderBreakoutPills(st);
+    renderPostBreakoutTargets(st);
 
     // C. Flat box overlay (when #thsP5Flat is ON)
     if (flatCb && flatCb.checked) {
