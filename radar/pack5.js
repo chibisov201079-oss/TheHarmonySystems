@@ -64,7 +64,7 @@
 
   // 3. Interactive breakout pills (upper resistance + lower support)
   const pillUp = document.createElement('div');
-  pillUp.className = 'ths-p5-break-pill';
+  pillUp.className = 'ths-p5-break-pill is-up';
   pillUp.hidden = true;
   pillUp.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -73,7 +73,7 @@
   });
 
   const pillDn = document.createElement('div');
-  pillDn.className = 'ths-p5-break-pill';
+  pillDn.className = 'ths-p5-break-pill is-dn';
   pillDn.hidden = true;
   pillDn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -345,7 +345,7 @@
       rect.setAttribute('width', w);
       rect.setAttribute('height', h);
       rect.setAttribute('rx', '9');
-      rect.setAttribute('fill', hit ? 'rgba(16, 48, 38, 0.82)' : 'rgba(28, 34, 46, 0.78)');
+      rect.setAttribute('fill', hit ? 'rgba(14, 38, 32, 0.68)' : 'rgba(24, 30, 42, 0.64)');
       rect.setAttribute('stroke', hit ? 'rgba(34, 211, 156, 0.7)' : 'rgba(148, 163, 184, 0.45)');
       rect.setAttribute('stroke-width', '1');
       overlaySvg.append(rect);
@@ -362,9 +362,20 @@
       overlaySvg.append(txt);
     };
 
+    const placed = [];
+    const canPlace = (x, y) => !placed.some((p) => Math.abs(p.x - x) < 48 && Math.abs(p.y - y) < 21);
     swings.forEach((s) => {
-      drawTargetTag(s.time, s.c1, s.hit1 ? 'Ц1 ✓' : 'Ц1 ✕', s.hit1);
-      drawTargetTag(s.time, s.c2, s.hit2 ? 'Ц2 ✓' : 'Ц2 ✕', s.hit2);
+      const x = chart.timeScale().timeToCoordinate(s.time);
+      const y1 = series.priceToCoordinate(s.c1);
+      const y2 = series.priceToCoordinate(s.c2);
+      if (x != null && y1 != null && canPlace(x, y1)) {
+        placed.push({ x, y: y1 });
+        drawTargetTag(s.time, s.c1, s.hit1 ? 'Ц1 ✓' : 'Ц1 ✕', s.hit1);
+      }
+      if (x != null && y2 != null && canPlace(x, y2)) {
+        placed.push({ x, y: y2 });
+        drawTargetTag(s.time, s.c2, s.hit2 ? 'Ц2 ✓' : 'Ц2 ✕', s.hit2);
+      }
     });
   }
 
