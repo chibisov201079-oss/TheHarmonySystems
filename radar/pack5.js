@@ -274,8 +274,8 @@
       const yLast = series.priceToCoordinate(lastClose);
       const stats = estimateBreakoutStats(bars, tf, price, isUpper);
       const arrow = isUpper ? '▲' : '▼';
-      const shortTxt = `${arrow} пробой за 4 дн ${stats.p4d}%`;
-      const fullTxt = `${arrow} ${fmtPx(stats.price)} · пробой за сутки ${stats.p1d}% · за 4 дн ${stats.p4d}% · ударов ${stats.touches}`;
+      const shortTxt = `${arrow} пробой (ATR) ${stats.p4d}%`;
+      const fullTxt = `${arrow} ${fmtPx(stats.price)} · по ATR: 1д ${stats.p1d}% · 4д ${stats.p4d}% · ударов ${stats.touches}`;
       el.innerHTML = `<span class="ths-p5-b-short">${shortTxt}</span><span class="ths-p5-b-full">${fullTxt}</span>`;
       const offsetY = (yLast != null && Math.abs(y - yLast) < 22) ? (isUpper ? y - 22 : y + 22) : y;
       el.style.top = `${Math.round(offsetY)}px`;
@@ -337,6 +337,49 @@
     overlaySvg.append(txt);
   }
 
+  // Real empirical backtest on loaded closed candles of this coin (no hardcoded stats)
+  function computeRealBreakoutMFE(closed, isUp, mults, lookback = 20, horizon = 12) {
+    const n = closed.length;
+    const hits = mults.map(() => 0);
+    let total = 0;
+    let lastSigIdx = -999;
+    if (n < lookback + horizon + 5) return { total: 0, hits };
+
+    for (let i = lookback + 1; i < n - horizon; i++) {
+      if (i - lastSigIdx < 6) continue;
+      let refLvl = isUp ? -Infinity : Infinity;
+      for (let k = i - lookback; k < i; k++) {
+        if (isUp && closed[k].high > refLvl) refLvl = closed[k].high;
+        if (!isUp && closed[k].low < refLvl) refLvl = closed[k].low;
+      }
+      const broke = isUp ? (closed[i].close > refLvl) : (closed[i].close < refLvl);
+      if (!broke) continue;
+
+      let trSum = 0;
+      for (let k = Math.max(1, i - 13); k <= i; k++) {
+        trSum += Math.max(
+          closed[k].high - closed[k].low,
+          Math.abs(closed[k].high - closed[k - 1].close),
+          Math.abs(closed[k].low - closed[k - 1].close)
+        );
+      }
+      const localAtr = trSum / Math.min(14, i);
+      if (localAtr <= 0) continue;
+
+      let mfe = 0;
+      for (let k = i + 1; k <= i + horizon; k++) {
+        const move = isUp ? (closed[k].high - refLvl) : (refLvl - closed[k].low);
+        if (move > mfe) mfe = move;
+      }
+      total++;
+      lastSigIdx = i;
+      mults.forEach((m, idx) => {
+        if (mfe >= m * localAtr) hits[idx]++;
+      });
+    }
+    return { total, hits };
+  }
+
   // Post-breakout 3 target levels shown dynamically on hover / tap of breakout pill
   function renderPostBreakoutTargets(st) {
     if (!activeBreakDir || !st || !st.bars || st.bars.length < 20) return;
@@ -346,18 +389,16 @@
 
     const closed = st.bars.slice(0, -1);
     const atr = Math.max(computeAtr(closed, 20), level * 0.008);
-    const steps = [
-      { mult: 1.5, reach: 84 },
-      { mult: 3.0, reach: 62 },
-      { mult: 4.5, reach: 44 }
-    ];
+    const mults = [1.5, 3.0, 4.5];
+    const emp = computeRealBreakoutMFE(closed, isUp, mults, 20, 12);
+
     const color = isUp ? '#34d399' : '#fb7185';
     const strokeCol = isUp ? 'rgba(52, 211, 153, 0.7)' : 'rgba(251, 113, 133, 0.7)';
     const xRight = chartBox.clientWidth - 76;
     const xLeft = Math.max(80, Math.round(chartBox.clientWidth * 0.48));
 
-    steps.forEach((step) => {
-      const targetPx = isUp ? (level + atr * step.mult) : (level - atr * step.mult);
+    mults.forEach((mult, idx) => {
+      const targetPx = isUp ? (level + atr * mult) : (level - atr * mult);
       const y = series.priceToCoordinate(targetPx);
       if (y == null || !Number.isFinite(y) || y < 14 || y > chartBox.clientHeight - 36) return;
       const pct = ((targetPx - level) / level) * 100;
@@ -373,7 +414,8 @@
       line.setAttribute('stroke-dasharray', '4 4');
       overlaySvg.append(line);
 
-      const label = `${sign}${pct.toFixed(1)}% -> ${fmtPx(targetPx)} · доходят ${step.reach} из 100`;
+      const statSuffix = emp.total >= 5 ? ` (${emp.hits[idx]} из ${emp.total})` : '';
+      const label = `${sign}${pct.toFixed(1)}% -> ${fmtPx(targetPx)} · ${mult.toFixed(1)}×ATR${statSuffix}`;
       const txt = document.createElementNS(svgNS, 'text');
       txt.setAttribute('x', xRight - 8);
       txt.setAttribute('y', (y - 5).toFixed(1));
