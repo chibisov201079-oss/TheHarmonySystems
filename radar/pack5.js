@@ -6,14 +6,39 @@
   const chartBox = byId('chart');
   if (!api || !chartBox) return;
 
-  const { chart, series, getState } = api;
+  const { chart, series, getState, fmt } = api;
   const FLAT_KEY = 'ths_p5_flat_on';
   const SNAP_KEY = 'ths_p5_clean_snapshot_v1';
 
-  // Ensure #chart is the positioning container for overlays
+  const fmtPx = (n) => {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return '-';
+    const a = Math.abs(v);
+    if (a >= 1000) return fmt ? fmt(Math.round(v * 10) / 10) : v.toFixed(1);
+    if (a >= 10) return v.toFixed(2);
+    if (a >= 0.1) return v.toFixed(4);
+    return v.toPrecision(4);
+  };
+
+  // Ensure #chart is positioning container
   if (getComputedStyle(chartBox).position === 'static') {
     chartBox.style.position = 'relative';
   }
+
+  // 0. TradingView-style free crosshair with crisp price & time axis labels
+  function enableCrosshairLabels() {
+    try {
+      chart.applyOptions({
+        crosshair: {
+          mode: 0,
+          vertLine: { visible: true, labelVisible: true, labelBackgroundColor: '#253549' },
+          horzLine: { visible: true, labelVisible: true, labelBackgroundColor: '#253549' }
+        }
+      });
+    } catch {}
+  }
+  enableCrosshairLabels();
+  setTimeout(enableCrosshairLabels, 800);
 
   // 1. Register "Флэт · боковик" checkbox in #options BEFORE ui2.js runs
   let flatCb = byId('thsP5Flat');
@@ -36,6 +61,32 @@
   const wmEl = document.createElement('div');
   wmEl.className = 'ths-p5-watermark';
   chartBox.append(wmEl);
+
+  // 3. Interactive breakout pills (upper resistance + lower support)
+  const pillUp = document.createElement('div');
+  pillUp.className = 'ths-p5-break-pill';
+  pillUp.hidden = true;
+  pillUp.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pillUp.classList.toggle('is-open');
+    pillDn.classList.remove('is-open');
+  });
+
+  const pillDn = document.createElement('div');
+  pillDn.className = 'ths-p5-break-pill';
+  pillDn.hidden = true;
+  pillDn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pillDn.classList.toggle('is-open');
+    pillUp.classList.remove('is-open');
+  });
+
+  document.addEventListener('click', () => {
+    pillUp.classList.remove('is-open');
+    pillDn.classList.remove('is-open');
+  });
+
+  chartBox.append(pillUp, pillDn);
 
   const TF_SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
   function formatCountdown(tf) {
@@ -74,30 +125,32 @@
 
   setInterval(updateCountdownAndWatermark, 1000);
 
-  // 3. Flat / consolidation box detector overlay inside #chart (#thsP5Flat)
+  // 4. SVG overlay inside #chart for Flat detector + Historical closed targets (Ц1 ✓ / Ц2 ✓ / Ц2 ✕)
   const svgNS = 'http://www.w3.org/2000/svg';
-  const flatSvg = document.createElementNS(svgNS, 'svg');
-  flatSvg.setAttribute('class', 'ths-p5-flat-svg');
-  chartBox.append(flatSvg);
+  const overlaySvg = document.createElementNS(svgNS, 'svg');
+  overlaySvg.setAttribute('class', 'ths-p5-flat-svg');
+  chartBox.append(overlaySvg);
 
-  function detectFlatBox(bars) {
-    if (!bars || bars.length < 16) return null;
-    const closed = bars.slice(0, -1);
+  function computeAtr(closed, period = 14) {
     const n = closed.length;
-
-    let atrSum = 0;
-    const atrStart = Math.max(1, n - 20);
-    for (let i = atrStart; i < n; i++) {
+    let sum = 0, cnt = 0;
+    for (let i = Math.max(1, n - period); i < n; i++) {
       const tr = Math.max(
         closed[i].high - closed[i].low,
         Math.abs(closed[i].high - closed[i - 1].close),
         Math.abs(closed[i].low - closed[i - 1].close)
       );
-      atrSum += tr;
+      sum += tr;
+      cnt++;
     }
-    const atr = atrSum / Math.max(1, n - atrStart);
+    return cnt ? sum / cnt : 0;
+  }
 
-    // First look for active flat ending at latest bar; if price just broke out, find the most recent flat within last 35 bars
+  function detectFlatBox(bars) {
+    if (!bars || bars.length < 16) return null;
+    const closed = bars.slice(0, -1);
+    const n = closed.length;
+    const atr = computeAtr(closed, 20);
     const maxShift = Math.min(35, Math.max(0, n - 14));
     for (let shift = 0; shift <= maxShift; shift++) {
       const endIdx = n - 1 - shift;
@@ -129,68 +182,263 @@
     return null;
   }
 
-  let flatRaf = 0;
-  function renderFlat() {
-    flatRaf = 0;
-    while (flatSvg.firstChild) flatSvg.removeChild(flatSvg.firstChild);
-    if (!flatCb || !flatCb.checked) return;
-    const st = getState ? getState() : null;
-    if (!st || !st.bars || st.bars.length < 16) return;
-    const box = detectFlatBox(st.bars);
-    if (!box) return;
+  // Empirical breakout chance (1d / 4d) based on realized volatility of this coin
+  function estimateBreakoutStats(bars, tf, levelPrice, isUpper) {
+    const closed = bars.slice(0, -1);
+    const lastClose = bars[bars.length - 1].close;
+    const atr = computeAtr(closed, 20);
+    const dist = Math.abs(levelPrice - lastClose);
+    const distPct = lastClose > 0 ? (dist / lastClose) * 100 : 0;
+    const tfSec = TF_SEC[tf] || 3600;
+    const barsPerDay = Math.max(1, Math.round(86400 / tfSec));
+    const sigma1d = Math.max(atr * Math.sqrt(barsPerDay) * 0.85, lastClose * 0.005);
+    const sigma4d = sigma1d * 2.0;
 
-    const x1 = chart.timeScale().timeToCoordinate(box.startTime);
-    const x2 = chart.timeScale().timeToCoordinate(box.endTime);
-    const yTop = series.priceToCoordinate(box.hi);
-    const yBot = series.priceToCoordinate(box.lo);
-    if ([x1, x2, yTop, yBot].some((v) => v == null || !Number.isFinite(v))) return;
+    // Simple barrier reach probability approximation (capped 1%..89%)
+    const prob = (sig) => {
+      const z = dist / Math.max(1e-9, sig);
+      const raw = Math.round(92 * Math.exp(-0.78 * z * z));
+      return Math.max(1, Math.min(89, raw));
+    };
 
-    const left = Math.min(x1, x2);
-    const width = Math.max(24, Math.abs(x2 - x1) + 12);
-    const top = Math.min(yTop, yBot);
-    const height = Math.max(12, Math.abs(yBot - yTop));
+    // Count touches within 0.35 ATR over last 60 closed bars
+    const tol = Math.max(atr * 0.35, levelPrice * 0.0018);
+    let touches = 0;
+    let inTouch = false;
+    const start = Math.max(0, closed.length - 60);
+    for (let i = start; i < closed.length; i++) {
+      const hit = isUpper
+        ? (closed[i].high >= levelPrice - tol && closed[i].high <= levelPrice + tol)
+        : (closed[i].low <= levelPrice + tol && closed[i].low >= levelPrice - tol);
+      if (hit && !inTouch) {
+        touches++;
+        inTouch = true;
+      } else if (!hit) {
+        inTouch = false;
+      }
+    }
 
-    const rect = document.createElementNS(svgNS, 'rect');
-    rect.setAttribute('x', left.toFixed(1));
-    rect.setAttribute('y', top.toFixed(1));
-    rect.setAttribute('width', width.toFixed(1));
-    rect.setAttribute('height', height.toFixed(1));
-    rect.setAttribute('rx', '6');
-    rect.setAttribute('fill', 'rgba(96, 165, 250, 0.09)');
-    rect.setAttribute('stroke', 'rgba(125, 211, 252, 0.78)');
-    rect.setAttribute('stroke-width', '1.5');
-    rect.setAttribute('stroke-dasharray', '6 4');
-    flatSvg.append(rect);
-
-    const tag = box.active ? 'Флэт' : 'Недавний флэт';
-    const label = `${tag} · ${box.len} св. · ${box.pct.toFixed(1)}%`;
-    const pillW = label.length * 7.2 + 20;
-    const pillY = Math.max(8, top - 24);
-    const pill = document.createElementNS(svgNS, 'rect');
-    pill.setAttribute('x', left.toFixed(1));
-    pill.setAttribute('y', pillY.toFixed(1));
-    pill.setAttribute('width', pillW.toFixed(1));
-    pill.setAttribute('height', '20');
-    pill.setAttribute('rx', '5');
-    pill.setAttribute('fill', 'rgba(15, 29, 48, 0.94)');
-    pill.setAttribute('stroke', 'rgba(125, 211, 252, 0.72)');
-    pill.setAttribute('stroke-width', '1');
-    flatSvg.append(pill);
-
-    const txt = document.createElementNS(svgNS, 'text');
-    txt.setAttribute('x', (left + 10).toFixed(1));
-    txt.setAttribute('y', (pillY + 14).toFixed(1));
-    txt.setAttribute('fill', '#e0f2fe');
-    txt.setAttribute('font-size', '11.5');
-    txt.setAttribute('font-weight', '700');
-    txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
-    txt.textContent = label;
-    flatSvg.append(txt);
+    return {
+      price: levelPrice,
+      distPct,
+      p1d: prob(sigma1d),
+      p4d: prob(sigma4d),
+      touches: Math.max(1, touches)
+    };
   }
 
-  function scheduleFlat() {
-    if (!flatRaf) flatRaf = requestAnimationFrame(() => {
-      renderFlat();
+  function renderBreakoutPills(st) {
+    const srCb = byId('sr');
+    const ladderCb = byId('thsP4Ladder');
+    const showPills = (srCb && srCb.checked) || (ladderCb && ladderCb.checked);
+    const bars = st && st.bars ? st.bars : [];
+    if (!showPills || bars.length < 25) {
+      pillUp.hidden = true;
+      pillDn.hidden = true;
+      return;
+    }
+
+    // Key 24-bar resistance & support (same reference window as levels)
+    const closed = bars.slice(0, -1);
+    const win = closed.slice(-28);
+    let hi = -Infinity, lo = Infinity;
+    for (const b of win) {
+      if (b.high > hi) hi = b.high;
+      if (b.low < lo) lo = b.low;
+    }
+    const lastClose = bars[bars.length - 1].close;
+    const tf = st.tf || '1h';
+
+    const placePill = (el, price, isUpper) => {
+      const y = series.priceToCoordinate(price);
+      if (y == null || !Number.isFinite(y) || y < 22 || y > chartBox.clientHeight - 54) {
+        el.hidden = true;
+        return;
+      }
+      // Avoid sitting directly on top of current price badge
+      const yLast = series.priceToCoordinate(lastClose);
+      const stats = estimateBreakoutStats(bars, tf, price, isUpper);
+      const arrow = isUpper ? '▲' : '▼';
+      const shortTxt = `${arrow} пробой за 4 дн ${stats.p4d}%`;
+      const fullTxt = `${arrow} ${fmtPx(stats.price)} · пробой за сутки ${stats.p1d}% · за 4 дн ${stats.p4d}% · ударов ${stats.touches}`;
+      el.innerHTML = `<span class="ths-p5-b-short">${shortTxt}</span><span class="ths-p5-b-full">${fullTxt}</span>`;
+      const offsetY = (yLast != null && Math.abs(y - yLast) < 22) ? (isUpper ? y - 22 : y + 22) : y;
+      el.style.top = `${Math.round(offsetY)}px`;
+      el.hidden = false;
+    };
+
+    placePill(pillUp, hi, true);
+    placePill(pillDn, lo, false);
+  }
+
+  // Historical closed targets (Ц1 ✓, Ц2 ✓, Ц2 ✕) on past swings when Ladder is enabled
+  function renderHistoricalTargets(bars) {
+    const ladderCb = byId('thsP4Ladder');
+    if (!ladderCb || !ladderCb.checked || !bars || bars.length < 40) return;
+
+    const closed = bars.slice(0, -1);
+    const n = closed.length;
+    const look = 4;
+    const pivots = [];
+    for (let i = look; i < n - look; i++) {
+      let isHi = true, isLo = true;
+      for (let j = i - look; j <= i + look; j++) {
+        if (j === i) continue;
+        if (closed[j].high >= closed[i].high) isHi = false;
+        if (closed[j].low <= closed[i].low) isLo = false;
+      }
+      if (isHi) pivots.push({ idx: i, type: 'H', price: closed[i].high, time: closed[i].time });
+      else if (isLo) pivots.push({ idx: i, type: 'L', price: closed[i].low, time: closed[i].time });
+    }
+
+    // Keep alternating pivots and evaluate the last 4 completed swings (excluding the very latest live swing)
+    const clean = [];
+    for (const p of pivots) {
+      if (!clean.length || clean[clean.length - 1].type !== p.type) {
+        clean.push(p);
+      } else {
+        const prev = clean[clean.length - 1];
+        if ((p.type === 'H' && p.price > prev.price) || (p.type === 'L' && p.price < prev.price)) {
+          clean[clean.length - 1] = p;
+        }
+      }
+    }
+    if (clean.length < 4) return;
+
+    const swings = [];
+    for (let i = Math.max(0, clean.length - 6); i < clean.length - 2; i++) {
+      const a = clean[i];
+      const b = clean[i + 1];
+      const endIdx = Math.min(n - 1, (clean[i + 2] ? clean[i + 2].idx : n - 1));
+      const range = Math.abs(b.price - a.price);
+      if (range / Math.max(1e-9, b.price) < 0.008) continue;
+
+      const isUpImpulse = b.type === 'H';
+      // Pullback targets from swing extreme b back toward a: Ц1 (23.6%), Ц2 (38.2%)
+      const c1 = isUpImpulse ? (b.price - range * 0.236) : (b.price + range * 0.236);
+      const c2 = isUpImpulse ? (b.price - range * 0.382) : (b.price + range * 0.382);
+
+      let hit1 = false, hit2 = false;
+      for (let k = b.idx + 1; k <= endIdx; k++) {
+        if (isUpImpulse) {
+          if (closed[k].low <= c1) hit1 = true;
+          if (closed[k].low <= c2) hit2 = true;
+        } else {
+          if (closed[k].high >= c1) hit1 = true;
+          if (closed[k].high >= c2) hit2 = true;
+        }
+      }
+      swings.push({ time: b.time, c1, c2, hit1, hit2 });
+    }
+
+    const drawTargetTag = (time, price, label, hit) => {
+      const x = chart.timeScale().timeToCoordinate(time);
+      const y = series.priceToCoordinate(price);
+      if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) return;
+      if (x < 24 || x > chartBox.clientWidth - 110 || y < 16 || y > chartBox.clientHeight - 40) return;
+
+      const w = 44, h = 18;
+      const rx = x - w / 2, ry = y - h / 2;
+      const rect = document.createElementNS(svgNS, 'rect');
+      rect.setAttribute('x', rx.toFixed(1));
+      rect.setAttribute('y', ry.toFixed(1));
+      rect.setAttribute('width', w);
+      rect.setAttribute('height', h);
+      rect.setAttribute('rx', '9');
+      rect.setAttribute('fill', hit ? 'rgba(16, 48, 38, 0.82)' : 'rgba(28, 34, 46, 0.78)');
+      rect.setAttribute('stroke', hit ? 'rgba(34, 211, 156, 0.7)' : 'rgba(148, 163, 184, 0.45)');
+      rect.setAttribute('stroke-width', '1');
+      overlaySvg.append(rect);
+
+      const txt = document.createElementNS(svgNS, 'text');
+      txt.setAttribute('x', x.toFixed(1));
+      txt.setAttribute('y', (y + 4).toFixed(1));
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', hit ? '#6ee7b7' : '#94a3b8');
+      txt.setAttribute('font-size', '10.5');
+      txt.setAttribute('font-weight', '700');
+      txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+      txt.textContent = label;
+      overlaySvg.append(txt);
+    };
+
+    swings.forEach((s) => {
+      drawTargetTag(s.time, s.c1, s.hit1 ? 'Ц1 ✓' : 'Ц1 ✕', s.hit1);
+      drawTargetTag(s.time, s.c2, s.hit2 ? 'Ц2 ✓' : 'Ц2 ✕', s.hit2);
+    });
+  }
+
+  let rafId = 0;
+  function renderOverlays() {
+    rafId = 0;
+    while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
+    const st = getState ? getState() : null;
+    if (!st || !st.bars || st.bars.length < 16) return;
+
+    // A. Historical closed targets (when Ladder is ON)
+    renderHistoricalTargets(st.bars);
+
+    // B. Interactive breakout probability pills
+    renderBreakoutPills(st);
+
+    // C. Flat box overlay (when #thsP5Flat is ON)
+    if (flatCb && flatCb.checked) {
+      const box = detectFlatBox(st.bars);
+      if (box) {
+        const x1 = chart.timeScale().timeToCoordinate(box.startTime);
+        const x2 = chart.timeScale().timeToCoordinate(box.endTime);
+        const yTop = series.priceToCoordinate(box.hi);
+        const yBot = series.priceToCoordinate(box.lo);
+        if (![x1, x2, yTop, yBot].some((v) => v == null || !Number.isFinite(v))) {
+          const left = Math.min(x1, x2);
+          const width = Math.max(24, Math.abs(x2 - x1) + 12);
+          const top = Math.min(yTop, yBot);
+          const height = Math.max(12, Math.abs(yBot - yTop));
+
+          const rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('x', left.toFixed(1));
+          rect.setAttribute('y', top.toFixed(1));
+          rect.setAttribute('width', width.toFixed(1));
+          rect.setAttribute('height', height.toFixed(1));
+          rect.setAttribute('rx', '6');
+          rect.setAttribute('fill', 'rgba(96, 165, 250, 0.09)');
+          rect.setAttribute('stroke', 'rgba(125, 211, 252, 0.78)');
+          rect.setAttribute('stroke-width', '1.5');
+          rect.setAttribute('stroke-dasharray', '6 4');
+          overlaySvg.append(rect);
+
+          const tag = box.active ? 'Флэт' : 'Недавний флэт';
+          const label = `${tag} · ${box.len} св. · ${box.pct.toFixed(1)}%`;
+          const pillW = label.length * 7.2 + 20;
+          const pillY = Math.max(8, top - 24);
+          const pill = document.createElementNS(svgNS, 'rect');
+          pill.setAttribute('x', left.toFixed(1));
+          pill.setAttribute('y', pillY.toFixed(1));
+          pill.setAttribute('width', pillW.toFixed(1));
+          pill.setAttribute('height', '20');
+          pill.setAttribute('rx', '5');
+          pill.setAttribute('fill', 'rgba(15, 29, 48, 0.94)');
+          pill.setAttribute('stroke', 'rgba(125, 211, 252, 0.72)');
+          pill.setAttribute('stroke-width', '1');
+          overlaySvg.append(pill);
+
+          const txt = document.createElementNS(svgNS, 'text');
+          txt.setAttribute('x', (left + 10).toFixed(1));
+          txt.setAttribute('y', (pillY + 14).toFixed(1));
+          txt.setAttribute('fill', '#e0f2fe');
+          txt.setAttribute('font-size', '11.5');
+          txt.setAttribute('font-weight', '700');
+          txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+          txt.textContent = label;
+          overlaySvg.append(txt);
+        }
+      }
+    }
+  }
+
+  function scheduleAll() {
+    if (!rafId) rafId = requestAnimationFrame(() => {
+      renderOverlays();
       updateCountdownAndWatermark();
     });
   }
@@ -198,15 +446,18 @@
   if (flatCb) {
     flatCb.addEventListener('change', () => {
       try { localStorage.setItem(FLAT_KEY, flatCb.checked ? '1' : '0'); } catch {}
-      scheduleFlat();
+      scheduleAll();
     });
   }
+  if (optionsBox) {
+    optionsBox.addEventListener('change', scheduleAll);
+  }
 
-  try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleFlat); } catch {}
-  window.addEventListener('resize', scheduleFlat);
-  setInterval(scheduleFlat, 2000);
+  try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleAll); } catch {}
+  window.addEventListener('resize', scheduleAll);
+  setInterval(scheduleAll, 2000);
 
-  // 4. Add "Чистый график" & "Вернуть" buttons into ui2 layers panel after ui2 initializes
+  // 5. Add "Чистый график" & "Вернуть" buttons into ui2 layers panel after ui2 initializes
   function mountCleanChartButtons() {
     if (!optionsBox || optionsBox.querySelector('.ths-p5-clean-bar')) return;
     const searchInp = optionsBox.querySelector('.u2-layer-search');
@@ -239,7 +490,7 @@
         try { localStorage.setItem(SNAP_KEY, JSON.stringify(activeIds)); } catch {}
       }
       cbs.forEach((c) => setChecked(c, false));
-      scheduleFlat();
+      scheduleAll();
     });
 
     btnRestore.addEventListener('click', () => {
@@ -249,7 +500,7 @@
       const set = new Set(saved);
       const cbs = Array.from(optionsBox.querySelectorAll('input[type="checkbox"]'));
       cbs.forEach((c) => setChecked(c, set.has(c.id)));
-      scheduleFlat();
+      scheduleAll();
     });
 
     bar.append(btnClean, btnRestore);
@@ -258,7 +509,12 @@
 
   setTimeout(() => {
     mountCleanChartButtons();
-    scheduleFlat();
+    enableCrosshairLabels();
+    scheduleAll();
   }, 150);
-  setTimeout(mountCleanChartButtons, 600);
+  setTimeout(() => {
+    mountCleanChartButtons();
+    enableCrosshairLabels();
+    scheduleAll();
+  }, 800);
 })();
