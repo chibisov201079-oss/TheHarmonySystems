@@ -1,4 +1,4 @@
-/* THS RADAR LITE — Pack 5: Price-axis candle countdown, Clean Chart reset, Flat detector, Watermark */
+/* THS RADAR LITE — Pack 5: Countdown, Watermark, Flat Detector, Interactive Breakout Pills, Historical Targets */
 .ths-p5-countdown {
   position: absolute;
   right: 4px;
@@ -80,3 +80,34 @@
   background: rgba(34, 92, 152, 0.45);
   border-color: rgba(125, 211, 252, 0.8);
 }
+
+/* Interactive Breakout Probability Pills (hover / tap to expand stats) */
+.ths-p5-break-pill {
+  position: absolute;
+  right: 84px;
+  z-index: 19;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 700 11.5px/1.35 Inter, system-ui, sans-serif;
+  color: #fcd34d;
+  background: rgba(17, 23, 34, 0.94);
+  border: 1.5px solid rgba(245, 185, 66, 0.78);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  transition: border-color 140ms, background 140ms, box-shadow 140ms;
+}
+.ths-p5-break-pill:hover,
+.ths-p5-break-pill.is-open {
+  background: rgba(24, 30, 42, 0.98);
+  border-color: #fbbf24;
+  box-shadow: 0 4px 16px rgba(245, 185, 66, 0.3);
+  z-index: 25;
+}
+.ths-p5-break-pill .ths-p5-b-full { display: none; }
+.ths-p5-break-pill:hover .ths-p5-b-short,
+.ths-p5-break-pill.is-open .ths-p5-b-short { display: none; }
+.ths-p5-break-pill:hover .ths-p5-b-full,
+.ths-p5-break-pill.is-open .ths-p5-b-full { display: inline; }
