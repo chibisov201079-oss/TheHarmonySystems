@@ -253,13 +253,14 @@
       return;
     }
 
-    // Key 24-bar resistance & support (same reference window as levels)
+    // Key 28-bar resistance & support WITH anchor bar timestamps (moves with candles!)
     const closed = bars.slice(0, -1);
     const win = closed.slice(-28);
     let hi = -Infinity, lo = Infinity;
+    let hiTime = win[0].time, loTime = win[0].time;
     for (const b of win) {
-      if (b.high > hi) hi = b.high;
-      if (b.low < lo) lo = b.low;
+      if (b.high > hi) { hi = b.high; hiTime = b.time; }
+      if (b.low < lo) { lo = b.low; loTime = b.time; }
     }
     const lastClose = bars[bars.length - 1].close;
     const tf = st.tf || '1h';
@@ -282,59 +283,209 @@
       el.hidden = false;
     };
 
-    lastBreakMeta = { up: hi, dn: lo };
+    lastBreakMeta = { up: hi, dn: lo, hiTime, loTime, anchorTime: win[0].time };
     placePill(pillUp, hi, true);
     placePill(pillDn, lo, false);
   }
 
-  // Soft "обычно ход кончается здесь" exhaustion band (when Ladder is ON)
+  // Candle-anchored gradient zones: yellow exhaustion zone + green upper breakout zone + red lower breakout zone
   function renderExhaustionBand(bars) {
     const ladderCb = byId('thsP4Ladder');
-    if (!ladderCb || !ladderCb.checked || !bars || bars.length < 25) return;
+    const srCb = byId('sr');
+    const showZones = (ladderCb && ladderCb.checked) || (srCb && srCb.checked);
+    if (!showZones || !bars || bars.length < 25) return;
+
     const closed = bars.slice(0, -1);
     const win = closed.slice(-28);
     let hi = -Infinity, lo = Infinity;
+    let hiTime = win[0].time, loTime = win[0].time;
     for (const b of win) {
-      if (b.high > hi) hi = b.high;
-      if (b.low < lo) lo = b.low;
+      if (b.high > hi) { hi = b.high; hiTime = b.time; }
+      if (b.low < lo) { lo = b.low; loTime = b.time; }
     }
     const span = hi - lo;
     if (span <= 0) return;
-    // Typical exhaustion zone: 50%..78% of the recent move range
+
+    const xRight = Math.max(120, chartBox.clientWidth - 70);
+    const atr = Math.max(computeAtr(closed, 20), (hi + lo) * 0.004);
     const lastClose = bars[bars.length - 1].close;
-    const zTop = lo + span * 0.78;
-    const zBot = lo + span * 0.50;
-    const y1 = series.priceToCoordinate(zTop);
-    const y2 = series.priceToCoordinate(zBot);
-    if (y1 == null || y2 == null || !Number.isFinite(y1) || !Number.isFinite(y2)) return;
 
-    const top = Math.min(y1, y2);
-    const height = Math.max(10, Math.abs(y2 - y1));
-    const xStart = Math.max(40, Math.round(chartBox.clientWidth * 0.42));
-    const width = Math.max(80, chartBox.clientWidth - xStart - 72);
+    // SVG linear gradients (vertical fade, no boxy side borders)
+    const defs = document.createElementNS(svgNS, 'defs');
+    const mkGrad = (id, cTop, oTop, cBot, oBot) => {
+      const g = document.createElementNS(svgNS, 'linearGradient');
+      g.setAttribute('id', id);
+      g.setAttribute('x1', '0'); g.setAttribute('y1', '0');
+      g.setAttribute('x2', '0'); g.setAttribute('y2', '1');
+      const s1 = document.createElementNS(svgNS, 'stop');
+      s1.setAttribute('offset', '0%'); s1.setAttribute('stop-color', cTop); s1.setAttribute('stop-opacity', oTop);
+      const s2 = document.createElementNS(svgNS, 'stop');
+      s2.setAttribute('offset', '100%'); s2.setAttribute('stop-color', cBot); s2.setAttribute('stop-opacity', oBot);
+      g.append(s1, s2);
+      return g;
+    };
+    defs.append(
+      mkGrad('thsGoldZone', '#d4af6a', '0.11', '#d4af6a', '0.025'),
+      mkGrad('thsUpZone', '#18d49c', activeBreakDir === 'up' ? '0.16' : '0.075', '#18d49c', '0.01'),
+      mkGrad('thsDnZone', '#f24e63', '0.01', '#f24e63', activeBreakDir === 'dn' ? '0.16' : '0.075')
+    );
+    overlaySvg.append(defs);
 
-    const rect = document.createElementNS(svgNS, 'rect');
-    rect.setAttribute('x', xStart);
-    rect.setAttribute('y', top.toFixed(1));
-    rect.setAttribute('width', width);
-    rect.setAttribute('height', height.toFixed(1));
-    rect.setAttribute('fill', 'rgba(212, 175, 106, 0.065)');
-    rect.setAttribute('stroke', 'rgba(212, 175, 106, 0.28)');
-    rect.setAttribute('stroke-width', '1');
-    overlaySvg.append(rect);
+    const clampX = (t) => {
+      const c = chart.timeScale().timeToCoordinate(t);
+      if (c == null || !Number.isFinite(c)) return null;
+      return Math.max(0, Math.min(xRight - 10, c));
+    };
 
-    const inZone = lastClose >= zBot && lastClose <= zTop;
-    const txt = document.createElementNS(svgNS, 'text');
-    txt.setAttribute('x', xStart + 10);
-    txt.setAttribute('y', (top + 15).toFixed(1));
-    txt.setAttribute('fill', inZone ? 'rgba(245, 215, 140, 0.9)' : 'rgba(212, 175, 106, 0.68)');
-    txt.setAttribute('font-size', '11');
-    txt.setAttribute('font-weight', '600');
-    txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
-    txt.textContent = inZone
-      ? '✓ цена в зоне · обычно ход кончается здесь'
-      : 'зона завершения хода · обычно импульс затухает здесь';
-    overlaySvg.append(txt);
+    // 1. Yellow exhaustion zone anchored to the real impulse start candle
+    if (ladderCb && ladderCb.checked) {
+      const xStart = clampX(win[0].time);
+      const zTop = lo + span * 0.80;
+      const zBot = lo + span * 0.50;
+      const y1 = series.priceToCoordinate(zTop);
+      const y2 = series.priceToCoordinate(zBot);
+      if (xStart != null && xStart < xRight - 20 && y1 != null && y2 != null && Number.isFinite(y1) && Number.isFinite(y2)) {
+        const top = Math.min(y1, y2);
+        const h = Math.max(10, Math.abs(y2 - y1));
+        const w = xRight - xStart;
+
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', xStart.toFixed(1));
+        rect.setAttribute('y', top.toFixed(1));
+        rect.setAttribute('width', w.toFixed(1));
+        rect.setAttribute('height', h.toFixed(1));
+        rect.setAttribute('fill', 'url(#thsGoldZone)');
+        overlaySvg.append(rect);
+
+        // Clean top & bottom hairlines only (not a square box)
+        [top, top + h].forEach((yy) => {
+          const ln = document.createElementNS(svgNS, 'line');
+          ln.setAttribute('x1', xStart.toFixed(1));
+          ln.setAttribute('x2', xRight.toFixed(1));
+          ln.setAttribute('y1', yy.toFixed(1));
+          ln.setAttribute('y2', yy.toFixed(1));
+          ln.setAttribute('stroke', 'rgba(212, 175, 106, 0.34)');
+          ln.setAttribute('stroke-width', '1');
+          overlaySvg.append(ln);
+        });
+
+        // Origin diamond marker at anchor candle
+        const midY = top + h / 2;
+        const dm = document.createElementNS(svgNS, 'polygon');
+        dm.setAttribute('points', `${xStart},${midY - 4} ${xStart + 4},${midY} ${xStart},${midY + 4} ${xStart - 4},${midY}`);
+        dm.setAttribute('fill', '#e6c47a');
+        overlaySvg.append(dm);
+
+        const inZone = lastClose >= zBot && lastClose <= zTop;
+        const txt = document.createElementNS(svgNS, 'text');
+        txt.setAttribute('x', (xStart + 10).toFixed(1));
+        txt.setAttribute('y', (top + 15).toFixed(1));
+        txt.setAttribute('fill', inZone ? 'rgba(245, 215, 140, 0.92)' : 'rgba(212, 175, 106, 0.72)');
+        txt.setAttribute('font-size', '11');
+        txt.setAttribute('font-weight', '600');
+        txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+        txt.textContent = inZone
+          ? '✓ цена в зоне · обычно ход кончается здесь'
+          : 'зона завершения хода · обычно импульс затухает здесь';
+        overlaySvg.append(txt);
+      }
+    }
+
+    // 2. Green breakout zone ABOVE resistance hi (anchored to hiTime candle)
+    const xHi = clampX(hiTime);
+    const yHi = series.priceToCoordinate(hi);
+    const yHiTop = series.priceToCoordinate(hi + atr * 2.6);
+    if (xHi != null && xHi < xRight - 20 && yHi != null && Number.isFinite(yHi)) {
+      const zTopY = (yHiTop != null && Number.isFinite(yHiTop)) ? Math.max(4, Math.min(yHi - 12, yHiTop)) : Math.max(4, yHi - 48);
+      const zH = Math.max(10, yHi - zTopY);
+
+      const gRect = document.createElementNS(svgNS, 'rect');
+      gRect.setAttribute('x', xHi.toFixed(1));
+      gRect.setAttribute('y', zTopY.toFixed(1));
+      gRect.setAttribute('width', (xRight - xHi).toFixed(1));
+      gRect.setAttribute('height', zH.toFixed(1));
+      gRect.setAttribute('fill', 'url(#thsUpZone)');
+      overlaySvg.append(gRect);
+
+      // Anchor line from hi candle to right scale + circle marker on candle
+      const hiLn = document.createElementNS(svgNS, 'line');
+      hiLn.setAttribute('x1', xHi.toFixed(1));
+      hiLn.setAttribute('x2', xRight.toFixed(1));
+      hiLn.setAttribute('y1', yHi.toFixed(1));
+      hiLn.setAttribute('y2', yHi.toFixed(1));
+      hiLn.setAttribute('stroke', 'rgba(245, 185, 66, 0.85)');
+      hiLn.setAttribute('stroke-width', '1.4');
+      overlaySvg.append(hiLn);
+
+      const dot = document.createElementNS(svgNS, 'circle');
+      dot.setAttribute('cx', xHi.toFixed(1));
+      dot.setAttribute('cy', yHi.toFixed(1));
+      dot.setAttribute('r', '3.5');
+      dot.setAttribute('fill', '#f5b942');
+      overlaySvg.append(dot);
+
+      const lblX = Math.max(xHi + 10, xRight - ((ladderCb && ladderCb.checked) ? 395 : 215));
+      if (lblX > xHi + 6 && lblX < xRight - 80) {
+        const upTxt = document.createElementNS(svgNS, 'text');
+        upTxt.setAttribute('x', lblX.toFixed(1));
+        upTxt.setAttribute('y', (yHi - 8).toFixed(1));
+        upTxt.setAttribute('text-anchor', 'end');
+        upTxt.setAttribute('fill', 'rgba(52, 211, 153, 0.88)');
+        upTxt.setAttribute('font-size', '11');
+        upTxt.setAttribute('font-weight', '600');
+        upTxt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+        upTxt.textContent = 'если пробьёт ↑';
+        overlaySvg.append(upTxt);
+      }
+    }
+
+    // 3. Red breakout zone BELOW support lo (anchored to loTime candle)
+    const xLo = clampX(loTime);
+    const yLo = series.priceToCoordinate(lo);
+    const yLoBot = series.priceToCoordinate(lo - atr * 2.6);
+    if (xLo != null && xLo < xRight - 20 && yLo != null && Number.isFinite(yLo)) {
+      const maxY = chartBox.clientHeight - 32;
+      const zBotY = (yLoBot != null && Number.isFinite(yLoBot)) ? Math.min(maxY, Math.max(yLo + 12, yLoBot)) : Math.min(maxY, yLo + 48);
+      const zH = Math.max(10, zBotY - yLo);
+
+      const rRect = document.createElementNS(svgNS, 'rect');
+      rRect.setAttribute('x', xLo.toFixed(1));
+      rRect.setAttribute('y', yLo.toFixed(1));
+      rRect.setAttribute('width', (xRight - xLo).toFixed(1));
+      rRect.setAttribute('height', zH.toFixed(1));
+      rRect.setAttribute('fill', 'url(#thsDnZone)');
+      overlaySvg.append(rRect);
+
+      const loLn = document.createElementNS(svgNS, 'line');
+      loLn.setAttribute('x1', xLo.toFixed(1));
+      loLn.setAttribute('x2', xRight.toFixed(1));
+      loLn.setAttribute('y1', yLo.toFixed(1));
+      loLn.setAttribute('y2', yLo.toFixed(1));
+      loLn.setAttribute('stroke', 'rgba(245, 185, 66, 0.85)');
+      loLn.setAttribute('stroke-width', '1.4');
+      overlaySvg.append(loLn);
+
+      const dot = document.createElementNS(svgNS, 'circle');
+      dot.setAttribute('cx', xLo.toFixed(1));
+      dot.setAttribute('cy', yLo.toFixed(1));
+      dot.setAttribute('r', '3.5');
+      dot.setAttribute('fill', '#f5b942');
+      overlaySvg.append(dot);
+
+      const lblX = Math.max(xLo + 10, xRight - ((ladderCb && ladderCb.checked) ? 395 : 215));
+      if (lblX > xLo + 6 && lblX < xRight - 80) {
+        const dnTxt = document.createElementNS(svgNS, 'text');
+        dnTxt.setAttribute('x', lblX.toFixed(1));
+        dnTxt.setAttribute('y', (yLo + 16).toFixed(1));
+        dnTxt.setAttribute('text-anchor', 'end');
+        dnTxt.setAttribute('fill', 'rgba(251, 113, 133, 0.88)');
+        dnTxt.setAttribute('font-size', '11');
+        dnTxt.setAttribute('font-weight', '600');
+        dnTxt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+        dnTxt.textContent = 'если пробьёт ↓';
+        overlaySvg.append(dnTxt);
+      }
+    }
   }
 
   // Real empirical backtest on loaded closed candles of this coin (no hardcoded stats)
@@ -394,8 +545,10 @@
 
     const color = isUp ? '#34d399' : '#fb7185';
     const strokeCol = isUp ? 'rgba(52, 211, 153, 0.7)' : 'rgba(251, 113, 133, 0.7)';
-    const xRight = chartBox.clientWidth - 76;
-    const xLeft = Math.max(80, Math.round(chartBox.clientWidth * 0.48));
+    const xRight = chartBox.clientWidth - 70;
+    const anchorT = isUp ? lastBreakMeta.hiTime : lastBreakMeta.loTime;
+    const anchorCoord = anchorT != null ? chart.timeScale().timeToCoordinate(anchorT) : null;
+    const xLeft = (anchorCoord != null && Number.isFinite(anchorCoord)) ? Math.max(0, Math.min(xRight - 60, anchorCoord)) : Math.max(80, Math.round(chartBox.clientWidth * 0.45));
 
     mults.forEach((mult, idx) => {
       const targetPx = isUp ? (level + atr * mult) : (level - atr * mult);
@@ -627,6 +780,9 @@
   }
 
   try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleAll); } catch {}
+  try { chart.timeScale().subscribeVisibleTimeRangeChange(scheduleAll); } catch {}
+  chartBox.addEventListener('wheel', scheduleAll, { passive: true });
+  chartBox.addEventListener('pointermove', (e) => { if (e.buttons) scheduleAll(); }, { passive: true });
   window.addEventListener('resize', scheduleAll);
   setInterval(scheduleAll, 2000);
 
