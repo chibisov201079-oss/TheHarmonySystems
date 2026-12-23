@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://api.hyperliquid.xyz; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://api.hyperliquid.xyz https://mc.yandex.ru https://*.yandex.ru; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru; img-src 'self' data: blob: https://mc.yandex.ru https://*.yandex.ru; frame-src https://mc.yandex.ru; object-src 'none'; base-uri 'none'">
 <title>ARGUS PRO v1.3 • Сканер систем THS</title>
 <style>
   :root{
@@ -685,5 +685,6 @@
   loadData();
 })();
 </script>
+<script defer src="ym-lite.js?v=1"></script>
 </body>
 </html>
