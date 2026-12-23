@@ -2,14 +2,18 @@
 (() => {
   const byId = (id) => document.getElementById(id);
   const api = window.__THS_RADAR__;
-  const plot = document.querySelector('#terminal .plot');
   const optionsBox = byId('options');
   const chartBox = byId('chart');
-  if (!api || !plot || !chartBox) return;
+  if (!api || !chartBox) return;
 
   const { chart, series, getState } = api;
   const FLAT_KEY = 'ths_p5_flat_on';
   const SNAP_KEY = 'ths_p5_clean_snapshot_v1';
+
+  // Ensure #chart is the positioning container for overlays
+  if (getComputedStyle(chartBox).position === 'static') {
+    chartBox.style.position = 'relative';
+  }
 
   // 1. Register "Флэт · боковик" checkbox in #options BEFORE ui2.js runs
   let flatCb = byId('thsP5Flat');
@@ -23,15 +27,15 @@
     optionsBox.append(lbl);
   }
 
-  // 2. Price-axis candle close countdown badge + subtle THS watermark
+  // 2. Price-axis candle close countdown badge + subtle THS watermark inside #chart
   const cdBadge = document.createElement('div');
   cdBadge.className = 'ths-p5-countdown';
   cdBadge.hidden = true;
-  plot.append(cdBadge);
+  chartBox.append(cdBadge);
 
   const wmEl = document.createElement('div');
   wmEl.className = 'ths-p5-watermark';
-  plot.append(wmEl);
+  chartBox.append(wmEl);
 
   const TF_SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
   function formatCountdown(tf) {
@@ -59,7 +63,7 @@
     }
     const last = bars[bars.length - 1];
     const y = series.priceToCoordinate(last.close);
-    if (y == null || !Number.isFinite(y) || y < 8 || y > chartBox.clientHeight - 48) {
+    if (y == null || !Number.isFinite(y) || y < 8 || y > chartBox.clientHeight - 52) {
       cdBadge.hidden = true;
       return;
     }
@@ -70,19 +74,19 @@
 
   setInterval(updateCountdownAndWatermark, 1000);
 
-  // 3. Flat / consolidation box detector overlay (#thsP5Flat)
+  // 3. Flat / consolidation box detector overlay inside #chart (#thsP5Flat)
   const svgNS = 'http://www.w3.org/2000/svg';
   const flatSvg = document.createElementNS(svgNS, 'svg');
   flatSvg.setAttribute('class', 'ths-p5-flat-svg');
-  plot.append(flatSvg);
+  chartBox.append(flatSvg);
 
   function detectFlatBox(bars) {
-    if (!bars || bars.length < 18) return null;
+    if (!bars || bars.length < 16) return null;
     const closed = bars.slice(0, -1);
     const n = closed.length;
-    // Compute ATR(14) on recent bars
+
     let atrSum = 0;
-    const atrStart = Math.max(1, n - 14);
+    const atrStart = Math.max(1, n - 20);
     for (let i = atrStart; i < n; i++) {
       const tr = Math.max(
         closed[i].high - closed[i].low,
@@ -93,29 +97,36 @@
     }
     const atr = atrSum / Math.max(1, n - atrStart);
 
-    // Search longest recent consolidation ending at latest closed bar (10..48 bars)
-    let best = null;
-    for (let len = 10; len <= Math.min(48, n - 2); len++) {
-      const slice = closed.slice(n - len);
-      let hi = -Infinity, lo = Infinity;
-      for (const b of slice) {
-        if (b.high > hi) hi = b.high;
-        if (b.low < lo) lo = b.low;
+    // First look for active flat ending at latest bar; if price just broke out, find the most recent flat within last 35 bars
+    const maxShift = Math.min(35, Math.max(0, n - 14));
+    for (let shift = 0; shift <= maxShift; shift++) {
+      const endIdx = n - 1 - shift;
+      let bestAtEnd = null;
+      const maxLen = Math.min(48, endIdx);
+      for (let len = 10; len <= maxLen; len++) {
+        const startIdx = endIdx - len + 1;
+        let hi = -Infinity, lo = Infinity;
+        for (let k = startIdx; k <= endIdx; k++) {
+          if (closed[k].high > hi) hi = closed[k].high;
+          if (closed[k].low < lo) lo = closed[k].low;
+        }
+        const mid = (hi + lo) / 2;
+        if (mid <= 0) continue;
+        const span = hi - lo;
+        const pct = (span / mid) * 100;
+        const maxSpan = Math.max(mid * 0.032, atr * 4.2);
+        if (span <= maxSpan && pct <= 7.5) {
+          bestAtEnd = {
+            startTime: closed[startIdx].time,
+            endTime: closed[endIdx].time,
+            hi, lo, len, pct,
+            active: shift === 0
+          };
+        }
       }
-      const mid = (hi + lo) / 2;
-      if (mid <= 0) continue;
-      const span = hi - lo;
-      const pct = (span / mid) * 100;
-      const maxSpan = Math.max(mid * 0.028, atr * 3.4);
-      if (span <= maxSpan && pct <= 6.5) {
-        best = {
-          startTime: slice[0].time,
-          endTime: closed[n - 1].time,
-          hi, lo, len, pct
-        };
-      }
+      if (bestAtEnd && bestAtEnd.len >= 12) return bestAtEnd;
     }
-    return best;
+    return null;
   }
 
   let flatRaf = 0;
@@ -124,7 +135,7 @@
     while (flatSvg.firstChild) flatSvg.removeChild(flatSvg.firstChild);
     if (!flatCb || !flatCb.checked) return;
     const st = getState ? getState() : null;
-    if (!st || !st.bars || st.bars.length < 18) return;
+    if (!st || !st.bars || st.bars.length < 16) return;
     const box = detectFlatBox(st.bars);
     if (!box) return;
 
@@ -135,7 +146,7 @@
     if ([x1, x2, yTop, yBot].some((v) => v == null || !Number.isFinite(v))) return;
 
     const left = Math.min(x1, x2);
-    const width = Math.max(24, Math.abs(x2 - x1) + 18);
+    const width = Math.max(24, Math.abs(x2 - x1) + 12);
     const top = Math.min(yTop, yBot);
     const height = Math.max(12, Math.abs(yBot - yTop));
 
@@ -145,14 +156,15 @@
     rect.setAttribute('width', width.toFixed(1));
     rect.setAttribute('height', height.toFixed(1));
     rect.setAttribute('rx', '6');
-    rect.setAttribute('fill', 'rgba(96, 165, 250, 0.085)');
-    rect.setAttribute('stroke', 'rgba(125, 211, 252, 0.72)');
-    rect.setAttribute('stroke-width', '1.4');
+    rect.setAttribute('fill', 'rgba(96, 165, 250, 0.09)');
+    rect.setAttribute('stroke', 'rgba(125, 211, 252, 0.78)');
+    rect.setAttribute('stroke-width', '1.5');
     rect.setAttribute('stroke-dasharray', '6 4');
     flatSvg.append(rect);
 
-    const label = `Флэт · ${box.len} св. · ${box.pct.toFixed(1)}%`;
-    const pillW = label.length * 7.2 + 18;
+    const tag = box.active ? 'Флэт' : 'Недавний флэт';
+    const label = `${tag} · ${box.len} св. · ${box.pct.toFixed(1)}%`;
+    const pillW = label.length * 7.2 + 20;
     const pillY = Math.max(8, top - 24);
     const pill = document.createElementNS(svgNS, 'rect');
     pill.setAttribute('x', left.toFixed(1));
@@ -160,13 +172,13 @@
     pill.setAttribute('width', pillW.toFixed(1));
     pill.setAttribute('height', '20');
     pill.setAttribute('rx', '5');
-    pill.setAttribute('fill', 'rgba(15, 29, 48, 0.92)');
-    pill.setAttribute('stroke', 'rgba(125, 211, 252, 0.65)');
+    pill.setAttribute('fill', 'rgba(15, 29, 48, 0.94)');
+    pill.setAttribute('stroke', 'rgba(125, 211, 252, 0.72)');
     pill.setAttribute('stroke-width', '1');
     flatSvg.append(pill);
 
     const txt = document.createElementNS(svgNS, 'text');
-    txt.setAttribute('x', (left + 9).toFixed(1));
+    txt.setAttribute('x', (left + 10).toFixed(1));
     txt.setAttribute('y', (pillY + 14).toFixed(1));
     txt.setAttribute('fill', '#e0f2fe');
     txt.setAttribute('font-size', '11.5');
@@ -192,7 +204,7 @@
 
   try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleFlat); } catch {}
   window.addEventListener('resize', scheduleFlat);
-  setInterval(scheduleFlat, 2500);
+  setInterval(scheduleFlat, 2000);
 
   // 4. Add "Чистый график" & "Вернуть" buttons into ui2 layers panel after ui2 initializes
   function mountCleanChartButtons() {
