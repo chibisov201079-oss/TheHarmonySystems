@@ -9,6 +9,7 @@
   const { chart, series, getState, fmt } = api;
   const FLAT_KEY = 'ths_p5_flat_on';
   const SRZ_KEY = 'ths_p5_srz_on';
+  const HTF_IMP_KEY = 'ths_p5_htf_imp_on';
   const SNAP_KEY = 'ths_p5_clean_snapshot_v1';
 
   const fmtPx = (n) => {
@@ -63,12 +64,28 @@
     lbl.append(srzCb, document.createTextNode(' Зоны S/R (THS)'));
     optionsBox.append(lbl);
   }
+  // 1c. Register "Импульсы старшего ТФ" checkbox in #options BEFORE ui2.js runs
+  let htfImpCb = byId('thsP5HtfImpulse');
+  if (optionsBox && !htfImpCb) {
+    const lbl = document.createElement('label');
+    htfImpCb = document.createElement('input');
+    htfImpCb.type = 'checkbox';
+    htfImpCb.id = 'thsP5HtfImpulse';
+    try { htfImpCb.checked = localStorage.getItem(HTF_IMP_KEY) === '1'; } catch {}
+    lbl.append(htfImpCb, document.createTextNode(' Импульсы старшего ТФ'));
+    optionsBox.append(lbl);
+  }
 
   // 2. Price-axis candle close countdown badge + subtle THS watermark inside #chart
   const cdBadge = document.createElement('div');
   cdBadge.className = 'ths-p5-countdown';
   cdBadge.hidden = true;
   chartBox.append(cdBadge);
+
+  const htfLegend = document.createElement('div');
+  htfLegend.className = 'ths-p5-htf-legend';
+  htfLegend.hidden = true;
+  chartBox.append(htfLegend);
 
   const wmEl = document.createElement('div');
   wmEl.className = 'ths-p5-watermark';
@@ -847,15 +864,348 @@
       overlaySvg.append(txt);
     });
   }
+  // 4e. Higher-Timeframe (HTF) Impulse Candles & Live Zones
+  const HTF_CFG = {
+    '15m': { label: '4H', sec: 14400, minBars: 8, week: false },
+    '1h':  { label: '1D', sec: 86400, minBars: 12, week: false },
+    '4h':  { label: '1D', sec: 86400, minBars: 4, week: false },
+    '1d':  { label: '1W', sec: 604800, minBars: 4, week: true }
+  };
+
+  function medianNum(arr) {
+    if (!arr.length) return 0;
+    const s = arr.slice().sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+
+  function htfBucketStart(secTs, cfg) {
+    if (cfg.week) {
+      // Align weekly buckets to Monday 00:00 UTC (1970-01-01 was Thursday = +4d offset)
+      return Math.floor((secTs - 345600) / 604800) * 604800 + 345600;
+    }
+    return Math.floor(secTs / cfg.sec) * cfg.sec;
+  }
+
+  function computeHtfImpulses(bars, tf) {
+    const cfg = HTF_CFG[tf] || HTF_CFG['1h'];
+    if (!bars || bars.length < 20) return { cfg, boxes: [], liveCount: 0, absorbedCount: 0 };
+
+    const map = new Map();
+    const lastIdx = bars.length - 1;
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i];
+      const t = Number(b.time);
+      if (!Number.isFinite(t)) continue;
+      const key = htfBucketStart(t, cfg);
+      let box = map.get(key);
+      if (!box) {
+        box = {
+          key,
+          startTime: t,
+          endTime: t,
+          startIdx: i,
+          endIdx: i,
+          open: b.open,
+          high: b.high,
+          low: b.low,
+          close: b.close,
+          volume: Number(b.volume || 0),
+          count: 1,
+          isCurrent: i === lastIdx
+        };
+        map.set(key, box);
+      } else {
+        box.endTime = t;
+        box.endIdx = i;
+        if (b.high > box.high) box.high = b.high;
+        if (b.low < box.low) box.low = b.low;
+        box.close = b.close;
+        box.volume += Number(b.volume || 0);
+        box.count += 1;
+        if (i === lastIdx) box.isCurrent = true;
+      }
+    }
+
+    const boxes = Array.from(map.values()).sort((a, b) => a.key - b.key);
+    const closedFull = boxes.filter((b) => !b.isCurrent && b.count >= cfg.minBars);
+    if (closedFull.length < 3) return { cfg, boxes: [], liveCount: 0, absorbedCount: 0 };
+
+    const bodies = closedFull.map((b) => Math.abs(b.close - b.open));
+    const vols = closedFull.map((b) => b.volume).filter((v) => v > 0);
+    const medBody = Math.max(medianNum(bodies), 1e-12);
+    const medVol = vols.length >= 3 ? medianNum(vols) : 0;
+
+    let liveCount = 0;
+    let absorbedCount = 0;
+
+    boxes.forEach((b) => {
+      b.body = Math.abs(b.close - b.open);
+      b.range = Math.max(b.high - b.low, 1e-12);
+      b.bodyRatio = b.body / b.range;
+      b.dir = b.close >= b.open ? 1 : -1;
+      b.strength = b.body / medBody;
+      b.volRatio = medVol > 0 ? b.volume / medVol : 1;
+      b.isImpulse = false;
+      b.absorbed = false;
+
+      if (b.isCurrent || b.count < cfg.minBars) return;
+
+      const strongBody = b.strength >= 1.25 && b.bodyRatio >= 0.48;
+      const volOk = medVol <= 0 || b.volRatio >= 1.1 || b.strength >= 1.65;
+      if (strongBody && volOk) {
+        b.isImpulse = true;
+        // Honest absorption check on subsequent closed candles only
+        for (let k = b.endIdx + 1; k < lastIdx; k++) {
+          const c = bars[k].close;
+          if ((b.dir > 0 && c < b.open) || (b.dir < 0 && c > b.open)) {
+            b.absorbed = true;
+            break;
+          }
+        }
+        if (b.absorbed) absorbedCount++;
+        else liveCount++;
+      }
+    });
+
+    return { cfg, boxes, liveCount, absorbedCount };
+  }
+
+  function renderHtfImpulses(st) {
+    if (!htfImpCb || !htfImpCb.checked) {
+      htfLegend.hidden = true;
+      return;
+    }
+    const { cfg, boxes, liveCount, absorbedCount } = computeHtfImpulses(st.bars, st.tf);
+    if (!boxes.length) {
+      htfLegend.hidden = true;
+      return;
+    }
+
+    const isLight = document.body.getAttribute('data-ths-mode') === 'light';
+    const chartW = chartBox.clientWidth || 800;
+    const xRight = Math.max(120, chartW - 68);
+    const curPx = st.bars.at(-1).close;
+    const tfSec = TF_SEC[st.tf] || 3600;
+    const barStepPx = (() => {
+      if (st.bars.length < 2) return 6;
+      const xa = chart.timeScale().timeToCoordinate(st.bars[st.bars.length - 2].time);
+      const xb = chart.timeScale().timeToCoordinate(st.bars[st.bars.length - 1].time);
+      return (xa != null && xb != null && xb > xa) ? Math.max(2, Math.min(24, xb - xa)) : 6;
+    })();
+
+    const liveBull = boxes.filter((b) => b.isImpulse && !b.absorbed && b.dir > 0).length;
+    const liveBear = boxes.filter((b) => b.isImpulse && !b.absorbed && b.dir < 0).length;
+    htfLegend.textContent = `⊞ Импульсы ${cfg.label} · живых: ${liveCount} (${liveBull}↑ / ${liveBear}↓) · поглощ.: ${absorbedCount}`;
+    htfLegend.hidden = false;
+
+    // 1. Draw all HTF boxes (ordinary gray, absorbed dimmed, live bright)
+    boxes.forEach((b) => {
+      const x1Raw = chart.timeScale().timeToCoordinate(b.startTime);
+      const x2Raw = chart.timeScale().timeToCoordinate(b.endTime);
+      if (x1Raw == null && x2Raw == null) return;
+      const leftRaw = x1Raw != null ? x1Raw - barStepPx * 0.42 : (x2Raw - Math.max(12, b.count * barStepPx));
+      const rightRaw = x2Raw != null ? x2Raw + barStepPx * 0.42 : (x1Raw + Math.max(12, b.count * barStepPx));
+      if (rightRaw < 0 || leftRaw > xRight) return;
+
+      const left = Math.max(0, leftRaw);
+      const right = Math.min(xRight, rightRaw);
+      const width = Math.max(4, right - left);
+
+      const yOpen = series.priceToCoordinate(b.open);
+      const yClose = series.priceToCoordinate(b.close);
+      const yHigh = series.priceToCoordinate(b.high);
+      const yLow = series.priceToCoordinate(b.low);
+      if ([yOpen, yClose, yHigh, yLow].some((v) => v == null || !Number.isFinite(v))) return;
+
+      const bodyTop = Math.min(yOpen, yClose);
+      const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+      const midX = (left + right) / 2;
+
+      let fillCol, strokeCol, wickCol, strokeW = '1', dash = '';
+      if (!b.isImpulse) {
+        fillCol = isLight ? 'rgba(100, 116, 139, 0.05)' : 'rgba(148, 163, 184, 0.045)';
+        strokeCol = isLight ? 'rgba(100, 116, 139, 0.24)' : 'rgba(148, 163, 184, 0.22)';
+        wickCol = isLight ? 'rgba(100, 116, 139, 0.28)' : 'rgba(148, 163, 184, 0.26)';
+      } else if (b.absorbed) {
+        fillCol = b.dir > 0 ? 'rgba(52, 211, 153, 0.05)' : 'rgba(248, 113, 113, 0.05)';
+        strokeCol = b.dir > 0 ? 'rgba(52, 211, 153, 0.34)' : 'rgba(248, 113, 113, 0.34)';
+        wickCol = strokeCol;
+        dash = '4 3';
+      } else {
+        fillCol = b.dir > 0
+          ? (isLight ? 'rgba(16, 185, 129, 0.16)' : 'rgba(52, 211, 153, 0.16)')
+          : (isLight ? 'rgba(239, 68, 68, 0.16)' : 'rgba(248, 113, 113, 0.16)');
+        strokeCol = b.dir > 0 ? (isLight ? '#059669' : '#34d399') : (isLight ? '#dc2626' : '#f87171');
+        wickCol = strokeCol;
+        strokeW = '1.6';
+      }
+
+      // Upper & lower wicks
+      if (yHigh < bodyTop - 1) {
+        const wUp = document.createElementNS(svgNS, 'line');
+        wUp.setAttribute('x1', midX.toFixed(1));
+        wUp.setAttribute('x2', midX.toFixed(1));
+        wUp.setAttribute('y1', yHigh.toFixed(1));
+        wUp.setAttribute('y2', bodyTop.toFixed(1));
+        wUp.setAttribute('stroke', wickCol);
+        wUp.setAttribute('stroke-width', b.isImpulse && !b.absorbed ? '1.4' : '1');
+        overlaySvg.append(wUp);
+      }
+      if (yLow > bodyTop + bodyH + 1) {
+        const wDn = document.createElementNS(svgNS, 'line');
+        wDn.setAttribute('x1', midX.toFixed(1));
+        wDn.setAttribute('x2', midX.toFixed(1));
+        wDn.setAttribute('y1', (bodyTop + bodyH).toFixed(1));
+        wDn.setAttribute('y2', yLow.toFixed(1));
+        wDn.setAttribute('stroke', wickCol);
+        wDn.setAttribute('stroke-width', b.isImpulse && !b.absorbed ? '1.4' : '1');
+        overlaySvg.append(wDn);
+      }
+
+      // Candle body box
+      const rect = document.createElementNS(svgNS, 'rect');
+      rect.setAttribute('x', left.toFixed(1));
+      rect.setAttribute('y', bodyTop.toFixed(1));
+      rect.setAttribute('width', width.toFixed(1));
+      rect.setAttribute('height', bodyH.toFixed(1));
+      rect.setAttribute('rx', '2');
+      rect.setAttribute('fill', fillCol);
+      rect.setAttribute('stroke', strokeCol);
+      rect.setAttribute('stroke-width', strokeW);
+      if (dash) rect.setAttribute('stroke-dasharray', dash);
+      overlaySvg.append(rect);
+
+      // Base line & marker for impulses
+      if (b.isImpulse) {
+        if (!b.absorbed) {
+          const baseLn = document.createElementNS(svgNS, 'line');
+          baseLn.setAttribute('x1', left.toFixed(1));
+          baseLn.setAttribute('x2', right.toFixed(1));
+          baseLn.setAttribute('y1', yOpen.toFixed(1));
+          baseLn.setAttribute('y2', yOpen.toFixed(1));
+          baseLn.setAttribute('stroke', strokeCol);
+          baseLn.setAttribute('stroke-width', '2.6');
+          overlaySvg.append(baseLn);
+
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('cx', right.toFixed(1));
+          dot.setAttribute('cy', yOpen.toFixed(1));
+          dot.setAttribute('r', '3.4');
+          dot.setAttribute('fill', strokeCol);
+          overlaySvg.append(dot);
+        } else {
+          // Hollow circle marks an absorbed impulse
+          const ring = document.createElementNS(svgNS, 'circle');
+          ring.setAttribute('cx', right.toFixed(1));
+          ring.setAttribute('cy', yOpen.toFixed(1));
+          ring.setAttribute('r', '3');
+          ring.setAttribute('fill', 'none');
+          ring.setAttribute('stroke', strokeCol);
+          ring.setAttribute('stroke-width', '1.3');
+          overlaySvg.append(ring);
+        }
+      }
+    });
+
+    // 2. Live Impulse Zones Map (up to 2 nearest live bear above + 2 nearest live bull below)
+    const liveAll = boxes.filter((b) => b.isImpulse && !b.absorbed);
+    const liveAbove = liveAll
+      .filter((b) => b.open >= curPx)
+      .sort((a, b) => Math.abs(a.open - curPx) - Math.abs(b.open - curPx))
+      .slice(0, 2);
+    const liveBelow = liveAll
+      .filter((b) => b.open < curPx)
+      .sort((a, b) => Math.abs(a.open - curPx) - Math.abs(b.open - curPx))
+      .slice(0, 2);
+    const liveZones = [...liveAbove, ...liveBelow];
+    const usedPillY = [];
+
+    liveZones.forEach((b) => {
+      const yBase = series.priceToCoordinate(b.open);
+      const zoneInnerPx = b.open + b.dir * (b.body * 0.22);
+      const yInner = series.priceToCoordinate(zoneInnerPx);
+      if (yBase == null || yInner == null || !Number.isFinite(yBase) || !Number.isFinite(yInner)) return;
+
+      const x2Raw = chart.timeScale().timeToCoordinate(b.endTime);
+      const xStart = x2Raw != null ? Math.max(0, Math.min(xRight - 30, x2Raw + barStepPx * 0.42)) : 0;
+      const zTop = Math.min(yBase, yInner);
+      const zH = Math.max(4, Math.abs(yInner - yBase));
+      const isBull = b.dir > 0;
+      const bandFill = isBull ? 'rgba(52, 211, 153, 0.11)' : 'rgba(248, 113, 113, 0.11)';
+      const lineCol = isBull ? (isLight ? '#059669' : '#34d399') : (isLight ? '#dc2626' : '#f87171');
+
+      // Soft horizontal live zone ray to right edge
+      const ray = document.createElementNS(svgNS, 'rect');
+      ray.setAttribute('x', xStart.toFixed(1));
+      ray.setAttribute('y', zTop.toFixed(1));
+      ray.setAttribute('width', Math.max(10, xRight - xStart).toFixed(1));
+      ray.setAttribute('height', zH.toFixed(1));
+      ray.setAttribute('fill', bandFill);
+      overlaySvg.append(ray);
+
+      const baseRay = document.createElementNS(svgNS, 'line');
+      baseRay.setAttribute('x1', xStart.toFixed(1));
+      baseRay.setAttribute('x2', xRight.toFixed(1));
+      baseRay.setAttribute('y1', yBase.toFixed(1));
+      baseRay.setAttribute('y2', yBase.toFixed(1));
+      baseRay.setAttribute('stroke', lineCol);
+      baseRay.setAttribute('stroke-width', '1.1');
+      baseRay.setAttribute('stroke-opacity', '0.72');
+      overlaySvg.append(baseRay);
+
+      // Right-aligned % distance & price pill (collision-avoidant)
+      let pillY = yBase;
+      while (usedPillY.some((yy) => Math.abs(yy - pillY) < 20)) {
+        pillY += isBull ? 20 : -20;
+      }
+      usedPillY.push(pillY);
+
+      const distPct = ((b.open - curPx) / curPx) * 100;
+      const sign = distPct >= 0 ? '+' : '';
+      const label = `${sign}${distPct.toFixed(1)}% · ${fmtPx(b.open)}`;
+      const pillW = label.length * 6.5 + 14;
+      const pillX = Math.max(8, xRight - pillW - 6);
+
+      const pill = document.createElementNS(svgNS, 'rect');
+      pill.setAttribute('x', pillX.toFixed(1));
+      pill.setAttribute('y', (pillY - 9.5).toFixed(1));
+      pill.setAttribute('width', pillW.toFixed(1));
+      pill.setAttribute('height', '19');
+      pill.setAttribute('rx', '9.5');
+      pill.setAttribute('fill', isBull ? 'rgba(6, 78, 59, 0.92)' : 'rgba(127, 29, 29, 0.92)');
+      pill.setAttribute('stroke', lineCol);
+      pill.setAttribute('stroke-width', '1');
+      overlaySvg.append(pill);
+
+      const txt = document.createElementNS(svgNS, 'text');
+      txt.setAttribute('x', (pillX + pillW / 2).toFixed(1));
+      txt.setAttribute('y', (pillY + 3.8).toFixed(1));
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', isBull ? '#d1fae5' : '#fee2e2');
+      txt.setAttribute('font-size', '10.5');
+      txt.setAttribute('font-weight', '700');
+      txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+      txt.textContent = label;
+      overlaySvg.append(txt);
+    });
+  }
+
   let rafId = 0;
   function renderOverlays() {
     rafId = 0;
     while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
     const st = getState ? getState() : null;
-    if (!st || !st.bars || st.bars.length < 16) return;
+    if (!st || !st.bars || st.bars.length < 16) {
+      htfLegend.hidden = true;
+      return;
+    }
 
     // A-1. Soft S/R Demand & Supply zones (when #thsP5SRZones is ON)
     renderSoftSRZones(st.bars);
+
+    // A-0.5. Higher-Timeframe Impulse Candles & Live Zones (when #thsP5HtfImpulse is ON)
+    renderHtfImpulses(st);
 
     // A0. Soft move exhaustion band (when Ladder is ON)
     renderExhaustionBand(st.bars);
@@ -938,6 +1288,12 @@
   if (srzCb) {
     srzCb.addEventListener('change', () => {
       try { localStorage.setItem(SRZ_KEY, srzCb.checked ? '1' : '0'); } catch {}
+      scheduleAll();
+    });
+  }
+  if (htfImpCb) {
+    htfImpCb.addEventListener('change', () => {
+      try { localStorage.setItem(HTF_IMP_KEY, htfImpCb.checked ? '1' : '0'); } catch {}
       scheduleAll();
     });
   }
