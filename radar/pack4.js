@@ -110,7 +110,7 @@
   const smartPill = el('span', { class: 'ths-p4-smart-pill', hidden: '' }, [smartText, smartAlertBtn, smartClearBtn]);
 
 
-  function downloadChartPng() {
+  async function downloadChartPng() {
     try {
       const shot = chart.takeScreenshot();
       if (!shot || !shot.width || !shot.height) {
@@ -147,14 +147,54 @@
         const m = ctx.measureText(pxTxt);
         ctx.fillText(pxTxt, out.width - m.width - 16, 27);
       }
-      // Chart body + active drawings + frosted-glass target pills
+      // Chart body + pack5 SVG overlays (HTF impulses, S/R zones, flat, targets) + active drawings
       ctx.drawImage(shot, 0, headH);
+      const cw = chartBox.clientWidth || shot.width;
+      const ch = chartBox.clientHeight || shot.height;
+      const p5Svg = chartBox.querySelector('svg.ths-p5-flat-svg');
+      if (p5Svg && p5Svg.childNodes.length) {
+        try {
+          const clone = p5Svg.cloneNode(true);
+          clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          clone.setAttribute('width', String(cw));
+          clone.setAttribute('height', String(ch));
+          clone.setAttribute('viewBox', `0 0 ${cw} ${ch}`);
+          const xml = new XMLSerializer().serializeToString(clone);
+          const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+          await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              ctx.drawImage(img, 0, headH, shot.width, shot.height);
+              resolve();
+            };
+            img.onerror = () => resolve();
+            img.src = svgUrl;
+          });
+        } catch {}
+      }
+      const htfLeg = chartBox.querySelector('.ths-p5-htf-legend');
+      if (htfLeg && !htfLeg.hidden && htfLeg.textContent) {
+        const sx = shot.width / cw;
+        const sy = shot.height / ch;
+        ctx.save();
+        ctx.translate(0, headH);
+        ctx.scale(sx, sy);
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        const txt = htfLeg.textContent.trim();
+        const tw = ctx.measureText(txt).width + 18;
+        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(13, 21, 34, 0.88)';
+        ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.2)' : 'rgba(96, 195, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(10, 8, tw, 22);
+        ctx.strokeRect(10, 8, tw, 22);
+        ctx.fillStyle = isLight ? '#0f172a' : '#dbeafe';
+        ctx.fillText(txt, 19, 23);
+        ctx.restore();
+      }
       if (typeof window.__THS_DRAW_ON_CANVAS__ === 'function') {
         try { window.__THS_DRAW_ON_CANVAS__(ctx, 0, headH, shot.width, shot.height); } catch {}
       }
       if (p4GlassData && p4GlassData.length) {
-        const cw = chartBox.clientWidth || shot.width;
-        const ch = chartBox.clientHeight || shot.height;
         const sx = shot.width / cw;
         const sy = shot.height / ch;
         const items = [];
