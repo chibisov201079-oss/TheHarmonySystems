@@ -864,13 +864,59 @@
       overlaySvg.append(txt);
     });
   }
-  // 4e. Higher-Timeframe (HTF) Impulse Candles & Live Zones
+  // 4e. Higher-Timeframe (HTF) Impulse Candles & Live Zones (deep 180-bar Hyperliquid history)
   const HTF_CFG = {
-    '15m': { label: '4H', sec: 14400, minBars: 8, week: false },
-    '1h':  { label: '1D', sec: 86400, minBars: 12, week: false },
-    '4h':  { label: '1D', sec: 86400, minBars: 4, week: false },
-    '1d':  { label: '1W', sec: 604800, minBars: 4, week: true }
+    '15m': { label: '4H', interval: '4h', sec: 14400, count: 180, minBars: 8, week: false },
+    '1h':  { label: '1D', interval: '1d', sec: 86400, count: 180, minBars: 12, week: false },
+    '4h':  { label: '1D', interval: '1d', sec: 86400, count: 180, minBars: 4, week: false },
+    '1d':  { label: '1W', interval: '1w', sec: 604800, count: 104, minBars: 4, week: true }
   };
+
+  const htfCache = new Map(); // key: `${coin}_${interval}` -> { ts, bars, loading, failed }
+  const HTF_TTL_MS = 5 * 60 * 1000;
+
+  function ensureHtfBars(coin, cfg) {
+    if (!coin || !cfg) return null;
+    const key = `${coin}_${cfg.interval}`;
+    const entry = htfCache.get(key);
+    const now = Date.now();
+    if (entry && entry.bars && now - entry.ts < HTF_TTL_MS) return entry.bars;
+    if (entry && entry.loading) return entry.bars || null;
+    if (entry && entry.failed && now - entry.ts < 30000) return entry.bars || null;
+
+    const next = { ts: now, bars: entry ? entry.bars : null, loading: true, failed: false };
+    htfCache.set(key, next);
+    const endTime = now;
+    const startTime = endTime - cfg.count * cfg.sec * 1000;
+
+    fetch('https://api.hyperliquid.xyz/info', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'candleSnapshot',
+        req: { coin, interval: cfg.interval, startTime, endTime }
+      })
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((raw) => {
+        if (!Array.isArray(raw) || raw.length < 5) throw new Error('empty');
+        const parsed = raw.map((c) => ({
+          time: Math.floor(Number(c.t) / 1000),
+          open: Number(c.o),
+          high: Number(c.h),
+          low: Number(c.l),
+          close: Number(c.c),
+          volume: Number(c.v || 0)
+        })).filter((b) => Number.isFinite(b.time) && Number.isFinite(b.close));
+        htfCache.set(key, { ts: Date.now(), bars: parsed, loading: false, failed: false });
+        scheduleAll();
+      })
+      .catch(() => {
+        htfCache.set(key, { ts: Date.now(), bars: next.bars, loading: false, failed: true });
+      });
+
+    return next.bars;
+  }
 
   function medianNum(arr) {
     if (!arr.length) return 0;
@@ -881,16 +927,83 @@
 
   function htfBucketStart(secTs, cfg) {
     if (cfg.week) {
-      // Align weekly buckets to Monday 00:00 UTC (1970-01-01 was Thursday = +4d offset)
       return Math.floor((secTs - 345600) / 604800) * 604800 + 345600;
     }
     return Math.floor(secTs / cfg.sec) * cfg.sec;
   }
 
-  function computeHtfImpulses(bars, tf) {
-    const cfg = HTF_CFG[tf] || HTF_CFG['1h'];
-    if (!bars || bars.length < 20) return { cfg, boxes: [], liveCount: 0, absorbedCount: 0 };
+  function analyzeHtfBoxes(boxes, cfg, depthLabel) {
+    const closedFull = boxes.filter((b) => !b.isCurrent && (b.count == null || b.count >= cfg.minBars));
+    if (closedFull.length < 3) {
+      return { cfg, boxes: [], liveCount: 0, absorbedCount: 0, depthLabel };
+    }
 
+    const bodies = closedFull.map((b) => Math.abs(b.close - b.open));
+    const vols = closedFull.map((b) => b.volume).filter((v) => v > 0);
+    const medBody = Math.max(medianNum(bodies), 1e-12);
+    const medVol = vols.length >= 3 ? medianNum(vols) : 0;
+
+    let liveCount = 0;
+    let absorbedCount = 0;
+    const lastBoxIdx = boxes.length - 1;
+
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      b.body = Math.abs(b.close - b.open);
+      b.range = Math.max(b.high - b.low, 1e-12);
+      b.bodyRatio = b.body / b.range;
+      b.dir = b.close >= b.open ? 1 : -1;
+      b.strength = b.body / medBody;
+      b.volRatio = medVol > 0 ? b.volume / medVol : 1;
+      b.isImpulse = false;
+      b.absorbed = false;
+
+      if (b.isCurrent || (b.count != null && b.count < cfg.minBars)) continue;
+
+      const strongBody = b.strength >= 1.25 && b.bodyRatio >= 0.48;
+      const volOk = medVol <= 0 || b.volRatio >= 1.1 || b.strength >= 1.65;
+      if (strongBody && volOk) {
+        b.isImpulse = true;
+        // Honest absorption check on subsequent closed HTF candles
+        for (let k = i + 1; k < lastBoxIdx; k++) {
+          const c = boxes[k].close;
+          if ((b.dir > 0 && c < b.open) || (b.dir < 0 && c > b.open)) {
+            b.absorbed = true;
+            break;
+          }
+        }
+        if (b.absorbed) absorbedCount++;
+        else liveCount++;
+      }
+    }
+
+    return { cfg, boxes, liveCount, absorbedCount, depthLabel };
+  }
+
+  function computeHtfImpulses(bars, tf, coin) {
+    const cfg = HTF_CFG[tf] || HTF_CFG['1h'];
+    const htfBars = ensureHtfBars(coin, cfg);
+
+    if (htfBars && htfBars.length >= 6) {
+      const lastIdx = htfBars.length - 1;
+      const tfSec = TF_SEC[tf] || 3600;
+      const boxes = htfBars.map((hb, idx) => ({
+        key: hb.time,
+        startTime: hb.time,
+        endTime: hb.time + Math.max(tfSec, cfg.sec - tfSec),
+        open: hb.open,
+        high: hb.high,
+        low: hb.low,
+        close: hb.close,
+        volume: hb.volume,
+        count: null,
+        isCurrent: idx === lastIdx
+      }));
+      return analyzeHtfBoxes(boxes, cfg, `${htfBars.length - 1} св.`);
+    }
+
+    // Fallback: aggregate from locally loaded chart bars while HTF history loads
+    if (!bars || bars.length < 20) return { cfg, boxes: [], liveCount: 0, absorbedCount: 0, depthLabel: '' };
     const map = new Map();
     const lastIdx = bars.length - 1;
     for (let i = 0; i < bars.length; i++) {
@@ -904,8 +1017,6 @@
           key,
           startTime: t,
           endTime: t,
-          startIdx: i,
-          endIdx: i,
           open: b.open,
           high: b.high,
           low: b.low,
@@ -917,7 +1028,6 @@
         map.set(key, box);
       } else {
         box.endTime = t;
-        box.endIdx = i;
         if (b.high > box.high) box.high = b.high;
         if (b.low < box.low) box.low = b.low;
         box.close = b.close;
@@ -926,49 +1036,8 @@
         if (i === lastIdx) box.isCurrent = true;
       }
     }
-
     const boxes = Array.from(map.values()).sort((a, b) => a.key - b.key);
-    const closedFull = boxes.filter((b) => !b.isCurrent && b.count >= cfg.minBars);
-    if (closedFull.length < 3) return { cfg, boxes: [], liveCount: 0, absorbedCount: 0 };
-
-    const bodies = closedFull.map((b) => Math.abs(b.close - b.open));
-    const vols = closedFull.map((b) => b.volume).filter((v) => v > 0);
-    const medBody = Math.max(medianNum(bodies), 1e-12);
-    const medVol = vols.length >= 3 ? medianNum(vols) : 0;
-
-    let liveCount = 0;
-    let absorbedCount = 0;
-
-    boxes.forEach((b) => {
-      b.body = Math.abs(b.close - b.open);
-      b.range = Math.max(b.high - b.low, 1e-12);
-      b.bodyRatio = b.body / b.range;
-      b.dir = b.close >= b.open ? 1 : -1;
-      b.strength = b.body / medBody;
-      b.volRatio = medVol > 0 ? b.volume / medVol : 1;
-      b.isImpulse = false;
-      b.absorbed = false;
-
-      if (b.isCurrent || b.count < cfg.minBars) return;
-
-      const strongBody = b.strength >= 1.25 && b.bodyRatio >= 0.48;
-      const volOk = medVol <= 0 || b.volRatio >= 1.1 || b.strength >= 1.65;
-      if (strongBody && volOk) {
-        b.isImpulse = true;
-        // Honest absorption check on subsequent closed candles only
-        for (let k = b.endIdx + 1; k < lastIdx; k++) {
-          const c = bars[k].close;
-          if ((b.dir > 0 && c < b.open) || (b.dir < 0 && c > b.open)) {
-            b.absorbed = true;
-            break;
-          }
-        }
-        if (b.absorbed) absorbedCount++;
-        else liveCount++;
-      }
-    });
-
-    return { cfg, boxes, liveCount, absorbedCount };
+    return analyzeHtfBoxes(boxes, cfg, 'локально');
   }
 
   function renderHtfImpulses(st) {
@@ -976,7 +1045,7 @@
       htfLegend.hidden = true;
       return;
     }
-    const { cfg, boxes, liveCount, absorbedCount } = computeHtfImpulses(st.bars, st.tf);
+    const { cfg, boxes, liveCount, absorbedCount, depthLabel } = computeHtfImpulses(st.bars, st.tf, st.coin);
     if (!boxes.length) {
       htfLegend.hidden = true;
       return;
@@ -984,28 +1053,36 @@
 
     const isLight = document.body.getAttribute('data-ths-mode') === 'light';
     const chartW = chartBox.clientWidth || 800;
+    const chartH = chartBox.clientHeight || 480;
     const xRight = Math.max(120, chartW - 68);
     const curPx = st.bars.at(-1).close;
+    const firstChartTime = Number(st.bars[0].time);
     const tfSec = TF_SEC[st.tf] || 3600;
+    const barsPerBox = Math.max(1, Math.round(cfg.sec / tfSec));
     const barStepPx = (() => {
       if (st.bars.length < 2) return 6;
       const xa = chart.timeScale().timeToCoordinate(st.bars[st.bars.length - 2].time);
       const xb = chart.timeScale().timeToCoordinate(st.bars[st.bars.length - 1].time);
       return (xa != null && xb != null && xb > xa) ? Math.max(2, Math.min(24, xb - xa)) : 6;
     })();
+    const boxWidthPx = Math.max(10, barsPerBox * barStepPx);
 
-    const liveBull = boxes.filter((b) => b.isImpulse && !b.absorbed && b.dir > 0).length;
-    const liveBear = boxes.filter((b) => b.isImpulse && !b.absorbed && b.dir < 0).length;
-    htfLegend.textContent = `⊞ Импульсы ${cfg.label} · живых: ${liveCount} (${liveBull}↑ / ${liveBear}↓) · поглощ.: ${absorbedCount}`;
+    const liveAll = boxes.filter((b) => b.isImpulse && !b.absorbed);
+    const liveBull = liveAll.filter((b) => b.dir > 0).length;
+    const liveBear = liveAll.filter((b) => b.dir < 0).length;
+    const totalImp = liveCount + absorbedCount;
+    const absPct = totalImp > 0 ? Math.round((absorbedCount / totalImp) * 100) : 0;
+    htfLegend.textContent = `⊞ Импульсы ${cfg.label} (${depthLabel}) · живых: ${liveCount} (${liveBull}↑ / ${liveBear}↓) · поглощ.: ${absorbedCount}/${totalImp} (${absPct}%)`;
     htfLegend.hidden = false;
 
-    // 1. Draw all HTF boxes (ordinary gray, absorbed dimmed, live bright)
+    // 1. Draw visible HTF boxes (ordinary gray, absorbed dimmed, live bright)
     boxes.forEach((b) => {
+      if (b.endTime < firstChartTime) return;
       const x1Raw = chart.timeScale().timeToCoordinate(b.startTime);
       const x2Raw = chart.timeScale().timeToCoordinate(b.endTime);
       if (x1Raw == null && x2Raw == null) return;
-      const leftRaw = x1Raw != null ? x1Raw - barStepPx * 0.42 : (x2Raw - Math.max(12, b.count * barStepPx));
-      const rightRaw = x2Raw != null ? x2Raw + barStepPx * 0.42 : (x1Raw + Math.max(12, b.count * barStepPx));
+      const leftRaw = x1Raw != null ? x1Raw - barStepPx * 0.42 : (x2Raw - boxWidthPx);
+      const rightRaw = x2Raw != null ? x2Raw + barStepPx * 0.42 : (x1Raw + boxWidthPx);
       if (rightRaw < 0 || leftRaw > xRight) return;
 
       const left = Math.max(0, leftRaw);
@@ -1041,7 +1118,6 @@
         strokeW = '1.6';
       }
 
-      // Upper & lower wicks
       if (yHigh < bodyTop - 1) {
         const wUp = document.createElementNS(svgNS, 'line');
         wUp.setAttribute('x1', midX.toFixed(1));
@@ -1063,7 +1139,6 @@
         overlaySvg.append(wDn);
       }
 
-      // Candle body box
       const rect = document.createElementNS(svgNS, 'rect');
       rect.setAttribute('x', left.toFixed(1));
       rect.setAttribute('y', bodyTop.toFixed(1));
@@ -1076,7 +1151,6 @@
       if (dash) rect.setAttribute('stroke-dasharray', dash);
       overlaySvg.append(rect);
 
-      // Base line & marker for impulses
       if (b.isImpulse) {
         if (!b.absorbed) {
           const baseLn = document.createElementNS(svgNS, 'line');
@@ -1095,7 +1169,6 @@
           dot.setAttribute('fill', strokeCol);
           overlaySvg.append(dot);
         } else {
-          // Hollow circle marks an absorbed impulse
           const ring = document.createElementNS(svgNS, 'circle');
           ring.setAttribute('cx', right.toFixed(1));
           ring.setAttribute('cy', yOpen.toFixed(1));
@@ -1108,16 +1181,15 @@
       }
     });
 
-    // 2. Live Impulse Zones Map (up to 2 nearest live bear above + 2 nearest live bull below)
-    const liveAll = boxes.filter((b) => b.isImpulse && !b.absorbed);
+    // 2. Live Impulse Zones Map (including older live zones from 180-bar history whose box is off-screen left)
     const liveAbove = liveAll
       .filter((b) => b.open >= curPx)
       .sort((a, b) => Math.abs(a.open - curPx) - Math.abs(b.open - curPx))
-      .slice(0, 2);
+      .slice(0, 3);
     const liveBelow = liveAll
       .filter((b) => b.open < curPx)
       .sort((a, b) => Math.abs(a.open - curPx) - Math.abs(b.open - curPx))
-      .slice(0, 2);
+      .slice(0, 3);
     const liveZones = [...liveAbove, ...liveBelow];
     const usedPillY = [];
 
@@ -1126,16 +1198,22 @@
       const zoneInnerPx = b.open + b.dir * (b.body * 0.22);
       const yInner = series.priceToCoordinate(zoneInnerPx);
       if (yBase == null || yInner == null || !Number.isFinite(yBase) || !Number.isFinite(yInner)) return;
+      if (yBase < 12 || yBase > chartH - 26) return;
 
-      const x2Raw = chart.timeScale().timeToCoordinate(b.endTime);
-      const xStart = x2Raw != null ? Math.max(0, Math.min(xRight - 30, x2Raw + barStepPx * 0.42)) : 0;
+      let xStart = 0;
+      if (b.endTime >= firstChartTime) {
+        const x2Raw = chart.timeScale().timeToCoordinate(b.endTime);
+        if (x2Raw != null && Number.isFinite(x2Raw)) {
+          xStart = Math.max(0, Math.min(xRight - 30, x2Raw + barStepPx * 0.42));
+        }
+      }
+
       const zTop = Math.min(yBase, yInner);
       const zH = Math.max(4, Math.abs(yInner - yBase));
       const isBull = b.dir > 0;
       const bandFill = isBull ? 'rgba(52, 211, 153, 0.11)' : 'rgba(248, 113, 113, 0.11)';
       const lineCol = isBull ? (isLight ? '#059669' : '#34d399') : (isLight ? '#dc2626' : '#f87171');
 
-      // Soft horizontal live zone ray to right edge
       const ray = document.createElementNS(svgNS, 'rect');
       ray.setAttribute('x', xStart.toFixed(1));
       ray.setAttribute('y', zTop.toFixed(1));
@@ -1154,7 +1232,6 @@
       baseRay.setAttribute('stroke-opacity', '0.72');
       overlaySvg.append(baseRay);
 
-      // Right-aligned % distance & price pill (collision-avoidant)
       let pillY = yBase;
       while (usedPillY.some((yy) => Math.abs(yy - pillY) < 20)) {
         pillY += isBull ? 20 : -20;
