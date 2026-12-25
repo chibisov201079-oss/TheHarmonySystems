@@ -3,7 +3,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://mc.yandex.ru; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc.yandex.ru https://*.yandex.ru; media-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/main/data/ https://mc.yandex.ru https://*.yandex.ru; frame-src https://mc.yandex.ru; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://mc.yandex.ru; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc.yandex.ru https://*.yandex.ru; media-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/main/data/ https://data-api.binance.vision https://mc.yandex.ru https://*.yandex.ru; frame-src https://mc.yandex.ru; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -77,7 +77,7 @@
   ]
 }
   </script>
-<link href="studio.css?v=ths23" rel="stylesheet"/><link rel="stylesheet" href="market.css?v=24"></head>
+<link href="studio.css?v=ths23" rel="stylesheet"/><link rel="stylesheet" href="market.css?v=24"><link rel="stylesheet" href="compass.css?v=1"></head>
 <body id="ths-top">
 <a class="ths-skip" href="#ths-main">Перейти к содержанию</a>
 <div id="progress-bar"></div>
@@ -229,8 +229,91 @@
 <div class="mp-check-item"><span class="mp-check-dot" id="mpDotFg"></span>Страх и жадность · вне расчёта</div>
 <div class="mp-disclaimer">Классический технический анализ. Не является сигналом платных индикаторов THS и не является инвестиционной рекомендацией.</div>
 <a class="mp-cta" href="radar/">Открыть RADAR LITE ↗</a>
+<a class="mp-cta" href="#cycle-compass">К компасу циклов ↓</a>
 <a class="mp-cta" href="#market-context">К аналитике крипторынка ↓</a>
 </div>
+</div>
+</section>
+<!-- CYCLE COMPASS -->
+<section class="section" id="cycle-compass" aria-labelledby="cc-title">
+<div class="section-head fade-up">
+<div class="section-label">THS · CYCLE COMPASS</div>
+<h2 class="section-title" id="cc-title">Компас рыночных циклов</h2>
+<p class="section-sub">150-летняя карта мировой экономики (Беннер + реальный макроиндекс THS) и 3-панельный спектральный анализатор циклов Bitcoin с проверкой порога красного шума AR(1) 95%.</p>
+</div>
+<div class="cc-board fade-up d1">
+<div class="cc-edu">
+<span class="cc-edu-badge">Образовательный модуль</span>
+<div><strong>Не прогноз цены и не торговый сигнал.</strong> Материал предназначен исключительно в образовательных и исследовательских целях — для общего ориентира, наблюдения за историческими фазами экономики и проверки циклических гипотез. Решения на рынке требуют подтверждения по фактической цене и строгого риск-менеджмента.</div>
+</div>
+<div class="cc-tabs" role="tablist" aria-label="Разделы Компаса циклов">
+<button class="cc-tab on" data-cc-tab="macro" type="button">Мировая экономика (1875–2053)</button>
+<button class="cc-tab" data-cc-tab="btc" type="button">Циклы Bitcoin и активов</button>
+</div>
+<div class="cc-pane on" id="cc-pane-macro">
+<div class="cc-kpis">
+<div class="cc-kpi"><div class="cc-kpi-lbl">Фаза Беннера · 2026</div><div class="cc-kpi-val gold">Ряд B · Высокие цены</div><div class="cc-kpi-sub">Исторический ориентир (шаги 8 / 9 / 10)</div></div>
+<div class="cc-kpi"><div class="cc-kpi-lbl">Ближайшее дно · Ряд C</div><div class="cc-kpi-val green">2032 год</div><div class="cc-kpi-sub">Цикл 27 лет (11 / 9 / 7) · пред. 2023</div></div>
+<div class="cc-kpi"><div class="cc-kpi-lbl">Следующая паника · Ряд A</div><div class="cc-kpi-val red">2035 год</div><div class="cc-kpi-sub">Цикл 54 года (18 / 20 / 16) · пред. 2019</div></div>
+<div class="cc-kpi"><div class="cc-kpi-lbl">Индикаторы кризиса США</div><div class="cc-kpi-val" id="cc-kpi-tdsp">TDSP · …</div><div class="cc-kpi-sub" id="cc-kpi-spread">Данные FRED: TDSP и спред 10Y–2Y</div></div>
+</div>
+<div class="cc-bar">
+<label class="cc-ctrl"><input type="checkbox" id="cc-chk-labels" checked> Подписи лет</label>
+<label class="cc-ctrl"><input type="checkbox" id="cc-chk-macro" checked> Макроиндекс THS</label>
+<button class="on" data-cc-range="all" type="button">1875–2053</button>
+<button data-cc-range="modern" type="button">1970–2040</button>
+<button data-cc-range="now" type="button">2010–2036</button>
+</div>
+<div class="cc-canvas-wrap">
+<canvas id="cc-macro-canvas" aria-label="150-летняя кривая мировой экономики Беннера и Макроиндекс THS"></canvas>
+<div class="cc-tip" id="cc-macro-tip" hidden></div>
+</div>
+<div class="cc-legend">
+<span><i class="cc-dot" style="background:#e66570"></i><b>Ряд A (Паники):</b> 18/20/16 лет (…1999, 2019, 2035, 2053)</span>
+<span><i class="cc-dot" style="background:#dfc28c"></i><b>Ряд B (Высокие цены):</b> 8/9/10 лет (…2007, 2016, 2026, 2034)</span>
+<span><i class="cc-dot" style="background:#48d7ac"></i><b>Ряд C (Низкие цены):</b> 11/9/7 лет (…2012, 2023, 2032, 2039)</span>
+<span><i class="cc-dot" style="background:#7dd3fc"></i><b>Макроиндекс THS:</b> ВВП, рецессии, IGREA, фин. условия</span>
+</div>
+<div class="cc-subhead"><span>Макроиндикаторы банковских кризисов США (FRED)</span><small>Долговая нагрузка домохозяйств (TDSP, %) и спред доходности 10Y–2Y (%)</small></div>
+<div class="cc-canvas-wrap">
+<canvas id="cc-crisis-canvas" aria-label="Индикаторы кризисов США TDSP и 10Y-2Y"></canvas>
+<div class="cc-tip" id="cc-crisis-tip" hidden></div>
+</div>
+</div>
+<div class="cc-pane" id="cc-pane-btc">
+<div class="cc-kpis">
+<div class="cc-kpi"><div class="cc-kpi-lbl">Актив и дата среза</div><div class="cc-kpi-val gold" id="cc-kpi-btc-date">—</div><div class="cc-kpi-sub" id="cc-kpi-btc-price">—</div></div>
+<div class="cc-kpi"><div class="cc-kpi-lbl">Выделенные циклы</div><div class="cc-kpi-val" id="cc-kpi-btc-per">—</div><div class="cc-kpi-sub" id="cc-kpi-btc-ar1">AR(1): —</div></div>
+<div class="cc-kpi"><div class="cc-kpi-lbl">Ориентир впадины</div><div class="cc-kpi-val green" id="cc-kpi-btc-trough">—</div><div class="cc-kpi-sub">Локальный минимум волны</div></div>
+<div class="cc-kpi"><div class="cc-kpi-lbl">Ориентир вершины</div><div class="cc-kpi-val red" id="cc-kpi-btc-peak">—</div><div class="cc-kpi-sub">Локальный максимум волны</div></div>
+</div>
+<div class="cc-bar">
+<button class="live" id="cc-live-btc" type="button">⟳ Live BTC (Binance)</button>
+<button class="live" id="cc-live-eth" type="button">⟳ Live ETH (Binance)</button>
+<button id="cc-reset-btc" type="button">Архив BTC</button>
+<label class="cc-btn" for="cc-csv">↑ Загрузить CSV</label>
+<input type="file" id="cc-csv" accept=".csv,text/csv" hidden>
+</div>
+<div class="cc-bar">
+<label class="cc-ctrl">Срез <input type="date" id="cc-cut"></label>
+<button class="on" data-cc-cut="latest" type="button">Последняя дата</button>
+<button data-cc-cut="2026-10-08" type="button">Тест отката: 08.10.2026</button>
+<label class="cc-ctrl">Окно <select id="cc-win"><option value="500">500</option><option value="730">730</option><option value="1000" selected>1000</option><option value="1460">1460</option></select></label>
+<label class="cc-ctrl">Волна <select id="cc-mode"><option value="top2" selected>Топ-2 значимых</option><option value="top1">Топ-1 значимый</option><option value="top3">Топ-3 значимых</option><option value="fixed163_149">163 + 149 баров</option><option value="fixed163">163 бара</option></select></label>
+<label class="cc-ctrl">Детренд <select id="cc-detrend"><option value="linear" selected>Линейный (ln)</option><option value="poly2">Полином 2-й ст.</option></select></label>
+</div>
+<p class="cc-status" id="cc-status">Источник: встроенный архив BTC/USD (D1, 2015–2026). Для недельных CSV (напр. DXY W1) шаг и спектр до 300 нед. определяются автоматически.</p>
+<div class="cc-canvas-wrap">
+<canvas id="cc-btc-canvas" aria-label="3-панельный спектральный анализатор циклов Bitcoin"></canvas>
+<div class="cc-tip" id="cc-btc-tip" hidden></div>
+</div>
+<div class="cc-legend">
+<span><i class="cc-dot" style="background:#48d7ac"></i><b>Панель 1:</b> Цена актива и линия среза (при откате показан факт после среза)</span>
+<span><i class="cc-dot" style="background:#dfc28c"></i><b>Панель 2:</b> Детренд + циклическая волна с ориентирами впадин (▲) и вершин (▼)</span>
+<span><i class="cc-dot" style="background:#e66570"></i><b>Панель 3:</b> Спектр, красная кривая <b>Порог AR(1) 95%</b> и значимые пики (◆)</span>
+</div>
+</div>
+<p class="cc-foot"><strong>THS: не верь графику — проверяй.</strong> Образовательный и исследовательский инструмент для наблюдения за фазами рынка. Не является финансовой рекомендацией или торговым сигналом.</p>
 </div>
 </section>
 <!-- MARKET CONTEXT -->
@@ -913,5 +996,6 @@
 <small class="chat-note">Локальный режим. Не вводите пароли, коды, API-ключи и сид-фразы. Не финсовет.</small>
 </div></dialog>
 <script src="market.js?v=251" defer></script>
+<script src="compass.js?v=1" defer></script>
 <script src="metrika.js?v=ths22"></script>
 </body></html>
