@@ -4,57 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/ https://api.hyperliquid.xyz https://mc.yandex.ru https://*.yandex.ru; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru; img-src 'self' data: blob: https://mc.yandex.ru https://*.yandex.ru; frame-src https://mc.yandex.ru; object-src 'none'; base-uri 'none'">
-<title>ARGUS PRO v1.3 • Сканер систем THS</title>
+<title>ARGUS PRO v1.4 • Сканер систем THS</title>
 <style>
   :root{
-    --bg:#0B1017; --card:#111827; --card2:#151E2E; --border:rgba(212,175,106,0.22);
-    --gold:#D4AF6A; --gold-hi:#F5DFA7; --text:#F1F5F9; --muted:#94A3B8;
-    --up:#00D99A; --dn:#FF5263; --warn:#F5B942; --cyan:#38BDF8;
+    --bg:#0B0F17; --card:#101723; --card2:#162032; --border:rgba(125,211,252,0.20);
+    --accent:#38BDF8; --accent-hi:#BAE6FD; --text:#F1F5F9; --muted:#94A3B8;
+    --up:#10B981; --dn:#F43F5E; --warn:#7DD3FC; --indigo:#818CF8;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  a{color:var(--gold-hi);text-decoration:none}
+  body{margin:0;background:radial-gradient(circle at 18% -10%,rgba(56,189,248,.07),transparent 42%),var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+  a{color:var(--accent-hi);text-decoration:none}
   .wrap{max-width:1360px;margin:0 auto;padding:16px 18px 40px}
   header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:16px}
-  .brand{display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .brand img{width:34px;height:34px;object-fit:contain}
   .brand h1{margin:0;font-size:20px;letter-spacing:.04em}
-  .brand h1 em{font-style:normal;color:var(--gold)}
-  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(212,175,106,.14);color:var(--gold-hi);border:1px solid var(--border)}
+  .brand h1 em{font-style:normal;color:var(--accent)}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(56,189,248,.14);color:var(--accent-hi);border:1px solid var(--border)}
   .meta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-  .btn{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
-  .btn:hover{border-color:var(--gold);color:var(--gold-hi)}
-  .btn-png{background:rgba(212,175,106,.14);color:var(--gold-hi);border:1px solid rgba(212,175,106,.45);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-  .btn-png:hover{background:rgba(212,175,106,.26);border-color:var(--gold)}
+  .btn{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;transition:border-color .14s,color .14s}
+  .btn:hover{border-color:var(--accent);color:var(--accent-hi)}
+  .btn-png{background:rgba(56,189,248,.14);color:var(--accent-hi);border:1px solid rgba(56,189,248,.45);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn-png:hover{background:rgba(56,189,248,.24);border-color:var(--accent)}
   .btn-png:disabled{opacity:.55;cursor:wait}
   .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
   .sys-chip{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:9px;background:var(--card2);border:1px solid rgba(148,163,184,.18);cursor:pointer;user-select:none}
-  .sys-chip.on{border-color:var(--gold);background:rgba(212,175,106,.12)}
-  .sys-chip input{accent-color:var(--gold);width:15px;height:15px}
+  .sys-chip.on{border-color:rgba(56,189,248,.65);background:rgba(56,189,248,.11)}
+  .sys-chip input{accent-color:var(--accent);width:15px;height:15px}
   .sys-chip span{font-weight:600;font-size:13px}
   .sys-chip small{display:block;font-size:11px;color:var(--muted)}
   .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:10px;border-top:1px solid rgba(148,163,184,.14)}
   .ctrl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
   select,input[type="search"]{background:var(--card2);color:var(--text);border:1px solid rgba(148,163,184,.25);border-radius:7px;padding:6px 9px;font-size:13px}
   .stats{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px}
-  .stats strong{color:var(--gold-hi)}
+  .stats strong{color:var(--accent-hi)}
   .tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(148,163,184,.1)}
   th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:rgba(255,255,255,.02)}
   tbody tr{cursor:pointer;transition:background .12s}
-  tbody tr:hover{background:rgba(212,175,106,.08)}
+  tbody tr:hover{background:rgba(56,189,248,.08)}
   .sym{font-weight:700;font-size:14px;color:var(--text)}
   .rank{color:var(--muted);font-size:11px;margin-right:6px}
   .num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
   .up{color:var(--up)} .dn{color:var(--dn)} .warn{color:var(--warn)}
   .tags{display:flex;flex-wrap:wrap;gap:5px}
   .tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
-  .tag.LONG{background:rgba(0,217,154,.14);color:var(--up);border-color:rgba(0,217,154,.35)}
-  .tag.SHORT{background:rgba(255,82,99,.14);color:var(--dn);border-color:rgba(255,82,99,.35)}
-  .tag.NEUTRAL{background:rgba(245,185,66,.14);color:var(--warn);border-color:rgba(245,185,66,.35)}
-  .score-pill{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(212,175,106,.16);color:var(--gold-hi);border:1px solid rgba(212,175,106,.4);margin-left:6px}
+  .tag.LONG{background:rgba(16,185,129,.14);color:#6EE7B7;border-color:rgba(16,185,129,.35)}
+  .tag.SHORT{background:rgba(244,63,94,.14);color:#FDA4AF;border-color:rgba(244,63,94,.35)}
+  .tag.NEUTRAL{background:rgba(56,189,248,.14);color:#BAE6FD;border-color:rgba(56,189,248,.35)}
+  .score-pill{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,.16);color:var(--accent-hi);border:1px solid rgba(56,189,248,.42);margin-left:6px}
   .ctx{font-size:11px;color:var(--muted)}
   .empty{padding:32px;text-align:center;color:var(--muted)}
 </style>
@@ -66,7 +66,7 @@
       <a class="btn" href="./">← RADAR LITE</a>
       <img src="./assets/ths-shield.png" alt="THS" onerror="this.style.display='none'">
       <h1>ARGUS <em>PRO</em></h1>
-      <span class="badge">v1.3 · 5 систем THS · Закрытые свечи</span>
+      <span class="badge">v1.4 · 5 систем THS · Закрытые свечи</span>
     </div>
     <div class="meta">
       <span id="updated">Загрузка снимка...</span>
@@ -332,25 +332,44 @@
         const dir = evs.filter((e) => e.dir === 'LONG').length >= evs.filter((e) => e.dir === 'SHORT').length ? 'LONG' : 'SHORT';
         const entry = vis[vis.length - 1].c;
         const atr = calcAtr14(bars) || entry * 0.015;
-        const highs = [], lows = [];
-        for (let i = 2; i < bars.length - 2; i++) {
+        const nB = bars.length;
+        const maxHiAfter = new Array(nB).fill(-Infinity), minLoAfter = new Array(nB).fill(Infinity);
+        let rHi = -Infinity, rLo = Infinity;
+        for (let i = nB - 1; i >= 0; i--) { maxHiAfter[i] = rHi; minLoAfter[i] = rLo; if (bars[i].h > rHi) rHi = bars[i].h; if (bars[i].l < rLo) rLo = bars[i].l; }
+        const rawH = [], rawL = [];
+        for (let i = Math.max(2, nB - 120); i < nB - 2; i++) {
           const b = bars[i];
-          if (b.h > bars[i-1].h && b.h > bars[i-2].h && b.h >= bars[i+1].h && b.h >= bars[i+2].h && b.h > entry + atr * 0.35) highs.push(b.h);
-          if (b.l < bars[i-1].l && b.l < bars[i-2].l && b.l <= bars[i+1].l && b.l <= bars[i+2].l && b.l < entry - atr * 0.35) lows.push(b.l);
+          if (b.h > bars[i-1].h && b.h > bars[i-2].h && b.h >= bars[i+1].h && b.h >= bars[i+2].h && maxHiAfter[i] < b.h && b.h >= entry + atr) rawH.push(b.h);
+          if (b.l < bars[i-1].l && b.l < bars[i-2].l && b.l <= bars[i+1].l && b.l <= bars[i+2].l && minLoAfter[i] > b.l && b.l <= entry - atr) rawL.push(b.l);
         }
-        highs.sort((a, b) => a - b); lows.sort((a, b) => b - a);
-        const res1 = highs[0] || entry + atr * 2.2, res2 = highs[1] || res1 + atr * 2.0;
-        const sup1 = lows[0] || entry - atr * 2.2, sup2 = lows[1] || sup1 - atr * 2.0;
-        const sl = dir === 'LONG' ? Math.max(entry * 0.01, sup1 - atr * 0.65) : res1 + atr * 0.65;
+        rawH.sort((a, b) => a - b); rawL.sort((a, b) => b - a);
+        const highs = [], lows = [];
+        for (const h of rawH) if (!highs.length || h - highs[highs.length - 1] >= atr) highs.push(h);
+        for (const l of rawL) if (!lows.length || lows[lows.length - 1] - l >= atr) lows.push(l);
+        const stopWin = bars.slice(-26);
+        const swL = [], swH = [];
+        for (let i = 2; i < stopWin.length - 2; i++) {
+          const b = stopWin[i];
+          if (b.l < stopWin[i-1].l && b.l < stopWin[i-2].l && b.l <= stopWin[i+1].l && b.l <= stopWin[i+2].l && b.l < entry) swL.push(b.l);
+          if (b.h > stopWin[i-1].h && b.h > stopWin[i-2].h && b.h >= stopWin[i+1].h && b.h >= stopWin[i+2].h && b.h > entry) swH.push(b.h);
+        }
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const aLo = swL.length ? Math.max(...swL) : Math.min(...stopWin.map((b) => b.l));
+        const aHi = swH.length ? Math.min(...swH) : Math.max(...stopWin.map((b) => b.h));
+        const sl = dir === 'LONG'
+          ? Math.max(entry * 0.01, entry - clamp(entry - (aLo - atr * 0.35), atr * 1.2, atr * 2.8))
+          : entry + clamp((aHi + atr * 0.35) - entry, atr * 1.2, atr * 2.8);
         const rDist = Math.abs(entry - sl);
         const riskPct = (rDist / entry) * 100;
-        let tp1 = dir === 'LONG' ? Math.max(entry + atr * 0.3, res1 - atr * 0.15) : Math.min(entry - atr * 0.3, sup1 + atr * 0.15);
-        let rr1 = Math.abs(tp1 - entry) / Math.max(rDist, 1e-12);
-        if (rr1 < 1.3) {
-          tp1 = dir === 'LONG' ? res2 - atr * 0.15 : sup2 + atr * 0.15;
-          rr1 = Math.abs(tp1 - entry) / Math.max(rDist, 1e-12);
+        let tp1, tp2;
+        if (dir === 'LONG') {
+          tp1 = highs.map((h) => h - atr * 0.15).find((p) => p >= entry + rDist * 1.4 && p <= entry + rDist * 2.6) ?? (entry + rDist * 1.6);
+          tp2 = highs.map((h) => h - atr * 0.15).find((p) => p >= Math.max(tp1 + rDist, entry + rDist * 2.6) && p <= entry + rDist * 5.0) ?? (entry + rDist * 3.0);
+        } else {
+          tp1 = lows.map((l) => l + atr * 0.15).find((p) => p <= entry - rDist * 1.4 && p >= entry - rDist * 2.6) ?? Math.max(entry * 0.05, entry - rDist * 1.6);
+          tp2 = lows.map((l) => l + atr * 0.15).find((p) => p <= Math.min(tp1 - rDist, entry - rDist * 2.6) && p >= entry - rDist * 5.0) ?? Math.max(entry * 0.02, entry - rDist * 3.0);
         }
-        const tp2 = dir === 'LONG' ? Math.max(tp1 + rDist * 1.2, res2 - atr * 0.15) : Math.min(tp1 - rDist * 1.2, sup2 + atr * 0.15);
+        const rr1 = Math.abs(tp1 - entry) / Math.max(rDist, 1e-12);
         const rr2 = Math.abs(tp2 - entry) / Math.max(rDist, 1e-12);
         const be = dir === 'LONG' ? entry * 1.001 : entry * 0.999;
         const safeLeverage = Math.min(10, Math.max(1, Math.floor(30 / Math.max(riskPct, 0.5))));
@@ -376,15 +395,15 @@
       const ctx = canvas.getContext('2d');
 
       // Background + grid
-      ctx.fillStyle = '#090D14'; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = '#0D121B'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#0B0F17'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#101724'; ctx.lineWidth = 1;
       for (let gx = 0; gx < W; gx += 45) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
       for (let gy = 0; gy < H; gy += 45) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
 
-      // Outer gold frame
+      // Outer ice-blue frame
       roundRect(ctx, 20, 20, W - 40, H - 40, 22);
-      ctx.fillStyle = '#0E131C'; ctx.fill();
-      ctx.strokeStyle = '#846E44'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#0F1520'; ctx.fill();
+      ctx.strokeStyle = '#3884BA'; ctx.lineWidth = 2; ctx.stroke();
 
       // Header
       let tx = 44;
@@ -394,29 +413,29 @@
         tx += shW + 18;
       }
       ctx.textBaseline = 'top';
-      ctx.font = '700 22px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7';
+      ctx.font = '700 22px Inter,system-ui,sans-serif'; ctx.fillStyle = '#E0F2FE';
       ctx.fillText('THE HARMONY SYSTEMS', tx, 43);
-      ctx.font = '700 13px Inter,system-ui,sans-serif'; ctx.fillStyle = '#D4AF6A';
+      ctx.font = '700 13px Inter,system-ui,sans-serif'; ctx.fillStyle = '#7DD3FC';
       ctx.fillText('ARGUS PRO  •  HYPERLIQUID  •  ЗАКРЫТЫЕ СВЕЧИ', tx, 75);
 
       const badgeTxt = `THS SIGNAL • ${plan.score}/100`;
       ctx.font = '700 15px ui-monospace,Menlo,monospace';
       const bw = ctx.measureText(badgeTxt).width + 28;
-      drawPill(ctx, W - 44 - bw, 40, badgeTxt, '700 15px ui-monospace,Menlo,monospace', '#221E16', '#846E44', '#F5DFA7', 14, 6, 14);
+      drawPill(ctx, W - 44 - bw, 40, badgeTxt, '700 15px ui-monospace,Menlo,monospace', '#10243A', '#3884BA', '#E0F2FE', 14, 6, 14);
 
       const dtStr = new Date((tfData.lastBarTime || Date.now() / 1000) * 1000).toISOString().slice(0, 16).replace('T', '  ') + ' UTC';
-      ctx.font = '400 15px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#A4B2C6';
+      ctx.font = '400 15px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#94A3B8';
       ctx.textBaseline = 'top';
       ctx.fillText(dtStr, W - 44 - ctx.measureText(dtStr).width, 82);
 
-      ctx.strokeStyle = '#6A5734'; ctx.lineWidth = 1;
+      ctx.strokeStyle = '#243A56'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(44, 118); ctx.lineTo(W - 44, 118); ctx.stroke();
 
       // Hero strip
       roundRect(ctx, 44, 132, W - 88, 92, 14);
-      ctx.fillStyle = '#131A26'; ctx.fill();
-      ctx.strokeStyle = '#6A5734'; ctx.stroke();
-      ctx.font = '700 38px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7';
+      ctx.fillStyle = '#141D2C'; ctx.fill();
+      ctx.strokeStyle = '#243A56'; ctx.stroke();
+      ctx.font = '700 38px Inter,system-ui,sans-serif'; ctx.fillStyle = '#E0F2FE';
       ctx.fillText(`${item.symbol} / USD  •  ${tf.toUpperCase()}`, 66, 144);
       const pxTxt = `$${fmtPx(item.price)}`;
       ctx.font = '700 34px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#F4F7FB';
@@ -424,8 +443,8 @@
 
       const isLong = plan.direction === 'LONG';
       let px = drawPill(ctx, 66, 192, `${plan.direction}  •  ${plan.trendLabel}`, '700 15px Inter,system-ui,sans-serif',
-        isLong ? '#0C2620' : '#301216', isLong ? '#10B981' : '#EF4444', isLong ? '#80F0C4' : '#FFB0B0', 12, 4, 7);
-      drawPill(ctx, px + 10, 192, (plan.systemsText || 'THS').slice(0, 36), '700 15px Inter,system-ui,sans-serif', '#221E16', '#846E44', '#F5DFA7', 12, 4, 7);
+        isLong ? '#0D2622' : '#2D141C', isLong ? '#10B981' : '#F43F5E', isLong ? '#6EE7B7' : '#FDA4AF', 12, 4, 7);
+      drawPill(ctx, px + 10, 192, (plan.systemsText || 'THS').slice(0, 36), '700 15px Inter,system-ui,sans-serif', '#10243A', '#3884BA', '#E0F2FE', 12, 4, 7);
 
       // 2x2 Trade Plan
       const tp1Pct = Math.abs((plan.tp1 - plan.entry) / plan.entry * 100);
@@ -435,10 +454,10 @@
       const safeLev = plan.safeLeverage || Math.min(10, Math.max(1, Math.floor(30 / Math.max(slPct, 0.5))));
       const riskDep = plan.riskDepPct || (plan.trendAligned ? 1.0 : 0.25);
       const boxes = [
-        [0, 0, 'ТВХ  •  ТОЧКА ВХОДА', fmtPx(plan.entry), `Ретест: ${fmtPx(plan.retestLo)} – ${fmtPx(plan.retestHi)}  •  БУ ${fmtPx(bePx)}`, '#0C2620', '#10B981', '#80F0C4'],
-        [1, 0, 'СТОП  •  ЗАЩИТА КАПИТАЛА', fmtPx(plan.sl), `-${slPct.toFixed(1)}%  •  Плечо до ${safeLev}x  •  Риск ${riskDep}%`, '#301216', '#EF4444', '#FFB0B0'],
-        [0, 1, 'ТЕЙК 1  •  50% + В БУ', fmtPx(plan.tp1), `+${tp1Pct.toFixed(1)}%  •  1:${(plan.rr1 || 2.0).toFixed(1)}  •  Фикс 50% → СТОП в БУ`, '#201636', '#9C72FF', '#E8D0FF'],
-        [1, 1, 'ТЕЙК 2  •  ФИНАЛЬНАЯ ЦЕЛЬ', fmtPx(plan.tp2), `+${tp2Pct.toFixed(1)}%  •  R:R  1 : ${(plan.rr2 || 3.8).toFixed(1)}  •  Остаток 50%`, '#221E16', '#D4AF6A', '#F5DFA7']
+        [0, 0, 'ТВХ  •  ТОЧКА ВХОДА', fmtPx(plan.entry), `Ретест: ${fmtPx(plan.retestLo)} – ${fmtPx(plan.retestHi)}  •  БУ ${fmtPx(bePx)}`, '#0D2622', '#10B981', '#6EE7B7'],
+        [1, 0, 'СТОП  •  ЗАЩИТА КАПИТАЛА', fmtPx(plan.sl), `-${slPct.toFixed(1)}%  •  Плечо до ${safeLev}x  •  Риск ${riskDep}%`, '#2D141C', '#F43F5E', '#FDA4AF'],
+        [0, 1, 'ТЕЙК 1  •  50% + В БУ', fmtPx(plan.tp1), `+${tp1Pct.toFixed(1)}%  •  1:${(plan.rr1 || 1.6).toFixed(1)}  •  Фикс 50% → СТОП в БУ`, '#10243A', '#38BDF8', '#BAE6FD'],
+        [1, 1, 'ТЕЙК 2  •  ФИНАЛЬНАЯ ЦЕЛЬ', fmtPx(plan.tp2), `+${tp2Pct.toFixed(1)}%  •  R:R  1 : ${(plan.rr2 || 3.0).toFixed(1)}  •  Остаток 50%`, '#1B1938', '#818CF8', '#C7D2FE']
       ];
       const boxW = (W - 88 - 16) / 2, boxH = 128;
       boxes.forEach(([ci, ri, lbl, val, sub, bg, out, vc]) => {
@@ -455,7 +474,7 @@
       // Chart
       const cx1 = 44, cy1 = 530, cx2 = W - 44, cy2 = 1096;
       roundRect(ctx, cx1, cy1, cx2 - cx1, cy2 - cy1, 14);
-      ctx.fillStyle = '#071512'; ctx.fill(); ctx.strokeStyle = '#24463A'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#0D131D'; ctx.fill(); ctx.strokeStyle = '#2A4466'; ctx.lineWidth = 2; ctx.stroke();
 
       const px1 = cx1 + 18, py1 = cy1 + 46, px2 = cx2 - 158, py2 = cy2 - 28;
       if (shield) {
@@ -474,20 +493,20 @@
       const lvYs = [plan.tp2, plan.tp1, plan.entry, plan.sl].map((p) => py(p));
       for (let i = 0; i <= 5; i++) {
         const v = pMin + (pMax - pMin) * i / 5, y = py(v);
-        ctx.strokeStyle = '#0F2620'; ctx.lineWidth = 1;
+        ctx.strokeStyle = '#192436'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(px1, y); ctx.lineTo(px2, y); ctx.stroke();
         if (lvYs.every((ly) => Math.abs(y - ly) > 26)) {
-          ctx.font = '400 16px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#8A9EAC'; ctx.textBaseline = 'middle';
+          ctx.font = '400 16px ui-monospace,Menlo,monospace'; ctx.fillStyle = '#8498B2'; ctx.textBaseline = 'middle';
           ctx.fillText(fmtPx(v), px2 + 12, y);
         }
       }
 
       // Dashed levels + right axis pills
       [
-        [plan.tp2, '#D4AF6A', '#221E16', '#F5DFA7'],
-        [plan.tp1, '#9C72FF', '#201636', '#E8D0FF'],
-        [plan.entry, '#10B981', '#0C2620', '#80F0C4'],
-        [plan.sl, '#EF4444', '#301216', '#FFB0B0']
+        [plan.tp2, '#818CF8', '#1B1938', '#C7D2FE'],
+        [plan.tp1, '#38BDF8', '#10243A', '#BAE6FD'],
+        [plan.entry, '#10B981', '#0D2622', '#6EE7B7'],
+        [plan.sl, '#F43F5E', '#2D141C', '#FDA4AF']
       ].forEach(([p, col, bg, fg]) => {
         const y = py(p);
         ctx.save(); ctx.setLineDash([9, 5]); ctx.strokeStyle = col; ctx.lineWidth = 2;
@@ -503,7 +522,7 @@
       const cw = Math.max(7, Math.floor(step * 0.64));
 
       // EMA50
-      ctx.strokeStyle = '#9C72FF'; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.strokeStyle = '#A78BFA'; ctx.lineWidth = 3; ctx.beginPath();
       emaVis.forEach((ev, i) => {
         const x = px1 + 12 + i * step, y = py(ev);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -514,7 +533,7 @@
       vis.forEach((b, i) => {
         const x = px1 + 12 + i * step;
         const up = b.c >= b.o;
-        const col = up ? '#10B981' : '#EF4444';
+        const col = up ? '#10B981' : '#F43F5E';
         ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, py(b.h)); ctx.lineTo(x, py(b.l)); ctx.stroke();
         const top = Math.min(py(b.o), py(b.c)), bot = Math.max(py(b.o), py(b.c));
@@ -523,10 +542,10 @@
 
       // Left inline tags (no overlap)
       const tags = [
-        [py(plan.tp2), `ТЕЙК 2 · ${fmtPx(plan.tp2)} (+${tp2Pct.toFixed(1)}%)`, '#221E16', '#D4AF6A', '#F5DFA7'],
-        [py(plan.tp1), `ТЕЙК 1 · ${fmtPx(plan.tp1)} (+${tp1Pct.toFixed(1)}%)`, '#201636', '#9C72FF', '#E8D0FF'],
-        [py(plan.entry), `ТВХ · ${fmtPx(plan.entry)}`, '#0C2620', '#10B981', '#80F0C4'],
-        [py(plan.sl), `СТОП · ${fmtPx(plan.sl)} (-${slPct.toFixed(1)}%)`, '#301216', '#EF4444', '#FFB0B0']
+        [py(plan.tp2), `ТЕЙК 2 · ${fmtPx(plan.tp2)} (+${tp2Pct.toFixed(1)}%)`, '#1B1938', '#818CF8', '#C7D2FE'],
+        [py(plan.tp1), `ТЕЙК 1 · ${fmtPx(plan.tp1)} (+${tp1Pct.toFixed(1)}%)`, '#10243A', '#38BDF8', '#BAE6FD'],
+        [py(plan.entry), `ТВХ · ${fmtPx(plan.entry)}`, '#0D2622', '#10B981', '#6EE7B7'],
+        [py(plan.sl), `СТОП · ${fmtPx(plan.sl)} (-${slPct.toFixed(1)}%)`, '#2D141C', '#F43F5E', '#FDA4AF']
       ].sort((a, b) => a[0] - b[0]);
       const placed = [];
       tags.forEach(([by, txt, bg, out, fg]) => {
@@ -538,25 +557,25 @@
       });
 
       ctx.textBaseline = 'top';
-      ctx.font = '700 17px Inter,system-ui,sans-serif'; ctx.fillStyle = '#A8D4C4';
+      ctx.font = '700 17px Inter,system-ui,sans-serif'; ctx.fillStyle = '#7DD3FC';
       ctx.fillText(`THS RADAR LITE  •  ${tf.toUpperCase()} (Hyperliquid)  •  EMA50 + Уровни сделки`, px1 + 8, cy1 + 12);
 
       // Context bar
       const cObj = tfData.context || {};
       roundRect(ctx, 44, 1112, W - 88, 52, 12);
-      ctx.fillStyle = '#221E16'; ctx.fill(); ctx.strokeStyle = '#846E44'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#10243A'; ctx.fill(); ctx.strokeStyle = '#3884BA'; ctx.lineWidth = 1; ctx.stroke();
       const barTxt = `Плечо: до ${safeLev}x   |   Риск: ${riskDep}%   |   БУ после Т1: ${fmtPx(bePx)}   |   Оборот: ${fmtUsd(item.dayVolumeUsd)}`;
-      ctx.font = '700 17px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7'; ctx.textBaseline = 'middle';
+      ctx.font = '700 17px Inter,system-ui,sans-serif'; ctx.fillStyle = '#E0F2FE'; ctx.textBaseline = 'middle';
       ctx.fillText(barTxt, (W - ctx.measureText(barTxt).width) / 2, 1139);
 
       // Footer
-      ctx.strokeStyle = '#262E3C'; ctx.lineWidth = 1;
+      ctx.strokeStyle = '#243A56'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(44, 1184); ctx.lineTo(W - 44, 1184); ctx.stroke();
       ctx.textBaseline = 'top';
-      ctx.font = '700 16px Inter,system-ui,sans-serif'; ctx.fillStyle = '#D4AF6A'; ctx.fillText('@TheHarmony_Systems', 44, 1204);
-      ctx.font = '400 15px Inter,system-ui,sans-serif'; ctx.fillStyle = '#A4B2C6'; ctx.fillText('•   Не финансовая рекомендация', 266, 1205);
+      ctx.font = '700 16px Inter,system-ui,sans-serif'; ctx.fillStyle = '#38BDF8'; ctx.fillText('@TheHarmony_Systems', 44, 1204);
+      ctx.font = '400 15px Inter,system-ui,sans-serif'; ctx.fillStyle = '#94A3B8'; ctx.fillText('•   Не финансовая рекомендация', 266, 1205);
       const slg = '«Главное, не упусти главное».';
-      ctx.font = '700 16px Inter,system-ui,sans-serif'; ctx.fillStyle = '#F5DFA7';
+      ctx.font = '700 16px Inter,system-ui,sans-serif'; ctx.fillStyle = '#E0F2FE';
       ctx.fillText(slg, W - 44 - ctx.measureText(slg).width, 1204);
 
       const link = document.createElement('a');
