@@ -571,6 +571,7 @@
       thsP6LiqZones: { g: 'struct', ico: '🧲', title: 'Зоны ликвидаций', desc: 'Кластеры MAGNET шортов и лонгов' },
       thsP6LiqProfile: { g: 'flow', ico: '▥', title: 'Профиль ликвидаций', desc: 'Профиль справа + контур 24ч' },
       thsP4Ladder: { g: 'sys', ico: '🪜', title: 'Лесенка хода', desc: 'Ц1–Ц4, баланс и отбой' },
+      thsP7Vector: { g: 'sys', ico: '✦', title: 'Вектор THS · Прогноз хода', desc: 'Кривая сценария и ориентир 1ч/4ч/1д' },
       thsP4Sltp: { g: 'sys', ico: '🎯', title: 'Расчётные SL / TP', desc: 'Ориентиры стопа и тейка' },
       thsP4Surge: { g: 'sys', ico: '◉', title: 'Размах', desc: 'Сверхволатильные свечи L/S' },
       thsP4CursorDelta: { g: 'sys', ico: '↕', title: 'Зона до курсора', desc: '% и $ от цены (Shift+Q)' },

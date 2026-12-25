@@ -1,0 +1,326 @@
+/* THS RADAR LITE — Pack 7: Hyperliquid Ticker Tape + Market Breadth + Hover Sparkline + THS Vector Forecast */
+.ths-p7-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* === Top Ticker Tape Bar === */
+.ths-p7-tape {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+  background: rgba(13, 20, 32, 0.78);
+  border: 1px solid rgba(120, 165, 215, 0.18);
+  overflow: hidden;
+  user-select: none;
+}
+.ths-p7-tape.is-collapsed {
+  height: 24px;
+}
+.ths-p7-tape.is-collapsed .ths-p7-marquee {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ths-p7-breadth {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(18, 29, 46, 0.85);
+  border: 1px solid rgba(148, 178, 214, 0.2);
+  font: 700 10.5px/1.2 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ths-p7-breadth .is-up { color: #34d399; }
+.ths-p7-breadth .is-dn { color: #fb7185; }
+.ths-p7-bbar {
+  width: 32px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(251, 113, 133, 0.78);
+  overflow: hidden;
+  display: inline-block;
+}
+.ths-p7-bbar i {
+  display: block;
+  height: 100%;
+  background: #34d399;
+}
+
+.ths-p7-marquee {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+.ths-p7-track {
+  display: flex;
+  width: max-content;
+  animation: thsP7Scroll 48s linear infinite;
+}
+.ths-p7-marquee:hover .ths-p7-track {
+  animation-play-state: paused;
+}
+@keyframes thsP7Scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ths-p7-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 6px;
+}
+
+.ths-p7-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 178, 214, 0.14);
+  background: rgba(18, 28, 44, 0.6);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms, background 120ms;
+}
+.ths-p7-chip:hover {
+  border-color: rgba(125, 211, 252, 0.65);
+  background: rgba(28, 48, 76, 0.85);
+}
+.ths-p7-chip-sym {
+  font: 700 11px/1.2 Inter, system-ui, sans-serif;
+  color: #e6f0ff;
+}
+.ths-p7-chip-chg {
+  font: 700 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.ths-p7-chip-chg.is-up { color: #34d399; }
+.ths-p7-chip-chg.is-dn { color: #fb7185; }
+
+.ths-p7-loading {
+  font: 500 11px/1.2 Inter, system-ui, sans-serif;
+  color: #7c92ad;
+  padding: 0 12px;
+}
+
+.ths-p7-tape-toggle {
+  border: 0;
+  background: transparent;
+  color: #8ea5c0;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.ths-p7-tape-toggle:hover {
+  background: rgba(148, 178, 214, 0.14);
+  color: #e2e8f0;
+}
+
+/* === Hover Sparkline Popover === */
+.ths-p7-pop {
+  position: fixed;
+  z-index: 9999;
+  width: 228px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: rgba(12, 19, 31, 0.96);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.ths-p7-pop[hidden] { display: none; }
+.ths-p7-pop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ths-p7-pop-sym {
+  font: 700 13px/1.2 Inter, system-ui, sans-serif;
+  color: #f1f5f9;
+}
+.ths-p7-pop-sym small {
+  font-weight: 500;
+  color: #7c92ad;
+}
+.ths-p7-pop-chg {
+  font: 700 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.ths-p7-pop-chg.is-up { color: #34d399; }
+.ths-p7-pop-chg.is-dn { color: #fb7185; }
+.ths-p7-pop-px {
+  margin-top: 2px;
+  font: 700 15px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #e2e8f0;
+}
+.ths-p7-pop-sp {
+  margin: 7px 0 6px;
+  height: 52px;
+}
+.ths-p7-sp-svg {
+  width: 100%;
+  height: 52px;
+  display: block;
+}
+.ths-p7-sp-load {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 10.5px/1.2 Inter, system-ui, sans-serif;
+  color: #7c92ad;
+}
+.ths-p7-pop-meta {
+  display: flex;
+  justify-content: space-between;
+  font: 500 10.5px/1.2 Inter, system-ui, sans-serif;
+  color: #8ea5c0;
+}
+.ths-p7-pop-meta b { color: #dbeafe; }
+
+/* === Sidebar Panel: "✦ Вектор THS · Прогноз хода" === */
+.ths-p7-vpanel {
+  margin-top: 10px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(15, 22, 34, 0.72);
+  border: 1px solid rgba(120, 165, 215, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: border-color 140ms;
+}
+.ths-p7-vpanel.is-on {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+.ths-p7-vhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ths-p7-vtitle {
+  font: 700 12.5px/1.2 Inter, system-ui, sans-serif;
+  color: #e6f0ff;
+}
+.ths-p7-vtitle em {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 10.5px;
+  color: #7dd3fc;
+  margin-left: 3px;
+}
+.ths-p7-vtoggle {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.ths-p7-vstat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font: 600 11px/1.25 Inter, system-ui, sans-serif;
+  color: #9cb3cc;
+  flex-wrap: wrap;
+}
+.ths-p7-vstat.is-bull b { color: #34d399; }
+.ths-p7-vstat.is-bear b { color: #fb7185; }
+
+.ths-p7-hgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.ths-p7-hbtn {
+  padding: 6px 5px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 178, 214, 0.18);
+  background: rgba(10, 16, 26, 0.62);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: border-color 120ms, background 120ms;
+}
+.ths-p7-hbtn:hover {
+  border-color: rgba(125, 211, 252, 0.5);
+}
+.ths-p7-hbtn.is-active.is-bull {
+  border-color: rgba(52, 211, 153, 0.8);
+  background: rgba(16, 185, 129, 0.14);
+}
+.ths-p7-hbtn.is-active.is-bear {
+  border-color: rgba(251, 113, 133, 0.8);
+  background: rgba(244, 63, 94, 0.14);
+}
+.ths-p7-h-tf {
+  font: 600 10px/1.1 Inter, system-ui, sans-serif;
+  color: #8ea5c0;
+}
+.ths-p7-h-prob {
+  font: 700 11.5px/1.2 Inter, system-ui, sans-serif;
+}
+.ths-p7-hbtn.is-bull .ths-p7-h-prob { color: #34d399; }
+.ths-p7-hbtn.is-bear .ths-p7-h-prob { color: #fb7185; }
+.ths-p7-h-pct {
+  font: 600 10px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #cbd5e1;
+}
+.ths-p7-vempty,
+.ths-p7-vnote {
+  font: 400 10px/1.35 Inter, system-ui, sans-serif;
+  color: #7086a2;
+}
+
+/* === Light theme overrides === */
+body.ths-ui2[data-ths-mode="light"] .ths-p7-tape,
+body.ths-ui2[data-ths-mode="light"] .ths-p7-vpanel {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p7-breadth,
+body.ths-ui2[data-ths-mode="light"] .ths-p7-chip,
+body.ths-ui2[data-ths-mode="light"] .ths-p7-hbtn {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p7-chip-sym,
+body.ths-ui2[data-ths-mode="light"] .ths-p7-vtitle { color: #0f172a; }
+body.ths-ui2[data-ths-mode="light"] .ths-p7-vtitle em { color: #0284c7; }
+body.ths-ui2[data-ths-mode="light"] .ths-p7-h-pct { color: #334155; }
+body.ths-ui2[data-ths-mode="light"] .ths-p7-pop {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.2);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p7-pop-sym,
+body.ths-ui2[data-ths-mode="light"] .ths-p7-pop-px,
+body.ths-ui2[data-ths-mode="light"] .ths-p7-pop-meta b { color: #0f172a; }
+
+@media (max-width: 768px) {
+  .ths-p7-tape {
+    height: 30px;
+    padding: 0 5px;
+    gap: 5px;
+  }
+  .ths-p7-bbar { display: none; }
+}
