@@ -150,11 +150,11 @@ body.ths-ui2[data-ths-mode="light"] .ths-p5-htf-legend {
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
-  transform: translateY(-50%);
+  transform: none;
   transition: border-color 140ms, background 140ms, box-shadow 140ms;
 }
-.ths-p5-break-pill.is-up { transform: translateY(-112%); }
-.ths-p5-break-pill.is-dn { transform: translateY(14%); }
+.ths-p5-break-pill.is-up { transform: none; }
+.ths-p5-break-pill.is-dn { transform: none; }
 .ths-p5-break-pill.is-ladder-clear { right: 268px; }
 .ths-p5-break-pill:hover,
 .ths-p5-break-pill.is-open {

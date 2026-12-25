@@ -70,6 +70,24 @@
       ]
     }
   };
+  const HM_PALETTES_LIGHT = {
+    ice: {
+      stops: [
+        [0.0, [186, 230, 253]],
+        [0.35, [56, 189, 248]],
+        [0.7, [2, 132, 199]],
+        [1.0, [12, 74, 110]]
+      ]
+    },
+    ocean: {
+      stops: [
+        [0.0, [167, 243, 208]],
+        [0.38, [20, 184, 166]],
+        [0.72, [13, 148, 136]],
+        [1.0, [15, 118, 110]]
+      ]
+    }
+  };
 
   let levPreset = 'mid';
   let hmPalette = 'ice';
@@ -119,10 +137,157 @@
     chartBox.style.position = 'relative';
   }
 
-  // Canvas for fast 2D Heatmap + SVG for Zones & Profile + Legend badge
-  const hmCanvas = document.createElement('canvas');
-  hmCanvas.className = 'ths-p6-hm-canvas';
-  chartBox.append(hmCanvas);
+  // Offscreen canvas for smooth 2D Heatmap rendered BELOW candles via series.attachPrimitive
+  const hmOff = document.createElement('canvas');
+  let hmPrimitiveUpdate = null;
+  let hmRenderData = null; // { hm, sig }
+  let hmBuiltSig = '';
+
+  function triggerHmRedraw() {
+    if (typeof hmPrimitiveUpdate === 'function') {
+      try { hmPrimitiveUpdate(); return; } catch {}
+    }
+    try { chart.applyOptions({}); } catch {}
+  }
+
+  try {
+    series.attachPrimitive({
+      attached(p) { hmPrimitiveUpdate = p && p.requestUpdate ? p.requestUpdate : null; },
+      detached() { hmPrimitiveUpdate = null; },
+      paneViews: () => [{
+        zOrder: () => 'bottom',
+        renderer: () => ({
+          draw: (target) => target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+            if (!hmRenderData || !hmRenderData.hm || !hmOff.width || !hmOff.height) return;
+            const hm = hmRenderData.hm;
+            const ts = chart.timeScale();
+            const cols = hm.cols;
+            const rows = hm.rows;
+            const plotW = mediaSize.width;
+            const plotH = mediaSize.height;
+
+            // Find first & last visible/valid time anchors for smooth horizontal projection
+            let firstIdx = -1;
+            let lastIdx = -1;
+            let xFirst = null;
+            let xLast = null;
+            for (let c = 0; c < cols; c++) {
+              const x = ts.timeToCoordinate(hm.times[c]);
+              if (x != null && Number.isFinite(x)) {
+                firstIdx = c;
+                xFirst = x;
+                break;
+              }
+            }
+            for (let c = cols - 1; c >= 0; c--) {
+              const x = ts.timeToCoordinate(hm.times[c]);
+              if (x != null && Number.isFinite(x)) {
+                lastIdx = c;
+                xLast = x;
+                break;
+              }
+            }
+            if (firstIdx === -1 || lastIdx === -1) return;
+
+            let colW = 6;
+            if (lastIdx > firstIdx) {
+              colW = Math.max(1.5, Math.abs(xLast - xFirst) / (lastIdx - firstIdx));
+            }
+            const xStart = xFirst - firstIdx * colW - colW * 0.5;
+            const spanW = cols * colW;
+            const lastRight = xStart + spanW;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, plotW, plotH);
+            ctx.clip();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            const yTopAll = series.priceToCoordinate(hm.maxPx);
+            const yBotAll = series.priceToCoordinate(hm.minPx);
+            if (yTopAll != null && yBotAll != null && Number.isFinite(yTopAll) && Number.isFinite(yBotAll)) {
+              const destY = Math.min(yTopAll, yBotAll);
+              const destH = Math.max(1, Math.abs(yBotAll - yTopAll));
+              ctx.drawImage(hmOff, 0, 0, cols, rows, xStart, destY, spanW, destH);
+              if (lastRight < plotW) {
+                const tailW = plotW - lastRight;
+                ctx.globalAlpha = 0.72;
+                ctx.drawImage(hmOff, cols - 1, 0, 1, rows, lastRight, destY, tailW, destH);
+                ctx.globalAlpha = 1;
+              }
+            } else {
+              for (let r = 0; r < rows; r++) {
+                const y1 = series.priceToCoordinate(hm.minPx + (r + 1) * hm.step);
+                const y2 = series.priceToCoordinate(hm.minPx + r * hm.step);
+                if (y1 == null || y2 == null || !Number.isFinite(y1) || !Number.isFinite(y2)) continue;
+                const yt = Math.min(y1, y2);
+                const rh = Math.max(1.2, Math.abs(y2 - y1) + 0.5);
+                if (yt + rh < 0 || yt > plotH) continue;
+                ctx.drawImage(hmOff, 0, rows - 1 - r, cols, 1, xStart, yt, spanW, rh);
+                if (lastRight < plotW) {
+                  ctx.globalAlpha = 0.72;
+                  ctx.drawImage(hmOff, cols - 1, rows - 1 - r, 1, 1, lastRight, yt, plotW - lastRight, rh);
+                  ctx.globalAlpha = 1;
+                }
+              }
+            }
+            ctx.restore();
+          })
+        })
+      }]
+    });
+  } catch {}
+
+  // Hidden anchor series to smoothly pull focused MAGNET zone into Y-axis view
+  const LWC = api.L || window.LightweightCharts;
+  let focusAnchor = null;
+  try {
+    const anchorOpts = {
+      color: 'rgba(0,0,0,0)',
+      lineWidth: 1,
+      lastValueVisible: false,
+      priceLineVisible: false,
+      crosshairMarkerVisible: false,
+      visible: true
+    };
+    focusAnchor = typeof chart.addLineSeries === 'function'
+      ? chart.addLineSeries(anchorOpts)
+      : (LWC && LWC.LineSeries ? chart.addSeries(LWC.LineSeries, anchorOpts) : null);
+  } catch {}
+
+  function clearFocusAnchor() {
+    if (!focusAnchor) return;
+    try { focusAnchor.setData([]); } catch {}
+  }
+
+  function applyFocusAnchor(model) {
+    if (!focusAnchor) return;
+    if (!focusedZoneKey || !model || !(zonesCb && zonesCb.checked)) {
+      clearFocusAnchor();
+      return;
+    }
+    const [side, idxStr] = focusedZoneKey.split(':');
+    const idx = parseInt(idxStr, 10);
+    const list = side === 'short' ? model.shorts : model.longs;
+    const z = list && list[idx];
+    const st = getState ? getState() : null;
+    const bars = st && st.bars;
+    if (!z || !bars || bars.length < 2) {
+      clearFocusAnchor();
+      return;
+    }
+    const t1 = bars[bars.length - 2].time;
+    const t2 = bars[bars.length - 1].time;
+    if (!(t1 < t2) || !Number.isFinite(z.pxLo) || !Number.isFinite(z.pxHi)) return;
+    try {
+      focusAnchor.setData([
+        { time: t1, value: z.pxLo },
+        { time: t2, value: z.pxHi }
+      ]);
+      series.priceScale().setAutoScale(true);
+    } catch {}
+  }
 
   const svgNS = 'http://www.w3.org/2000/svg';
   const overlaySvg = document.createElementNS(svgNS, 'svg');
@@ -553,107 +718,113 @@
     return model;
   }
 
-  // 2A. Render 2D Heatmap Canvas
+  function samplePaletteRgb(palKey, t, isLight) {
+    const src = isLight ? HM_PALETTES_LIGHT : HM_PALETTES;
+    const stops = (src[palKey] || src.ice).stops;
+    const x = Math.max(0, Math.min(1, t));
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [p0, c0] = stops[i];
+      const [p1, c1] = stops[i + 1];
+      if (x >= p0 && x <= p1) {
+        const k = (x - p0) / Math.max(1e-6, p1 - p0);
+        return [
+          Math.round(c0[0] + (c1[0] - c0[0]) * k),
+          Math.round(c0[1] + (c1[1] - c0[1]) * k),
+          Math.round(c0[2] + (c1[2] - c0[2]) * k)
+        ];
+      }
+    }
+    return stops[stops.length - 1][1];
+  }
+
+  // 2A. Prepare smooth offscreen Heatmap bitmap (drawn BELOW candles by primitive)
   function renderHeatmap(model) {
     const showHm = !!(hmCb && hmCb.checked);
     if (!showHm || !model || !model.heatmap) {
-      hmCanvas.width = 0;
-      hmCanvas.height = 0;
+      if (hmRenderData !== null) {
+        hmRenderData = null;
+        hmBuiltSig = '';
+        triggerHmRedraw();
+      }
       hmLegend.hidden = true;
       return;
     }
-
-    const w = chartBox.clientWidth || 0;
-    const h = chartBox.clientHeight || 0;
-    if (w < 120 || h < 80) {
-      hmLegend.hidden = true;
-      return;
-    }
-
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const plotRight = Math.max(100, w - 68);
-    const plotBottom = Math.max(60, h - 26);
-
-    if (hmCanvas.width !== Math.round(w * dpr) || hmCanvas.height !== Math.round(h * dpr)) {
-      hmCanvas.width = Math.round(w * dpr);
-      hmCanvas.height = Math.round(h * dpr);
-    }
-    const ctx = hmCanvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, plotRight, plotBottom);
-    ctx.clip();
 
     const hm = model.heatmap;
-    const ts = chart.timeScale();
+    const isLight = document.body.getAttribute('data-ths-mode') === 'light';
+    const sig = `${cachedSig}|${hmPalette}|${hmBright.toFixed(2)}|${isLight ? 'L' : 'D'}`;
 
-    // Map column x-coordinates
-    const xs = new Array(hm.cols);
-    for (let c = 0; c < hm.cols; c++) {
-      xs[c] = ts.timeToCoordinate(hm.times[c]);
-    }
-    // Estimate bar width
-    let colW = 6;
-    for (let c = hm.cols - 1; c >= 1; c--) {
-      if (xs[c] != null && xs[c - 1] != null) {
-        colW = Math.max(2, Math.abs(xs[c] - xs[c - 1]));
-        break;
+    if (sig !== hmBuiltSig) {
+      hmBuiltSig = sig;
+      const cols = hm.cols;
+      const rows = hm.rows;
+      hmOff.width = cols;
+      hmOff.height = rows;
+      const offCtx = hmOff.getContext('2d');
+      const img = offCtx.createImageData(cols, rows);
+      const data = img.data;
+
+      // Single 3x3 Gaussian-like smoothing pass for soft Bookmap/CoinGlass glow
+      const smooth = new Float32Array(cols * rows);
+      for (let c = 0; c < cols; c++) {
+        const c0 = Math.max(0, c - 1);
+        const c1 = Math.min(cols - 1, c + 1);
+        for (let r = 0; r < rows; r++) {
+          const r0 = Math.max(0, r - 1);
+          const r1 = Math.min(rows - 1, r + 1);
+          let acc = 0;
+          let wt = 0;
+          for (let cc = c0; cc <= c1; cc++) {
+            const wc = cc === c ? 2 : 1;
+            const off = cc * rows;
+            for (let rr = r0; rr <= r1; rr++) {
+              const wr = rr === r ? 2 : 1;
+              const w = wc * wr;
+              acc += hm.grid[off + rr] * w;
+              wt += w;
+            }
+          }
+          smooth[c * rows + r] = acc / wt;
+        }
       }
-    }
 
-    // Precompute row y bounds
-    const rowYTop = new Array(hm.rows);
-    const rowH = new Array(hm.rows);
-    for (let r = 0; r < hm.rows; r++) {
-      const y1 = series.priceToCoordinate(hm.minPx + (r + 1) * hm.step);
-      const y2 = series.priceToCoordinate(hm.minPx + r * hm.step);
-      if (y1 == null || y2 == null || !Number.isFinite(y1) || !Number.isFinite(y2)) {
-        rowYTop[r] = null;
-        continue;
+      const peak = hm.peakUsd;
+      for (let c = 0; c < cols; c++) {
+        const ageFade = 0.56 + 0.44 * (c / Math.max(1, cols - 1));
+        const off = c * rows;
+        for (let r = 0; r < rows; r++) {
+          const val = smooth[off + r];
+          const pIdx = ((rows - 1 - r) * cols + c) * 4;
+          if (val <= peak * 0.04) {
+            data[pIdx + 3] = 0;
+            continue;
+          }
+          const norm = Math.min(1, Math.pow(val / peak, 0.72));
+          const maxAlpha = isLight ? 0.48 : 0.72;
+          const alpha = Math.max(0, Math.min(1, norm * hmBright * maxAlpha * ageFade));
+          const [rr, gg, bb] = samplePaletteRgb(hmPalette, norm, isLight);
+          data[pIdx] = rr;
+          data[pIdx + 1] = gg;
+          data[pIdx + 2] = bb;
+          data[pIdx + 3] = Math.round(alpha * 255);
+        }
       }
-      rowYTop[r] = Math.min(y1, y2);
-      rowH[r] = Math.max(1.2, Math.abs(y2 - y1) + 0.6);
+      offCtx.putImageData(img, 0, 0);
+      hmRenderData = { hm, sig };
+      triggerHmRedraw();
     }
 
-    const peak = hm.peakUsd;
-    const lastColX = xs[hm.cols - 1];
-
-    for (let c = 0; c < hm.cols; c++) {
-      const cx = xs[c];
-      if (cx == null || !Number.isFinite(cx) || cx + colW < 0 || cx > plotRight) continue;
-      const ageFade = 0.52 + 0.48 * (c / Math.max(1, hm.cols - 1));
-      const xLeft = cx - colW * 0.5;
-      const drawW = (c === hm.cols - 1 && lastColX != null && lastColX < plotRight)
-        ? (plotRight - xLeft)
-        : (colW + 0.8);
-      const off = c * hm.rows;
-
-      for (let r = 0; r < hm.rows; r++) {
-        const yt = rowYTop[r];
-        if (yt == null || yt + rowH[r] < 0 || yt > plotBottom) continue;
-        const val = hm.grid[off + r];
-        if (val <= peak * 0.06) continue;
-        const norm = Math.min(1, Math.pow(val / peak, 0.72));
-        const alpha = norm * hmBright * 0.78 * ageFade;
-        if (alpha < 0.03) continue;
-        ctx.fillStyle = samplePalette(hmPalette, norm, alpha);
-        ctx.fillRect(xLeft, yt, drawW, rowH[r]);
-      }
-    }
-
-    ctx.restore();
-
-    // Update bottom-left color scale legend
-    const grad = hmPalette === 'ocean'
-      ? 'linear-gradient(90deg, #0e2246, #168a80, #84d658, #fcf472)'
-      : 'linear-gradient(90deg, #0a1834, #165cb2, #38bdf8, #e0f6ff)';
+    const grad = isLight
+      ? (hmPalette === 'ocean'
+          ? 'linear-gradient(90deg, #a7f3d0, #14b8a6, #0d9488, #0f766e)'
+          : 'linear-gradient(90deg, #bae6fd, #38bdf8, #0284c7, #0c4a6e)')
+      : (hmPalette === 'ocean'
+          ? 'linear-gradient(90deg, #0e2246, #168a80, #84d658, #fcf472)'
+          : 'linear-gradient(90deg, #0a1834, #165cb2, #38bdf8, #e0f6ff)');
     hmLegend.innerHTML = `
       <div class="ths-p6-hm-leg-lbl">сколько закроют у цены</div>
       <div class="ths-p6-hm-leg-bar" style="background:${grad}"></div>
-      <div class="ths-p6-hm-leg-vals"><span>0</span><span>${fmtUsdCompact(peak)}+</span></div>
+      <div class="ths-p6-hm-leg-vals"><span>0</span><span>${fmtUsdCompact(hm.peakUsd)}+</span></div>
     `;
     hmLegend.hidden = false;
   }
@@ -661,6 +832,8 @@
   // 2B. Render SVG Overlays inside #chart (Zones + Right Profile)
   function renderSvg(model) {
     while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
+    const lanes = window.__THS_LANES__;
+    if (lanes) lanes.clear('p6');
     if (!model) return;
 
     const showZones = zonesCb && zonesCb.checked;
@@ -673,6 +846,7 @@
 
     const priceAxisW = 68;
     const plotRight = Math.max(100, w - priceAxisW);
+    const isLight = document.body.getAttribute('data-ths-mode') === 'light';
 
     // A. Horizontal MAGNET Zones
     if (showZones) {
@@ -681,18 +855,48 @@
         ...model.longs.map((z, idx) => ({ z, key: `long:${idx}` }))
       ];
       const zoneStartX = Math.max(40, plotRight * 0.36);
+      const rightPad = lanes ? lanes.getRightOffset('mid', { w }) : (showProf ? 162 : 72);
 
       for (const { z, key } of allZones) {
         if (focusedZoneKey && focusedZoneKey !== key) continue;
         const yHi = series.priceToCoordinate(z.pxHi);
         const yLo = series.priceToCoordinate(z.pxLo);
         const yMid = series.priceToCoordinate(z.price);
-        if (yMid == null || !Number.isFinite(yMid) || yMid < 6 || yMid > h - 24) continue;
+        const isShort = z.side === 'short';
+        const isFocused = focusedZoneKey === key;
+
+        if (yMid == null || !Number.isFinite(yMid) || yMid < 6 || yMid > h - 24) {
+          if (isFocused && yMid != null && Number.isFinite(yMid)) {
+            const isAbove = yMid < 6;
+            const offLbl = `${isAbove ? '▲' : '▼'} Зона ${isAbove ? 'выше' : 'ниже'} кадра · ${fmtPx(z.price)}`;
+            const ow = Math.max(142, offLbl.length * 6.5 + 16);
+            const ox = Math.max(12, Math.min(plotRight - ow - 8, w - rightPad - ow));
+            const oy = isAbove ? 8 : h - 46;
+            const rOff = document.createElementNS(svgNS, 'rect');
+            rOff.setAttribute('x', ox.toFixed(1));
+            rOff.setAttribute('y', oy.toFixed(1));
+            rOff.setAttribute('width', ow.toFixed(1));
+            rOff.setAttribute('height', '20');
+            rOff.setAttribute('rx', '10');
+            rOff.setAttribute('fill', isLight ? 'rgba(255,255,255,0.95)' : 'rgba(13,21,34,0.95)');
+            rOff.setAttribute('stroke', isShort ? '#10b981' : '#f43f5e');
+            rOff.setAttribute('stroke-width', '1.2');
+            overlaySvg.append(rOff);
+            const tOff = document.createElementNS(svgNS, 'text');
+            tOff.setAttribute('x', (ox + 9).toFixed(1));
+            tOff.setAttribute('y', (oy + 13.5).toFixed(1));
+            tOff.setAttribute('fill', isLight ? (isShort ? '#065f46' : '#9f1239') : (isShort ? '#6ee7b7' : '#fda4af'));
+            tOff.setAttribute('font-size', '10.5');
+            tOff.setAttribute('font-weight', '700');
+            tOff.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+            tOff.textContent = offLbl;
+            overlaySvg.append(tOff);
+          }
+          continue;
+        }
 
         const top = (yHi != null && yLo != null) ? Math.min(yHi, yLo) : yMid - 7;
         const bandH = (yHi != null && yLo != null) ? Math.max(10, Math.min(28, Math.abs(yLo - yHi))) : 14;
-        const isShort = z.side === 'short';
-        const isFocused = focusedZoneKey === key;
 
         const rect = document.createElementNS(svgNS, 'rect');
         rect.setAttribute('x', zoneStartX.toFixed(1));
@@ -712,10 +916,12 @@
         const label = `${arrow} ${fmtUsdCompact(z.usd)} ${sign}${z.distPct.toFixed(1)}%${star}`;
         const pillW = Math.max(92, label.length * 6.7 + 16);
         const pillH = 19;
-        const pillX = Math.max(zoneStartX + 6, plotRight - pillW - (showProf ? 96 : 12));
-        const pillY = Math.max(4, Math.min(h - pillH - 22, top + bandH / 2 - pillH / 2));
+        const pillX = Math.max(12, Math.min(plotRight - pillW - 6, w - rightPad - pillW));
+        const rawPillY = Math.max(6, Math.min(h - pillH - 24, top + bandH / 2 - pillH / 2));
+        const pillY = lanes
+          ? lanes.claimY('p6', 'mid', rawPillY, pillH, 6, h - 24, 4, { x: pillX, w: pillW })
+          : rawPillY;
 
-        const isLight = document.body.getAttribute('data-ths-mode') === 'light';
         const pill = document.createElementNS(svgNS, 'rect');
         pill.setAttribute('x', pillX.toFixed(1));
         pill.setAttribute('y', pillY.toFixed(1));
@@ -1112,6 +1318,8 @@
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
         focusedZoneKey = null;
+        clearFocusAnchor();
+        try { series.priceScale().setAutoScale(true); } catch {}
         scheduleAll();
       });
     }
@@ -1132,6 +1340,8 @@
         if (focusedZoneKey && zonesCb && !zonesCb.checked) {
           setCheckbox(zonesCb, true);
         }
+        applyFocusAnchor(model);
+        lastPanelSig = '';
         scheduleAll();
       });
     });
@@ -1240,7 +1450,7 @@
   if (zonesCb) {
     zonesCb.addEventListener('change', () => {
       try { localStorage.setItem(ZONES_KEY, zonesCb.checked ? '1' : '0'); } catch {}
-      if (!zonesCb.checked) focusedZoneKey = null;
+      if (!zonesCb.checked) { focusedZoneKey = null; clearFocusAnchor(); }
       scheduleAll();
     });
   }
@@ -1251,15 +1461,19 @@
     });
   }
 
+  window.addEventListener('ths:lanes-sync', scheduleAll);
   window.addEventListener('ths:pair-changing', (e) => {
     cachedModel = null;
     cachedSig = '';
     focusedZoneKey = null;
     lastPanelSig = '';
-    hmCanvas.width = 0;
-    hmCanvas.height = 0;
+    hmRenderData = null;
+    hmBuiltSig = '';
+    clearFocusAnchor();
+    triggerHmRedraw();
     hmLegend.hidden = true;
     while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
+    window.__THS_LANES__?.clear('p6');
     const bodyEl = panelEl && panelEl.querySelector('.ths-p6-body');
     if (bodyEl) {
       const sym = (e && e.detail && e.detail.coin) || '';
@@ -1269,10 +1483,12 @@
   window.addEventListener('ths:painted', () => {
     cachedSig = '';
     focusedZoneKey = null;
+    clearFocusAnchor();
     scheduleAll();
   });
   new MutationObserver(() => {
     lastPanelSig = '';
+    hmBuiltSig = '';
     scheduleAll();
   }).observe(document.body, { attributes: true, attributeFilter: ['data-ths-mode', 'data-ths-theme'] });
   try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleAll); } catch {}

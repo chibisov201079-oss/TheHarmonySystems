@@ -617,8 +617,12 @@
 
   function renderGlassPills() {
     const h = chartBox.clientHeight;
+    const cw = chartBox.clientWidth || 0;
+    const lanes = window.__THS_LANES__;
+    if (lanes) lanes.clear('p4');
     if (!h || !p4GlassData.length) {
       glassLayer.replaceChildren();
+      window.dispatchEvent(new CustomEvent('ths:lanes-sync'));
       return;
     }
     const items = [];
@@ -627,24 +631,26 @@
       if (y == null || !Number.isFinite(y) || y < 10 || y > h - 26) continue;
       items.push({ ...d, y });
     }
-    // Gentle anti-overlap nudge so nearby pills stay legible
     items.sort((a, b) => a.y - b.y);
-    const minGap = 21;
-    for (let i = 1; i < items.length; i++) {
-      if (items[i].y - items[i - 1].y < minGap) {
-        items[i].y = items[i - 1].y + minGap;
-      }
-    }
+    const rightOff = lanes ? lanes.getRightOffset('axis', { w: cw }) : 66;
+    const pillH = 20;
     const nodes = items.map((it) => {
+      const estW = Math.min(180, Math.max(96, (it.title.length + fmtPx(it.price).length) * 6.4 + 26));
+      const desiredY = it.y - pillH / 2;
+      const resolvedY = lanes
+        ? lanes.claimY('p4', 'axis', desiredY, pillH, 6, h - 26, 3, { x: Math.max(8, cw - rightOff - estW), w: estW })
+        : desiredY;
       const pill = el('div', { class: 'ths-glass-pill' }, [
         el('span', { class: 'ths-gp-txt', text: it.title }),
         el('span', { class: 'ths-gp-px', text: fmtPx(it.price) })
       ]);
-      pill.style.top = `${Math.round(it.y - 10)}px`;
+      pill.style.top = `${Math.round(resolvedY)}px`;
+      pill.style.right = `${rightOff}px`;
       pill.style.setProperty('--gp-col', it.color);
       return pill;
     });
     glassLayer.replaceChildren(...nodes);
+    window.dispatchEvent(new CustomEvent('ths:lanes-sync'));
   }
 
   let glassRaf = 0;
@@ -665,6 +671,7 @@
     p4Lines = [];
     p4GlassData = [];
     glassLayer.replaceChildren();
+    window.__THS_LANES__?.clear('p4');
   }
   function addP4Line(price, title, color, style = 2, width = 1) {
     if (!Number.isFinite(price) || price <= 0) return;

@@ -206,6 +206,14 @@
     }).catch(() => {});
   }
 
+  function syncActiveTickerChip(sym) {
+    if (!tapeWrap) return;
+    const cur = (sym || (getState && getState()?.coin) || '').toUpperCase();
+    tapeWrap.querySelectorAll('.ths-p7-chip').forEach((chip) => {
+      chip.classList.toggle('is-active', !!cur && (chip.dataset.sym || '').toUpperCase() === cur);
+    });
+  }
+
   function renderTickerTape() {
     if (!tapeWrap || !universeRows.length) return;
     const upCnt = universeRows.filter((r) => r.chg >= 0).length;
@@ -237,6 +245,7 @@
 
     // Duplicate items for seamless infinite CSS loop
     track.innerHTML = `<div class="ths-p7-group">${makeItems()}</div><div class="ths-p7-group" aria-hidden="true">${makeItems()}</div>`;
+    syncActiveTickerChip();
 
     const rowMap = new Map(universeRows.map((r) => [r.sym, r]));
     track.querySelectorAll('.ths-p7-chip').forEach((chip) => {
@@ -420,6 +429,8 @@
 
   function renderVectorSvg(forecast) {
     while (vecSvg.firstChild) vecSvg.removeChild(vecSvg.firstChild);
+    const lanes = window.__THS_LANES__;
+    if (lanes) lanes.clear('p7');
     if (!vecCb || !vecCb.checked || !forecast) return;
 
     const sc = forecast.horizons[activeHorizon] || forecast.horizons['4h'];
@@ -500,7 +511,10 @@
     const boxW = Math.max(line1.length, line2.length) * 6.5 + 18;
     const boxH = 36;
     const boxX = Math.max(8, Math.min(plotRight - boxW - 4, x1 - boxW * 0.72));
-    const boxY = isBull ? Math.max(8, y1 - boxH - 12) : Math.min(h - boxH - 28, y1 + 12);
+    const desiredBoxY = isBull ? Math.max(8, y1 - boxH - 12) : Math.min(h - boxH - 28, y1 + 12);
+    const boxY = lanes
+      ? lanes.claimRect('p7', boxX, desiredBoxY, boxW, boxH, 8, h - 28, 6)
+      : desiredBoxY;
 
     const rect = document.createElementNS(svgNS, 'rect');
     rect.setAttribute('x', boxX.toFixed(1));
@@ -658,17 +672,21 @@
     });
   }
 
+  window.addEventListener('ths:lanes-sync', scheduleAll);
   window.addEventListener('ths:pair-changing', (e) => {
     lastVecPanelSig = '';
     while (vecSvg.firstChild) vecSvg.removeChild(vecSvg.firstChild);
+    window.__THS_LANES__?.clear('p7');
+    const sym = (e && e.detail && e.detail.coin) || '';
+    syncActiveTickerChip(sym);
     const body = vecPanel && vecPanel.querySelector('.ths-p7-vbody');
     if (body) {
-      const sym = (e && e.detail && e.detail.coin) || '';
       body.innerHTML = `<div class="ths-p7-vempty">Загрузка ${sym}…</div>`;
     }
   });
   window.addEventListener('ths:painted', () => {
     lastVecPanelSig = '';
+    syncActiveTickerChip();
     scheduleAll();
   });
   new MutationObserver(() => {

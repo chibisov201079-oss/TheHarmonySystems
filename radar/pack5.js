@@ -272,6 +272,8 @@
   }
 
   function renderBreakoutPills(st) {
+    const lanes = window.__THS_LANES__;
+    if (lanes) lanes.clear('p5');
     const srCb = byId('sr');
     const ladderCb = byId('thsP4Ladder');
     const showPills = (srCb && srCb.checked) || (ladderCb && ladderCb.checked);
@@ -293,22 +295,33 @@
     }
     const lastClose = bars[bars.length - 1].close;
     const tf = st.tf || '1h';
+    const w = chartBox.clientWidth || 0;
+    const h = chartBox.clientHeight || 0;
+    const rightOff = lanes ? lanes.getRightOffset('mid', { w }) : 84;
 
     const placePill = (el, price, isUpper) => {
       const y = series.priceToCoordinate(price);
-      if (y == null || !Number.isFinite(y) || y < 22 || y > chartBox.clientHeight - 54) {
+      if (y == null || !Number.isFinite(y) || y < 22 || y > h - 54) {
         el.hidden = true;
         return;
       }
-      // Avoid sitting directly on top of current price badge
       const yLast = series.priceToCoordinate(lastClose);
       const stats = estimateBreakoutStats(bars, tf, price, isUpper);
       const arrow = isUpper ? '▲' : '▼';
       const shortTxt = `${arrow} пробой (ATR) ${stats.p4d}%`;
       const fullTxt = `${arrow} ${fmtPx(stats.price)} · по ATR: 1д ${stats.p1d}% · 4д ${stats.p4d}% · ударов ${stats.touches}`;
       el.innerHTML = `<span class="ths-p5-b-short">${shortTxt}</span><span class="ths-p5-b-full">${fullTxt}</span>`;
-      const offsetY = (yLast != null && Math.abs(y - yLast) < 22) ? (isUpper ? y - 22 : y + 22) : y;
-      el.style.top = `${Math.round(offsetY)}px`;
+      const pillH = 24;
+      const estW = Math.min(200, Math.max(132, shortTxt.length * 6.8 + 20));
+      let rawTop = isUpper ? (y - pillH - 4) : (y + 4);
+      if (yLast != null && Math.abs(y - yLast) < 22) {
+        rawTop = isUpper ? (y - pillH - 18) : (y + 18);
+      }
+      const resolvedY = lanes
+        ? lanes.claimY('p5', 'mid', rawTop, pillH, 10, h - 48, 5, { x: Math.max(8, w - rightOff - estW), w: estW })
+        : Math.max(10, Math.min(h - pillH - 26, rawTop));
+      el.style.right = `${rightOff}px`;
+      el.style.top = `${Math.round(resolvedY)}px`;
       el.hidden = false;
     };
 
@@ -398,25 +411,12 @@
           overlaySvg.append(ln);
         });
 
-        // Origin diamond marker at anchor candle
+        // Origin diamond marker at anchor candle (text moved out of candle canvas to bottom bar)
         const midY = top + h / 2;
         const dm = document.createElementNS(svgNS, 'polygon');
         dm.setAttribute('points', `${xStart},${midY - 4} ${xStart + 4},${midY} ${xStart},${midY + 4} ${xStart - 4},${midY}`);
         dm.setAttribute('fill', '#e6c47a');
         overlaySvg.append(dm);
-
-        const inZone = lastClose >= zBot && lastClose <= zTop;
-        const txt = document.createElementNS(svgNS, 'text');
-        txt.setAttribute('x', (xStart + 10).toFixed(1));
-        txt.setAttribute('y', (top + 15).toFixed(1));
-        txt.setAttribute('fill', inZone ? 'rgba(245, 215, 140, 0.92)' : 'rgba(212, 175, 106, 0.72)');
-        txt.setAttribute('font-size', '11');
-        txt.setAttribute('font-weight', '600');
-        txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
-        txt.textContent = inZone
-          ? '✓ цена в зоне · обычно ход кончается здесь'
-          : 'зона завершения хода · обычно импульс затухает здесь';
-        overlaySvg.append(txt);
       }
     }
 
@@ -452,20 +452,6 @@
       dot.setAttribute('r', '3.5');
       dot.setAttribute('fill', '#f5b942');
       overlaySvg.append(dot);
-
-      const lblX = Math.max(xHi + 10, xRight - ((ladderCb && ladderCb.checked) ? 395 : 215));
-      if (lblX > xHi + 6 && lblX < xRight - 80) {
-        const upTxt = document.createElementNS(svgNS, 'text');
-        upTxt.setAttribute('x', lblX.toFixed(1));
-        upTxt.setAttribute('y', (yHi - 8).toFixed(1));
-        upTxt.setAttribute('text-anchor', 'end');
-        upTxt.setAttribute('fill', 'rgba(52, 211, 153, 0.88)');
-        upTxt.setAttribute('font-size', '11');
-        upTxt.setAttribute('font-weight', '600');
-        upTxt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
-        upTxt.textContent = 'если пробьёт ↑';
-        overlaySvg.append(upTxt);
-      }
     }
 
     // 3. Red breakout zone BELOW support lo (anchored to loTime candle)
@@ -500,20 +486,6 @@
       dot.setAttribute('r', '3.5');
       dot.setAttribute('fill', '#f5b942');
       overlaySvg.append(dot);
-
-      const lblX = Math.max(xLo + 10, xRight - ((ladderCb && ladderCb.checked) ? 395 : 215));
-      if (lblX > xLo + 6 && lblX < xRight - 80) {
-        const dnTxt = document.createElementNS(svgNS, 'text');
-        dnTxt.setAttribute('x', lblX.toFixed(1));
-        dnTxt.setAttribute('y', (yLo + 16).toFixed(1));
-        dnTxt.setAttribute('text-anchor', 'end');
-        dnTxt.setAttribute('fill', 'rgba(251, 113, 133, 0.88)');
-        dnTxt.setAttribute('font-size', '11');
-        dnTxt.setAttribute('font-weight', '600');
-        dnTxt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
-        dnTxt.textContent = 'если пробьёт ↓';
-        overlaySvg.append(dnTxt);
-      }
     }
   }
 
@@ -1378,6 +1350,7 @@
     optionsBox.addEventListener('change', scheduleAll);
   }
 
+  window.addEventListener('ths:lanes-sync', scheduleAll);
   try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleAll); } catch {}
   try { chart.timeScale().subscribeVisibleTimeRangeChange(scheduleAll); } catch {}
   chartBox.addEventListener('wheel', scheduleAll, { passive: true });

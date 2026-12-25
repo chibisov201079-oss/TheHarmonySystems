@@ -1,11 +1,6 @@
 /* THS RADAR LITE — Pack 6: Liquidation MAGNET Zones, Profile & Balance Panel */
 .ths-p6-hm-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 4;
-  pointer-events: none;
+  display: none !important;
 }
 
 .ths-p6-svg {
