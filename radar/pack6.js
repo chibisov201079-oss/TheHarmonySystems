@@ -715,21 +715,22 @@
         const pillX = Math.max(zoneStartX + 6, plotRight - pillW - (showProf ? 96 : 12));
         const pillY = Math.max(4, Math.min(h - pillH - 22, top + bandH / 2 - pillH / 2));
 
+        const isLight = document.body.getAttribute('data-ths-mode') === 'light';
         const pill = document.createElementNS(svgNS, 'rect');
         pill.setAttribute('x', pillX.toFixed(1));
         pill.setAttribute('y', pillY.toFixed(1));
         pill.setAttribute('width', pillW.toFixed(1));
         pill.setAttribute('height', pillH.toFixed(1));
         pill.setAttribute('rx', '9.5');
-        pill.setAttribute('fill', isShort ? 'rgba(13, 62, 50, 0.94)' : 'rgba(72, 22, 32, 0.94)');
-        pill.setAttribute('stroke', isShort ? 'rgba(52, 211, 153, 0.82)' : 'rgba(251, 113, 133, 0.82)');
+        pill.setAttribute('fill', isLight ? 'rgba(255, 255, 255, 0.94)' : (isShort ? 'rgba(13, 62, 50, 0.94)' : 'rgba(72, 22, 32, 0.94)'));
+        pill.setAttribute('stroke', isShort ? (isLight ? '#10b981' : 'rgba(52, 211, 153, 0.82)') : (isLight ? '#f43f5e' : 'rgba(251, 113, 133, 0.82)'));
         pill.setAttribute('stroke-width', isFocused ? '1.5' : '1');
         overlaySvg.append(pill);
 
         const txt = document.createElementNS(svgNS, 'text');
         txt.setAttribute('x', (pillX + 8).toFixed(1));
         txt.setAttribute('y', (pillY + 13).toFixed(1));
-        txt.setAttribute('fill', isShort ? '#d1fae5' : '#ffe4e6');
+        txt.setAttribute('fill', isLight ? (isShort ? '#065f46' : '#9f1239') : (isShort ? '#d1fae5' : '#ffe4e6'));
         txt.setAttribute('font-size', '11');
         txt.setAttribute('font-weight', '700');
         txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
@@ -935,7 +936,12 @@
       return `<span class="ths-p6-lev-pill"><i style="background:${tierCols[g]}"></i>${lbl} <b>${pct}%</b></span>`;
     }).join('');
 
-    return `
+        const isLight = document.body.getAttribute('data-ths-mode') === 'light';
+        const avgStroke = isLight ? 'rgba(15,23,42,0.28)' : 'rgba(148,178,214,0.42)';
+        const midStroke = isLight ? 'rgba(15,23,42,0.45)' : 'rgba(226,232,240,0.65)';
+        const axisFill = isLight ? '#475569' : '#7c92ad';
+        const avgTxtFill = isLight ? '#334155' : '#9fb4ce';
+        return `
       <div class="ths-p6-levmap">
         <div class="ths-p6-levmap-head">
           <span>КАРТА ПО ПЛЕЧАМ</span>
@@ -952,14 +958,14 @@
         </div>
         <svg class="ths-p6-levmap-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
           ${barsSvg}
-          <line x1="0" y1="${avgY.toFixed(1)}" x2="${W}" y2="${avgY.toFixed(1)}" stroke="rgba(148,178,214,0.42)" stroke-width="0.8" stroke-dasharray="3 3"/>
-          <line x1="${midX.toFixed(1)}" y1="4" x2="${midX.toFixed(1)}" y2="${H - padB}" stroke="rgba(226,232,240,0.65)" stroke-width="1" stroke-dasharray="2 2"/>
-          ${lPts.length >= 2 ? `<polyline points="${lPts.join(' ')}" fill="none" stroke="#fb7185" stroke-width="1.6"/>` : ''}
-          ${rPts.length >= 2 ? `<polyline points="${rPts.join(' ')}" fill="none" stroke="#34d399" stroke-width="1.6"/>` : ''}
+          <line x1="0" y1="${avgY.toFixed(1)}" x2="${W}" y2="${avgY.toFixed(1)}" stroke="${avgStroke}" stroke-width="0.8" stroke-dasharray="3 3"/>
+          <line x1="${midX.toFixed(1)}" y1="4" x2="${midX.toFixed(1)}" y2="${H - padB}" stroke="${midStroke}" stroke-width="1" stroke-dasharray="2 2"/>
+          ${lPts.length >= 2 ? `<polyline points="${lPts.join(' ')}" fill="none" stroke="${isLight ? '#e11d48' : '#fb7185'}" stroke-width="1.6"/>` : ''}
+          ${rPts.length >= 2 ? `<polyline points="${rPts.join(' ')}" fill="none" stroke="${isLight ? '#059669' : '#34d399'}" stroke-width="1.6"/>` : ''}
           ${peaksSvg}
-          <text x="3" y="${H - 2}" font-size="8" fill="#7c92ad">${fmtPx(loPx)}</text>
-          <text x="${W - 3}" y="${H - 2}" text-anchor="end" font-size="8" fill="#7c92ad">${fmtPx(hiPx)}</text>
-          <text x="${(midX + 4).toFixed(1)}" y="${Math.max(12, avgY - 2).toFixed(1)}" font-size="7.5" fill="#9fb4ce">ср. ${fmtUsdCompact(avgVal)}</text>
+          <text x="3" y="${H - 2}" font-size="8" fill="${axisFill}">${fmtPx(loPx)}</text>
+          <text x="${W - 3}" y="${H - 2}" text-anchor="end" font-size="8" fill="${axisFill}">${fmtPx(hiPx)}</text>
+          <text x="${W - 4}" y="${Math.max(10, avgY - 3).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="600" fill="${avgTxtFill}">ср. ${fmtUsdCompact(avgVal)}</text>
         </svg>
         <div class="ths-p6-lev-leg">${legItems}</div>
       </div>
@@ -1245,11 +1251,30 @@
     });
   }
 
+  window.addEventListener('ths:pair-changing', (e) => {
+    cachedModel = null;
+    cachedSig = '';
+    focusedZoneKey = null;
+    lastPanelSig = '';
+    hmCanvas.width = 0;
+    hmCanvas.height = 0;
+    hmLegend.hidden = true;
+    while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
+    const bodyEl = panelEl && panelEl.querySelector('.ths-p6-body');
+    if (bodyEl) {
+      const sym = (e && e.detail && e.detail.coin) || '';
+      bodyEl.innerHTML = `<div class="ths-p6-empty">Загрузка ${sym}…</div>`;
+    }
+  });
   window.addEventListener('ths:painted', () => {
     cachedSig = '';
     focusedZoneKey = null;
     scheduleAll();
   });
+  new MutationObserver(() => {
+    lastPanelSig = '';
+    scheduleAll();
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-ths-mode', 'data-ths-theme'] });
   try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleAll); } catch {}
   try { chart.timeScale().subscribeVisibleTimeRangeChange(scheduleAll); } catch {}
   chartBox.addEventListener('wheel', scheduleAll, { passive: true });

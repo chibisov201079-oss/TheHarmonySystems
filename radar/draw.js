@@ -112,7 +112,27 @@
     btnMap.set(t.id, b);
     dock.append(b);
   });
-  chartBox.append(dock);
+  const drawFab = el('button', {
+    type: 'button',
+    class: 'u2-draw-fab',
+    'aria-expanded': 'false',
+    title: 'Инструменты рисования',
+    text: '✎'
+  });
+  drawFab.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = dock.classList.toggle('is-open');
+    drawFab.classList.toggle('is-open', open);
+    drawFab.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (e) => {
+    if (dock.classList.contains('is-open') && !dock.contains(e.target) && e.target !== drawFab) {
+      dock.classList.remove('is-open');
+      drawFab.classList.remove('is-open');
+      drawFab.setAttribute('aria-expanded', 'false');
+    }
+  });
+  chartBox.append(drawFab, dock);
 
   function syncBadge() {
     const n = getCoinList().length;

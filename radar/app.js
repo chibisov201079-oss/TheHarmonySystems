@@ -365,7 +365,7 @@ async function refresh(change=false){
  const timeout=setTimeout(()=>controller.abort(),14000);
  buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tf));
  history.replaceState(null,'','#'+coin+'/'+tf);
- if(change){resetCompare();historyNote();clearBars();deriv=null;table('stats',[]);$('ds').textContent='';explain()}
+ if(change){resetCompare();historyNote();clearBars();deriv=null;table('stats',[]);$('ds').textContent='';explain();window.dispatchEvent(new CustomEvent('ths:pair-changing',{detail:{coin,tf}}))}
  $('refresh').disabled=true;$('status').className='';$('status').textContent='Получаем данные…';
  const [c,d]=await Promise.allSettled([
   request({type:'candleSnapshot',req:{coin,interval:tf,startTime:endTime-499*periods[tf]*1000,endTime}},controller.signal),

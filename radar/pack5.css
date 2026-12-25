@@ -23,11 +23,45 @@
   z-index: 2;
   pointer-events: none;
   user-select: none;
-  font: 800 34px/1 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font: 800 32px/1 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   letter-spacing: 0.08em;
-  color: rgba(155, 195, 235, 0.09);
+  color: rgba(155, 195, 235, 0.065);
   text-transform: uppercase;
   white-space: nowrap;
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p5-watermark {
+  color: rgba(15, 23, 42, 0.09);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p5-countdown {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(2, 132, 199, 0.55);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p5-break-pill {
+  color: #92400e;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(217, 119, 6, 0.65);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p5-break-pill:hover,
+body.ths-ui2[data-ths-mode="light"] .ths-p5-break-pill.is-open {
+  background: #ffffff;
+  border-color: #d97706;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p5-clean-btn {
+  color: #0f172a;
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p5-clean-btn:hover {
+  background: #e2e8f0;
+  border-color: #0284c7;
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p5-clean-btn.is-restore {
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.45);
 }
 .ths-p5-htf-legend {
   position: absolute;
@@ -201,8 +235,7 @@ body.ths-ui2[data-ths-mode="light"] .ths-p5-htf-legend {
     text-overflow: ellipsis;
   }
   .u2-top-left {
-    flex-wrap: wrap !important;
-    row-gap: 4px !important;
+    flex-wrap: nowrap !important;
     max-width: 100% !important;
   }
   .ths-p5-watermark {

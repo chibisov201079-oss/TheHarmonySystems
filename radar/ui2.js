@@ -42,7 +42,7 @@
     },
     {
       id: 'aurora',
-      name: 'Северное сияние',
+      name: 'Сияние',
       mode: 'dark',
       previewBg: 'radial-gradient(circle at 75% 15%, rgba(139, 92, 246, 0.42), transparent 55%), radial-gradient(circle at 22% 20%, rgba(16, 185, 129, 0.34), transparent 55%), #0a101d',
       chartBg: 'transparent',
@@ -194,7 +194,7 @@
     const scanTabBtn = document.getElementById('scanTab');
     if (scanTabBtn) {
       scanTabBtn.title = 'ARGUS Lite · Сканер Топ-100';
-      scanTabBtn.textContent = 'ARGUS Топ-100';
+      scanTabBtn.textContent = 'ARGUS';
     }
 
     const liveWrap = document.querySelector('.ths-live-wrap');
@@ -208,23 +208,83 @@
       class: 'u2-theme-btn',
       'aria-expanded': 'false',
       title: 'Тема и фон графика (Shift + X — по кругу)',
-      text: '🎨 Фон'
+      text: '🎨 Тема'
     });
 
+    const moreBtn = el('button', {
+      type: 'button',
+      class: 'u2-more-btn',
+      'aria-expanded': 'false',
+      'aria-haspopup': 'menu',
+      title: 'Инструменты и ссылки',
+      text: '⋮'
+    });
+
+    const morePop = el('div', { class: 'u2-more-pop', hidden: '', role: 'menu' });
+    document.body.append(morePop);
+
+    const botLink = document.getElementById('thsBotLink');
     const barActions = document.querySelector('.ths-bar-actions');
+    const moveToMore = (node) => {
+      if (!node || morePop.contains(node)) return;
+      node.classList.add('u2-more-item');
+      morePop.append(node);
+    };
+
+    const syncMoreMenu = () => {
+      if (barActions) {
+        Array.from(barActions.children).forEach((child) => {
+          const txt = (child.textContent || '').trim();
+          if (child.tagName === 'BUTTON' && txt.includes('Снимок PNG')) {
+            child.title = 'Генератор брендированной PNG-карточки';
+            child.textContent = '📸 Карточка';
+          }
+          if (child.tagName === 'BUTTON' && txt.includes('Риск')) {
+            child.classList.add('u2-risk-btn');
+            return;
+          }
+          moveToMore(child);
+        });
+      }
+      if (botLink && botLink.parentElement !== morePop) {
+        moveToMore(botLink);
+      }
+    };
+
+    syncMoreMenu();
     if (barActions) {
-      Array.from(barActions.querySelectorAll('button')).forEach((b) => {
-        if (b.textContent.includes('Снимок PNG')) {
-          b.title = 'Генератор брендированной PNG-карточки';
-          b.textContent = '📸 Карточка';
-        }
-      });
+      new MutationObserver(syncMoreMenu).observe(barActions, { childList: true });
     }
+    setTimeout(syncMoreMenu, 350);
+
+    const toggleMorePop = (open) => {
+      const next = typeof open === 'boolean' ? open : morePop.hasAttribute('hidden');
+      if (next) {
+        toggleThemePop(false);
+        morePop.removeAttribute('hidden');
+        moreBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        morePop.setAttribute('hidden', '');
+        moreBtn.setAttribute('aria-expanded', 'false');
+      }
+    };
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMorePop();
+    });
+    document.addEventListener('click', (e) => {
+      if (!morePop.hasAttribute('hidden') && !morePop.contains(e.target) && e.target !== moreBtn) {
+        toggleMorePop(false);
+      }
+    });
+    morePop.addEventListener('click', (e) => {
+      if (e.target.closest('button, a')) setTimeout(() => toggleMorePop(false), 60);
+    });
 
     const topBar = el('div', { class: 'u2-top', id: 'thsUi2Top' }, [
       el('div', { class: 'u2-top-left' }, [brandLink, coinBox, priceWrap]),
       el('div', { class: 'u2-top-center' }, [tabsEl, timerPill, liveWrap]),
-      el('div', { class: 'u2-top-right' }, [themeTrigger, barActions])
+      el('div', { class: 'u2-top-right' }, [barActions, themeTrigger, moreBtn])
     ]);
     main.prepend(topBar);
 
@@ -284,6 +344,7 @@
     function toggleThemePop(open) {
       const next = typeof open === 'boolean' ? open : themePop.hasAttribute('hidden');
       if (next) {
+        if (typeof toggleMorePop === 'function') toggleMorePop(false);
         renderThemeCards();
         themePop.removeAttribute('hidden');
         themeTrigger.setAttribute('aria-expanded', 'true');
@@ -417,11 +478,11 @@
     const layersBadge = el('span', { class: 'u2-tab-badge', text: '0' });
 
     const tabSys = el('button', { type: 'button', class: 'u2-aside-tab', 'aria-selected': 'true' }, [
-      el('span', { text: '✦ Системы' }),
+      el('span', { text: 'Системы' }),
       sysCountBadge
     ]);
     const tabLayers = el('button', { type: 'button', class: 'u2-aside-tab', 'aria-selected': 'false' }, [
-      el('span', { text: '◫ Слои' }),
+      el('span', { text: 'Слои' }),
       layersBadge
     ]);
     const collapseAsideBtn = el('button', {
@@ -701,11 +762,8 @@
     }
 
     /* ============================================================
-       4. LIVE CHART THEME ENGINE + WATERMARK + PRICE GLOW
+       4. LIVE CHART THEME ENGINE + PRICE GLOW
        ============================================================ */
-    const watermarkEl = el('div', { class: 'u2-watermark', text: '' });
-    chart.append(watermarkEl);
-
     function applyTheme(themeId, persist = false) {
       const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
       currentThemeId = t.id;
@@ -750,9 +808,6 @@
           });
         }
         const st = typeof api.getState === 'function' ? api.getState() : null;
-        if (st && st.coin) {
-          watermarkEl.textContent = `${st.coin} / USD`;
-        }
       } catch {}
     }
 

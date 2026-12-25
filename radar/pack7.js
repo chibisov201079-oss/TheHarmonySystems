@@ -482,12 +482,13 @@
     halo.setAttribute('fill', glowCol);
     vecSvg.append(halo);
 
+    const isLight = document.body.getAttribute('data-ths-mode') === 'light';
     const dot1 = document.createElementNS(svgNS, 'circle');
     dot1.setAttribute('cx', x1.toFixed(1));
     dot1.setAttribute('cy', y1.toFixed(1));
     dot1.setAttribute('r', '4');
     dot1.setAttribute('fill', col);
-    dot1.setAttribute('stroke', '#0b1220');
+    dot1.setAttribute('stroke', isLight ? '#ffffff' : '#0b1220');
     dot1.setAttribute('stroke-width', '1.4');
     vecSvg.append(dot1);
 
@@ -507,15 +508,15 @@
     rect.setAttribute('width', boxW.toFixed(1));
     rect.setAttribute('height', boxH.toFixed(1));
     rect.setAttribute('rx', '7');
-    rect.setAttribute('fill', 'rgba(13, 21, 34, 0.94)');
-    rect.setAttribute('stroke', isBull ? 'rgba(52, 211, 153, 0.72)' : 'rgba(251, 113, 133, 0.72)');
+    rect.setAttribute('fill', isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(13, 21, 34, 0.94)');
+    rect.setAttribute('stroke', isBull ? (isLight ? '#10b981' : 'rgba(52, 211, 153, 0.72)') : (isLight ? '#f43f5e' : 'rgba(251, 113, 133, 0.72)'));
     rect.setAttribute('stroke-width', '1.1');
     vecSvg.append(rect);
 
     const t1 = document.createElementNS(svgNS, 'text');
     t1.setAttribute('x', (boxX + 9).toFixed(1));
     t1.setAttribute('y', (boxY + 14).toFixed(1));
-    t1.setAttribute('fill', '#e6f0ff');
+    t1.setAttribute('fill', isLight ? '#0f172a' : '#e6f0ff');
     t1.setAttribute('font-size', '11');
     t1.setAttribute('font-weight', '700');
     t1.setAttribute('font-family', 'Inter, system-ui, sans-serif');
@@ -525,7 +526,7 @@
     const t2 = document.createElementNS(svgNS, 'text');
     t2.setAttribute('x', (boxX + 9).toFixed(1));
     t2.setAttribute('y', (boxY + 28).toFixed(1));
-    t2.setAttribute('fill', col);
+    t2.setAttribute('fill', isLight ? (isBull ? '#059669' : '#dc2626') : col);
     t2.setAttribute('font-size', '10.5');
     t2.setAttribute('font-weight', '700');
     t2.setAttribute('font-family', 'Inter, system-ui, sans-serif');
@@ -657,10 +658,23 @@
     });
   }
 
+  window.addEventListener('ths:pair-changing', (e) => {
+    lastVecPanelSig = '';
+    while (vecSvg.firstChild) vecSvg.removeChild(vecSvg.firstChild);
+    const body = vecPanel && vecPanel.querySelector('.ths-p7-vbody');
+    if (body) {
+      const sym = (e && e.detail && e.detail.coin) || '';
+      body.innerHTML = `<div class="ths-p7-vempty">Загрузка ${sym}…</div>`;
+    }
+  });
   window.addEventListener('ths:painted', () => {
     lastVecPanelSig = '';
     scheduleAll();
   });
+  new MutationObserver(() => {
+    lastVecPanelSig = '';
+    scheduleAll();
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-ths-mode', 'data-ths-theme'] });
   try { chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleAll); } catch {}
   try { chart.timeScale().subscribeVisibleTimeRangeChange(scheduleAll); } catch {}
   chartBox.addEventListener('wheel', scheduleAll, { passive: true });
