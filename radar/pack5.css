@@ -245,10 +245,9 @@ body.ths-ui2[data-ths-mode="light"] .ths-p5-htf-legend {
     letter-spacing: 0.04em !important;
   }
   .ths-p5-break-pill {
-    right: 66px !important;
-    padding: 3px 8px;
-    font-size: 10.5px;
-    max-width: calc(100% - 76px);
+    padding: 2px 7px;
+    font-size: 10px;
+    max-width: calc(100% - 72px);
     overflow: hidden;
     text-overflow: ellipsis;
   }

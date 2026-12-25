@@ -67,59 +67,11 @@
   // =========================================================
   // MATH HELPERS (PINE SCRIPT v6 EQUIVALENTS)
   // =========================================================
-  function calcEMA(vals, len) {
-    const out = new Array(vals.length).fill(NaN);
-    if (vals.length < len) return out;
-    const k = 2 / (len + 1);
-    let sum = 0;
-    for (let i = 0; i < len; i++) sum += vals[i];
-    out[len - 1] = sum / len;
-    for (let i = len; i < vals.length; i++) out[i] = vals[i] * k + out[i - 1] * (1 - k);
-    return out;
-  }
-
-  function calcSMA(vals, len) {
-    const out = new Array(vals.length).fill(NaN);
-    let sum = 0, cnt = 0;
-    for (let i = 0; i < vals.length; i++) {
-      const v = vals[i];
-      if (Number.isFinite(v)) { sum += v; cnt++; }
-      if (i >= len) {
-        const old = vals[i - len];
-        if (Number.isFinite(old)) { sum -= old; cnt--; }
-      }
-      if (i >= len - 1 && cnt === len) out[i] = sum / len;
-    }
-    return out;
-  }
-
-  function calcRMA(vals, len) {
-    const out = new Array(vals.length).fill(NaN);
-    let seed = 0, cnt = 0, started = false;
-    for (let i = 0; i < vals.length; i++) {
-      const v = Number.isFinite(vals[i]) ? vals[i] : 0;
-      if (!started) {
-        seed += v; cnt++;
-        if (cnt === len) { out[i] = seed / len; started = true; }
-      } else {
-        out[i] = (out[i - 1] * (len - 1) + v) / len;
-      }
-    }
-    return out;
-  }
-
-  function calcTR(bars) {
-    const out = new Array(bars.length).fill(0);
-    for (let i = 0; i < bars.length; i++) {
-      const b = bars[i];
-      if (i === 0) out[i] = b.high - b.low;
-      else {
-        const pc = bars[i - 1].close;
-        out[i] = Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
-      }
-    }
-    return out;
-  }
+  const M = () => window.__THS_MATH__;
+  function calcEMA(vals, len) { return M().ema(vals, len); }
+  function calcSMA(vals, len) { return M().sma(vals, len); }
+  function calcRMA(vals, len) { return M().rma(vals, len); }
+  function calcTR(bars) { return M().trueRange(bars); }
 
   function calcDMI(bars, len = 14) {
     const n = bars.length;
@@ -147,20 +99,7 @@
   }
 
   function calcRSI(closes, len = 14) {
-    const n = closes.length;
-    const gains = new Array(n).fill(0);
-    const losses = new Array(n).fill(0);
-    for (let i = 1; i < n; i++) {
-      const d = closes[i] - closes[i - 1];
-      if (d > 0) gains[i] = d; else losses[i] = -d;
-    }
-    const gR = calcRMA(gains, len);
-    const lR = calcRMA(losses, len);
-    return closes.map((_, i) => {
-      if (!Number.isFinite(gR[i]) || !Number.isFinite(lR[i])) return NaN;
-      if (lR[i] === 0) return 100;
-      return 100 - 100 / (1 + gR[i] / lR[i]);
-    });
+    return M().rsiSeries(closes, len);
   }
 
   function highestPrev(bars, len, field = 'high') {
@@ -508,8 +447,9 @@
     const hi20 = highestPrev(bars, 20, 'high');
     const lo20 = lowestPrev(bars, 20, 'low');
 
-    // PD Array range over last 80 bars
-    const win = bars.slice(-80);
+    // PD Array range strictly drawn within last 80 bars (no history repaint)
+    const pdStart = Math.max(0, n - 80);
+    const win = bars.slice(pdStart);
     const rHi = Math.max(...win.map((b) => b.high));
     const rLo = Math.min(...win.map((b) => b.low));
     const pdEq = (rHi + rLo) / 2;
@@ -521,9 +461,11 @@
 
     for (let i = Math.max(22, n - 120); i < n; i++) {
       const b = bars[i];
-      eqD.push({ time: b.time, value: pdEq });
-      discD.push({ time: b.time, value: pdDisc });
-      premD.push({ time: b.time, value: pdPrem });
+      if (i >= pdStart) {
+        eqD.push({ time: b.time, value: pdEq });
+        discD.push({ time: b.time, value: pdDisc });
+        premD.push({ time: b.time, value: pdPrem });
+      }
       if (!Number.isFinite(atr[i]) || !Number.isFinite(hi20[i])) continue;
 
       const anom = vEma[i] > 0 && vols[i] >= vEma[i] * 1.5;

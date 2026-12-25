@@ -21,17 +21,24 @@
     const w = (opts && opts.w) || window.innerWidth || 1280;
     const profOn = !!document.getElementById('thsP6LiqProfile')?.checked;
     if (lane === 'axis') {
+      if (w < 520) return profOn ? 114 : 58;
       return profOn ? 158 : 66;
     }
     if (lane === 'mid') {
       const hasP4Axis = hasSource('p4', 'axis');
       if (hasP4Axis) {
+        if (w < 520) return profOn ? 124 : 66;
         if (w < 640) return profOn ? 176 : 136;
-        return profOn ? 276 : 220;
+        return profOn ? 310 : 238;
       }
-      return profOn ? 162 : 72;
+      return profOn ? (w < 520 ? 118 : 162) : (w < 520 ? 60 : 72);
     }
     return 72;
+  }
+
+  function useLeftLane(w) {
+    const width = w || window.innerWidth || 1280;
+    return width < 520 && hasSource('p4', 'axis');
   }
 
   function overlapsY(y, h, s, gap) {
@@ -139,6 +146,7 @@
     clear,
     hasSource,
     getRightOffset,
+    useLeftLane,
     claimY,
     claimRect
   };

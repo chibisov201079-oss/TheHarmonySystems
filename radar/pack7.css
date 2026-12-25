@@ -379,3 +379,8 @@ body.ths-ui2[data-ths-mode="light"] .ths-p7-pop-meta b { color: #0f172a; }
     flex-shrink: 0;
   }
 }
+
+.ths-p7-vinv{font-size:10.5px;color:#94a3b8;}
+.ths-p7-vinv b{color:#fbbf24;font-weight:700;}
+body.ths-ui2[data-ths-mode="light"] .ths-p7-vinv{color:#475569;}
+body.ths-ui2[data-ths-mode="light"] .ths-p7-vinv b{color:#b45309;}

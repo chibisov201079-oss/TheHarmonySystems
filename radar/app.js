@@ -256,23 +256,14 @@ function table(id,rows){
  }));
 }
 function analyze(closed){
- let tr=0,plus=0,minus=0,adx=0,p,m;
- for(let i=1;i<closed.length;i++){
-  const a=closed[i-1],b=closed[i],u=b.high-a.high,d=a.low-b.low;
-  const k=i<=14?1:13/14;
-  tr=k*tr+Math.max(b.high,a.close)-Math.min(b.low,a.close);
-  plus=k*plus+(u>d&&u>0?u:0);minus=k*minus+(d>u&&d>0?d:0);
-  if(i<14)continue;
-  p=tr?100*plus/tr:0;m=tr?100*minus/tr:0;
-  const dx=p+m?100*Math.abs(p-m)/(p+m):0;
-  adx=i<=27?adx+dx/14:(13*adx+dx)/14;
- }
+ const mObj=window.__THS_MATH__.adx(closed,14);
+ const {adx,plusDI:p,minusDI:m,atr}=mObj;
  const last=closed.at(-1),base=closed.slice(-21,-1);
  const low=Math.min(...base.map(b=>b.low)),high=Math.max(...base.map(b=>b.high));
  const inside=last.close>low&&last.close<high;
  const back=inside&&last.low<low&&last.high>high?'С обеих сторон':inside&&last.low<low?'Снизу':inside&&last.high>high?'Сверху':'Нет';
  const regime=adx<20?'Возможен флэт':p===m?'Баланс':p>m?'BULL':'BEAR';
- return {low,high,back,regime,adx,atr:tr/14,p,m,last};
+ return {low,high,back,regime,adx,atr,p,m,last};
 }
 function draw(){
  lines.forEach(l=>series.removePriceLine(l));lines=[];
@@ -347,11 +338,24 @@ function clearBars(){
  $('price').textContent='—';$('timer').textContent=$('change').textContent=$('stamp').textContent='';table('metrics',[]);
 }
 function market(raw){
- const idx=raw[0].universe.findIndex(x=>x.name===coin),v=raw[1][idx];
- const f=Number(v.funding),oi=Number(v.openInterest)*Number(v.markPx);
- if(!Number.isFinite(f)||!Number.isFinite(oi)||oi<0)throw Error('stats');
- deriv={f,rate:(100*f).toFixed(5)+'%'};
- table('stats',[['OI, млн $',fmt(+(oi/1e6).toFixed(2))],['Фандинг / час',deriv.rate]]);
+ const idx=raw[0].universe.findIndex(x=>x.name===coin),u=raw[0].universe[idx],v=raw[1][idx];
+ const f=Number(v.funding),oiBase=Number(v.openInterest),markPx=Number(v.markPx),oiUsd=oiBase*markPx;
+ const prevDayPx=Number(v.prevDayPx),dayNtlVlm=Number(v.dayNtlVlm);
+ const maxLeverage=Number(u?.maxLeverage);
+ if(!Number.isFinite(f)||!Number.isFinite(oiUsd)||oiUsd<0)throw Error('stats');
+ deriv={
+  f,
+  funding:f,
+  rate:(100*f).toFixed(5)+'%',
+  oi:oiUsd,
+  oiUsd,
+  oiBase:Number.isFinite(oiBase)?oiBase:0,
+  markPx:Number.isFinite(markPx)?markPx:0,
+  prevDayPx:Number.isFinite(prevDayPx)?prevDayPx:0,
+  dayNtlVlm:Number.isFinite(dayNtlVlm)?dayNtlVlm:0,
+  maxLeverage:Number.isFinite(maxLeverage)&&maxLeverage>0?maxLeverage:null
+ };
+ table('stats',[['OI, млн $',fmt(+(oiUsd/1e6).toFixed(2))],['Фандинг / час',deriv.rate]]);
  $('ds').textContent='Hyperliquid • получено '+stamp(Date.now());
 }
 async function request(payload,signal){
@@ -372,9 +376,9 @@ async function refresh(change=false){
   request({type:'metaAndAssetCtxs'},controller.signal)
  ]);
  clearTimeout(timeout);if(job!==controller)return;
- try{paint(c.value,!bars.length)}catch{clearBars()}
  if($('argus').hidden&&d.value){try{acceptLive(d.value)}catch{liveFailed=true}}
  try{market(d.value)}catch{deriv=null;table('stats',[]);$('ds').textContent='Нет свежих данных'}
+ try{paint(c.value,!bars.length)}catch{clearBars()}
  $('status').textContent=data?'Hyperliquid • получено '+stamp(Date.now()):'Нет свежих свечей. Повторите позже.';
  $('status').className=data?'':'warn';$('refresh').disabled=false;tick();explain();
 }
@@ -571,6 +575,7 @@ async function readArchive(){
  if(!scan||s.time>scan.time)scan=s;
  if(scan.live)compareSamples(scan);
  showScan();
+ window.dispatchEvent(new CustomEvent('ths:archive-ready'));
 }
 async function getArchive(){
  if(!archiveJob)archiveJob=readArchive().catch(()=>{}).finally(()=>{archiveJob=null});
@@ -586,7 +591,7 @@ async function fillHistory(){
   if(old.time!==t||Object.keys(old.rows).length!==100||!Object.entries(old.rows).every(([k,a])=>validRow(k,a)))return;
   samples.set(t,old.rows);
  }));
- if(scan===s){compareSamples(s);renderScan()}
+ if(scan===s){compareSamples(s);renderScan();window.dispatchEvent(new CustomEvent('ths:archive-ready'))}
 }
 async function loadScan(){
  if(loading)return;
@@ -693,4 +698,30 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&terminal.classList.contains('wide'))exitWide();
 });
 
-window.__THS_RADAR__={chart,series,L,getState:()=>({coin,tf,bars,data,deriv,periods,dayLevels}),fmt,stamp};
+const mtfCandleCache=new Map(),mtfInFlight=new Map();
+async function getCandles(targetCoin,interval,count=120){
+ const sym=String(targetCoin||coin||'BTC');
+ const step=periods[interval];
+ if(!step)return null;
+ if(sym===coin&&interval===tf&&bars.length>=Math.min(count,55))return bars;
+ const key=sym+':'+interval+':'+count;
+ const cached=mtfCandleCache.get(key);
+ if(cached&&Date.now()-cached.ts<90000)return cached.bars;
+ if(mtfInFlight.has(key))return mtfInFlight.get(key);
+ const now=Date.now();
+ const p=(async()=>{
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+  try{
+   const raw=await request({type:'candleSnapshot',req:{coin:sym,interval,startTime:now-count*step*1000,endTime:now}},ctrl.signal);
+   if(!Array.isArray(raw)||raw.length<10)return null;
+   const parsed=raw.map(b=>({time:Number(b.t)/1000,open:Number(b.o),high:Number(b.h),low:Number(b.l),close:Number(b.c),volume:Number(b.v||0)}))
+    .filter(b=>Number.isFinite(b.time)&&Number.isFinite(b.open)&&Number.isFinite(b.high)&&Number.isFinite(b.low)&&Number.isFinite(b.close)&&b.low>0);
+   if(parsed.length>=20)mtfCandleCache.set(key,{ts:Date.now(),bars:parsed});
+   return parsed.length>=10?parsed:null;
+  }catch{return cached?cached.bars:null}
+  finally{clearTimeout(timer);mtfInFlight.delete(key)}
+ })();
+ mtfInFlight.set(key,p);
+ return p;
+}
+window.__THS_RADAR__={chart,series,L,getState:()=>({coin,tf,bars,data,deriv,periods,dayLevels,scan}),getCandles,fmt,stamp};

@@ -344,266 +344,313 @@
     return `rgba(${last[0]},${last[1]},${last[2]},${alpha.toFixed(3)})`;
   }
 
-  function readOiUsd(bars) {
-    const statsEl = byId('stats');
-    if (statsEl) {
-      const rows = statsEl.querySelectorAll('div');
-      for (const r of rows) {
-        const dt = r.querySelector('dt');
-        const dd = r.querySelector('dd');
-        if (dt && dd && /OI/i.test(dt.textContent || '')) {
-          const clean = (dd.textContent || '').replace(/\s+/g, '').replace(',', '.');
-          const m = clean.match(/([0-9]+(?:\.[0-9]+)?)/);
-          if (m) {
-            const val = parseFloat(m[1]);
-            if (Number.isFinite(val) && val > 0) return val * 1e6;
-          }
-        }
-      }
-    }
+  const M = () => window.__THS_MATH__;
+  const binOi24Cache = new Map(); // coin -> { ts, ratio, loading }
+
+  function toBinanceSym(coin) {
+    const c = String(coin || 'BTC');
+    return (c.startsWith('k') ? '1000' + c.slice(1) : c).toUpperCase() + 'USDT';
+  }
+
+  function readOiUsd(st, bars) {
+    const d = st && st.deriv;
+    if (d && Number.isFinite(d.oiUsd) && d.oiUsd > 0) return d.oiUsd;
+    if (d && Number.isFinite(d.oi) && d.oi > 0) return d.oi;
+    if (d && Number.isFinite(d.dayNtlVlm) && d.dayNtlVlm > 0) return Math.max(500_000, d.dayNtlVlm * 0.45);
     if (!bars || !bars.length) return 10_000_000;
     const recent = bars.slice(-24);
     const sumVolUsd = recent.reduce((acc, b) => acc + (b.volume || 0) * (b.close || 0), 0);
     return Math.max(1_000_000, sumVolUsd * 0.45);
   }
 
-  function computeAtr14(bars) {
-    const n = bars.length;
-    if (n < 5) return 0;
-    let sum = 0;
-    let cnt = 0;
-    for (let i = Math.max(1, n - 14); i < n; i++) {
-      const tr = Math.max(
-        bars[i].high - bars[i].low,
-        Math.abs(bars[i].high - bars[i - 1].close),
-        Math.abs(bars[i].low - bars[i - 1].close)
-      );
-      sum += tr;
-      cnt++;
+  function getEffectiveTiers(presetKey, maxLev) {
+    const base = (LEV_PRESETS[presetKey] || LEV_PRESETS.mid).tiers.map((t) => ({ ...t }));
+    const levCap = Number(maxLev);
+    let list = base;
+    if (Number.isFinite(levCap) && levCap >= 2) {
+      const kept = base.filter((t) => t.lev <= levCap);
+      if (kept.length >= 2) {
+        if (kept.length < base.length && levCap > kept[kept.length - 1].lev * 1.15) {
+          const grp = levCap <= 10 ? 0 : levCap <= 25 ? 1 : levCap <= 75 ? 2 : 3;
+          kept.push({ lev: Math.round(levCap), w: base[kept.length].w, grp });
+        }
+        list = kept;
+      } else {
+        const mults = [0.25, 0.5, 0.75, 1.0];
+        const ws = [0.2, 0.3, 0.3, 0.2];
+        const seen = new Set();
+        const built = [];
+        for (let i = 0; i < mults.length; i++) {
+          const lv = Math.max(2, Math.round(levCap * mults[i]));
+          if (seen.has(lv)) continue;
+          seen.add(lv);
+          const grp = lv <= 10 ? 0 : lv <= 25 ? 1 : lv <= 75 ? 2 : 3;
+          built.push({ lev: lv, w: ws[i], grp });
+        }
+        list = built.length ? built : [{ lev: Math.max(2, Math.round(levCap)), w: 1, grp: levCap <= 10 ? 0 : levCap <= 25 ? 1 : levCap <= 75 ? 2 : 3 }];
+      }
     }
-    return cnt ? sum / cnt : 0;
+    const wSum = list.reduce((a, t) => a + t.w, 0) || 1;
+    return list.map((t) => ({ ...t, w: t.w / wSum }));
   }
 
-  function estimateTouchProb(dist, atr, px, tf) {
+  function fetchBinanceOi24Ratio(coin) {
+    const cur = binOi24Cache.get(coin);
+    if (cur && (cur.loading || Date.now() - cur.ts < 300_000)) return;
+    binOi24Cache.set(coin, { ts: Date.now(), ratio: cur ? cur.ratio : null, loading: true });
+    const sym = toBinanceSym(coin);
+    fetch('https://fapi.binance.com/futures/data/openInterestHist?symbol=' + encodeURIComponent(sym) + '&period=1h&limit=26', {
+      credentials: 'omit',
+      cache: 'no-store'
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((arr) => {
+        if (!Array.isArray(arr) || arr.length < 4) {
+          binOi24Cache.set(coin, { ts: Date.now(), ratio: null, loading: false });
+          return;
+        }
+        const first = Number(arr[0]?.sumOpenInterestValue);
+        const last = Number(arr[arr.length - 1]?.sumOpenInterestValue);
+        if (Number.isFinite(first) && Number.isFinite(last) && first > 0 && last > 0) {
+          const ratio = Math.max(0.3, Math.min(3.0, first / last));
+          binOi24Cache.set(coin, { ts: Date.now(), ratio, loading: false });
+          cachedSig = '';
+          scheduleAll();
+        } else {
+          binOi24Cache.set(coin, { ts: Date.now(), ratio: null, loading: false });
+        }
+      })
+      .catch(() => {
+        binOi24Cache.set(coin, { ts: Date.now(), ratio: null, loading: false });
+      });
+  }
+
+  function resolvePrevOi24h(st, oiUsd, prevRefPrice, curRefPrice) {
+    const coin = (st && st.coin) || 'BTC';
+    const c24 = st && st.scan && st.scan.rows && st.scan.rows[coin] && st.scan.rows[coin].changes && st.scan.rows[coin].changes['24'];
+    if (Array.isArray(c24) && Number.isFinite(c24[1])) {
+      const oiFactor = 1 + c24[1] / 100;
+      const pxFactor = (Number.isFinite(c24[0]) && 1 + c24[0] / 100 > 0.1)
+        ? (1 + c24[0] / 100)
+        : (curRefPrice > 0 && prevRefPrice > 0 ? curRefPrice / prevRefPrice : 1);
+      if (oiFactor > 0.1 && pxFactor > 0.1) {
+        return { prevOiUsd: oiUsd / (oiFactor * pxFactor), source: 'argus' };
+      }
+    }
+    const cached = binOi24Cache.get(coin);
+    if (cached && Number.isFinite(cached.ratio) && cached.ratio > 0) {
+      return { prevOiUsd: oiUsd * cached.ratio, source: 'binance' };
+    }
+    fetchBinanceOi24Ratio(coin);
+    const pxRatio = curRefPrice > 0 && prevRefPrice > 0 ? Math.max(0.3, Math.min(3.0, prevRefPrice / curRefPrice)) : 1;
+    return { prevOiUsd: oiUsd * pxRatio, source: 'price' };
+  }
+
+  function estimateTouchProb(targetPx, refPx, closed, tf) {
+    const math = M();
+    if (!math || !(refPx > 0) || !(targetPx > 0)) return 0;
+    const sigma1d = math.sigmaForHorizon(closed, tf, 1, 30);
+    const logDist = Math.abs(Math.log(targetPx / refPx));
+    return Math.max(0, Math.min(99, Math.round(math.barrierTouchProb(logDist, sigma1d) * 100)));
+  }
+
+  // Unified Evolutionary Matrix with mass-conserving KDE smoothing (±1.5 bins, sigma = 0.85)
+  // Drives Profile, Top-3 MAGNET Zones, 2D Heatmap and 48h Flow strip from a SINGLE source of truth.
+  function buildUnifiedMatrix(bars, oiUsd, prevOiUsd, fundingRate, tiers, tf) {
+    const n = bars.length;
+    if (n < 10) return null;
+    const curRef = bars[n - 1].close;
+    const cols = Math.min(240, n);
+    const startIdx = n - cols;
+    const rows = 96;
+
+    let rawMin = curRef * 0.89;
+    let rawMax = curRef * 1.11;
+    for (let i = startIdx; i < n; i++) {
+      if (bars[i].low < rawMin) rawMin = bars[i].low;
+      if (bars[i].high > rawMax) rawMax = bars[i].high;
+    }
+    const pad = Math.max((rawMax - rawMin) * 0.04, curRef * 0.01);
+    const minPx = Math.max(1e-9, rawMin - pad);
+    const maxPx = rawMax + pad;
+    const step = (maxPx - minPx) / rows;
+    const invStep = 1 / step;
+
     const tfSec = TF_SEC[tf] || 3600;
     const barsPerDay = Math.max(1, Math.round(86400 / tfSec));
-    const sigma1d = Math.max(atr * Math.sqrt(barsPerDay) * 0.85, px * 0.006);
-    const z = Math.abs(dist) / Math.max(1e-12, sigma1d);
-    const raw = Math.round(92 * Math.exp(-0.72 * z * z));
-    return Math.max(0, Math.min(92, raw));
-  }
-
-  // Core Liquidation Model: active bins within ±10% + per-leverage-group breakdown
-  function buildBinsSnapshot(bars, refPrice, oiUsd, fundingRate, presetKey) {
-    const n = bars.length;
-    const NUM_BINS = 60;
-    const RANGE_PCT = 0.10;
-    const minPx = refPrice * (1 - RANGE_PCT);
-    const maxPx = refPrice * (1 + RANGE_PCT);
-    const step = (maxPx - minPx) / NUM_BINS;
-
-    const shortBins = new Float64Array(NUM_BINS);
-    const longBins = new Float64Array(NUM_BINS);
-    const tierBins = [
-      new Float64Array(NUM_BINS), // <=10x
-      new Float64Array(NUM_BINS), // 15-25x
-      new Float64Array(NUM_BINS), // 50-75x
-      new Float64Array(NUM_BINS)  // 100x+
-    ];
-
-    if (n < 6 || !Number.isFinite(refPrice) || refPrice <= 0) {
-      return { minPx, maxPx, step, shortBins, longBins, tierBins, tierTotals: [0, 0, 0, 0], totalShorts: 0, totalLongs: 0 };
-    }
-
-    const startIdx = Math.max(0, n - 240);
-    const len = n - startIdx;
-    const maxHighAfter = new Float64Array(len);
-    const minLowAfter = new Float64Array(len);
-    let runHi = -Infinity;
-    let runLo = Infinity;
-    for (let k = len - 1; k >= 0; k--) {
-      maxHighAfter[k] = runHi;
-      minLowAfter[k] = runLo;
-      const b = bars[startIdx + k];
-      if (b.high > runHi) runHi = b.high;
-      if (b.low < runLo) runLo = b.low;
-    }
-
-    const tiers = (LEV_PRESETS[presetKey] || LEV_PRESETS.mid).tiers;
-    const mm = 0.004;
-    const halfLife = Math.max(24, len * 0.45);
+    const prevCol = Math.max(0, cols - 1 - Math.min(barsPerDay, Math.floor(cols * 0.6)));
+    const decay = Math.exp(-1 / Math.max(28, cols * 0.45));
     const fundBias = Math.max(-0.08, Math.min(0.08, (Number(fundingRate) || 0) * 600));
 
-    let rawTotal = 0;
+    const activeShort = new Float64Array(rows);
+    const activeLong = new Float64Array(rows);
+    const tierShort = [new Float64Array(rows), new Float64Array(rows), new Float64Array(rows), new Float64Array(rows)];
+    const tierLong = [new Float64Array(rows), new Float64Array(rows), new Float64Array(rows), new Float64Array(rows)];
 
-    for (let k = 0; k < len; k++) {
-      const b = bars[startIdx + k];
-      const tp = (b.high + b.low + b.close) / 3;
-      const volUsd = (b.volume || 0) * tp;
-      if (!Number.isFinite(volUsd) || volUsd <= 0) continue;
-
-      const age = len - 1 - k;
-      const decay = Math.exp(-age / halfLife);
-      const isUp = b.close >= b.open;
-      const longShare = Math.max(0.25, Math.min(0.75, (isUp ? 0.56 : 0.44) + fundBias));
-      const shortShare = 1 - longShare;
-
-      const baseWeight = volUsd * decay;
-      const hiAfter = maxHighAfter[k];
-      const loAfter = minLowAfter[k];
-
-      for (let t = 0; t < tiers.length; t++) {
-        const { lev, w, grp } = tiers[t];
-        const move = Math.max(0.005, (1 / lev) - mm);
-
-        const liqS = tp * (1 + move);
-        if (liqS > refPrice && liqS < maxPx && hiAfter < liqS) {
-          const bin = Math.floor((liqS - minPx) / step);
-          if (bin >= 0 && bin < NUM_BINS) {
-            const add = baseWeight * shortShare * w;
-            shortBins[bin] += add;
-            tierBins[grp][bin] += add;
-            rawTotal += add;
-          }
-        }
-
-        const liqL = tp * (1 - move);
-        if (liqL < refPrice && liqL > minPx && loAfter > liqL) {
-          const bin = Math.floor((liqL - minPx) / step);
-          if (bin >= 0 && bin < NUM_BINS) {
-            const add = baseWeight * longShare * w;
-            longBins[bin] += add;
-            tierBins[grp][bin] += add;
-            rawTotal += add;
-          }
-        }
-      }
-    }
-
-    const targetPoolUsd = Math.max(500_000, oiUsd * 0.65);
-    const scale = rawTotal > 0 ? targetPoolUsd / rawTotal : 0;
-    let totalShorts = 0;
-    let totalLongs = 0;
-    const tierTotals = [0, 0, 0, 0];
-    for (let i = 0; i < NUM_BINS; i++) {
-      shortBins[i] *= scale;
-      longBins[i] *= scale;
-      totalShorts += shortBins[i];
-      totalLongs += longBins[i];
-      for (let g = 0; g < 4; g++) {
-        tierBins[g][i] *= scale;
-        tierTotals[g] += tierBins[g][i];
-      }
-    }
-
-    return { minPx, maxPx, step, shortBins, longBins, tierBins, tierTotals, totalShorts, totalLongs };
-  }
-
-  // 2D Heatmap Matrix (time columns x price rows) with level-wipe when price crosses
-  function buildHeatmapGrid(bars, oiUsd, fundingRate, presetKey) {
-    const n = bars.length;
-    if (n < 12) return null;
-    const cols = Math.min(130, n);
-    const startIdx = n - cols;
-    const rows = 56;
-
-    let minPx = Infinity;
-    let maxPx = -Infinity;
-    for (let i = startIdx; i < n; i++) {
-      if (bars[i].low < minPx) minPx = bars[i].low;
-      if (bars[i].high > maxPx) maxPx = bars[i].high;
-    }
-    const pad = Math.max((maxPx - minPx) * 0.16, bars[n - 1].close * 0.03);
-    minPx = Math.max(1e-9, minPx - pad);
-    maxPx = maxPx + pad;
-    const step = (maxPx - minPx) / rows;
-
-    const tiers = (LEV_PRESETS[presetKey] || LEV_PRESETS.mid).tiers;
-    const mm = 0.004;
-    const fundBias = Math.max(-0.08, Math.min(0.08, (Number(fundingRate) || 0) * 600));
-
-    // Evolve active liquidation rows forward bar-by-bar
-    const grid = new Float32Array(cols * rows);
-    const active = new Float64Array(rows);
+    const gridRaw = new Float32Array(cols * rows);
     const times = new Array(cols);
+    const colShortShare = new Array(cols);
+    let prevShortRaw = new Float64Array(rows);
+    let prevLongRaw = new Float64Array(rows);
+    let prevRefPrice = curRef;
+
+    const kdeSigma2 = 2 * 0.85 * 0.85;
+    function depositKde(arr, tArr, px, amount) {
+      if (!(amount > 0) || !Number.isFinite(px)) return;
+      const rf = (px - minPx) * invStep - 0.5;
+      const r0 = Math.max(0, Math.floor(rf - 1.5));
+      const r1 = Math.min(rows - 1, Math.ceil(rf + 1.5));
+      if (r0 > r1) return;
+      let sumKw = 0;
+      const kws = new Float64Array(r1 - r0 + 1);
+      for (let r = r0; r <= r1; r++) {
+        const d = r - rf;
+        const kw = Math.exp(-(d * d) / kdeSigma2);
+        kws[r - r0] = kw;
+        sumKw += kw;
+      }
+      if (!(sumKw > 0)) return;
+      const norm = amount / sumKw;
+      for (let r = r0; r <= r1; r++) {
+        const add = norm * kws[r - r0];
+        arr[r] += add;
+        tArr[r] += add;
+      }
+    }
 
     for (let c = 0; c < cols; c++) {
       const b = bars[startIdx + c];
       times[c] = b.time;
 
-      // Gentle decay of old liquidity + wipe levels swept by current candle
-      const loRow = Math.max(0, Math.floor((b.low - minPx) / step));
-      const hiRow = Math.min(rows - 1, Math.floor((b.high - minPx) / step));
       for (let r = 0; r < rows; r++) {
-        if (r >= loRow && r <= hiRow) {
-          active[r] *= 0.08; // swept!
-        } else {
-          active[r] *= 0.985;
+        const mid = minPx + (r + 0.5) * step;
+        const sMul = mid <= b.high ? 0.06 : decay;
+        const lMul = mid >= b.low ? 0.06 : decay;
+        activeShort[r] *= sMul;
+        activeLong[r] *= lMul;
+        for (let g = 0; g < 4; g++) {
+          tierShort[g][r] *= sMul;
+          tierLong[g][r] *= lMul;
         }
       }
 
       const tp = (b.high + b.low + b.close) / 3;
       const volUsd = (b.volume || 0) * tp;
-      if (volUsd > 0) {
+      if (Number.isFinite(volUsd) && volUsd > 0) {
         const isUp = b.close >= b.open;
         const longShare = Math.max(0.25, Math.min(0.75, (isUp ? 0.56 : 0.44) + fundBias));
         const shortShare = 1 - longShare;
-
         for (let t = 0; t < tiers.length; t++) {
-          const { lev, w } = tiers[t];
+          const { lev, w, grp } = tiers[t];
+          const mm = Math.min(0.004, 0.4 / lev);
           const move = Math.max(0.005, (1 / lev) - mm);
-          const rS = Math.floor((tp * (1 + move) - minPx) / step);
-          if (rS >= 0 && rS < rows) active[rS] += volUsd * shortShare * w;
-          const rL = Math.floor((tp * (1 - move) - minPx) / step);
-          if (rL >= 0 && rL < rows) active[rL] += volUsd * longShare * w;
+          const liqS = tp * (1 + move);
+          if (liqS > b.close) depositKde(activeShort, tierShort[grp], liqS, volUsd * shortShare * w);
+          const liqL = tp * (1 - move);
+          if (liqL < b.close) depositKde(activeLong, tierLong[grp], liqL, volUsd * longShare * w);
         }
       }
 
       const off = c * rows;
-      for (let r = 0; r < rows; r++) grid[off + r] = active[r];
+      let sBand = 0;
+      let lBand = 0;
+      const bandLo = b.close * 0.90;
+      const bandHi = b.close * 1.10;
+      for (let r = 0; r < rows; r++) {
+        gridRaw[off + r] = activeShort[r] + activeLong[r];
+        const mid = minPx + (r + 0.5) * step;
+        if (mid >= bandLo && mid <= bandHi) {
+          sBand += activeShort[r];
+          lBand += activeLong[r];
+        }
+      }
+      const totBand = sBand + lBand;
+      colShortShare[c] = totBand > 0 ? Math.round((sBand / totBand) * 100) : 50;
+
+      if (c === prevCol) {
+        prevShortRaw = activeShort.slice();
+        prevLongRaw = activeLong.slice();
+        prevRefPrice = b.close;
+      }
     }
 
-    // Normalize with 97th percentile to avoid single-bar outliers washing out the map
-    const lastColSum = active.reduce((a, b) => a + b, 0);
-    const scaleToUsd = lastColSum > 0 ? Math.max(500_000, oiUsd * 0.7) / lastColSum : 0;
+    const rangeLo = curRef * 0.90;
+    const rangeHi = curRef * 1.10;
+    let rawNowBand = 0;
+    let rawPrevBand = 0;
+    for (let r = 0; r < rows; r++) {
+      const mid = minPx + (r + 0.5) * step;
+      if (mid >= rangeLo && mid <= rangeHi) rawNowBand += activeShort[r] + activeLong[r];
+      if (mid >= prevRefPrice * 0.90 && mid <= prevRefPrice * 1.10) rawPrevBand += prevShortRaw[r] + prevLongRaw[r];
+    }
+
+    const scaleNow = rawNowBand > 0 ? Math.max(500_000, oiUsd * 0.65) / rawNowBand : 0;
+    const scalePrev = rawPrevBand > 0 ? Math.max(500_000, prevOiUsd * 0.65) / rawPrevBand : scaleNow;
+
+    const shortBins = new Float64Array(rows);
+    const longBins = new Float64Array(rows);
+    const prevShortBins = new Float64Array(rows);
+    const prevLongBins = new Float64Array(rows);
+    const tierBins = [new Float64Array(rows), new Float64Array(rows), new Float64Array(rows), new Float64Array(rows)];
+    const tierTotals = [0, 0, 0, 0];
+    let totalShorts = 0;
+    let totalLongs = 0;
+
+    for (let r = 0; r < rows; r++) {
+      const mid = minPx + (r + 0.5) * step;
+      const inNow = mid >= rangeLo && mid <= rangeHi;
+      shortBins[r] = activeShort[r] * scaleNow;
+      longBins[r] = activeLong[r] * scaleNow;
+      prevShortBins[r] = prevShortRaw[r] * scalePrev;
+      prevLongBins[r] = prevLongRaw[r] * scalePrev;
+      if (inNow) {
+        totalShorts += shortBins[r];
+        totalLongs += longBins[r];
+      }
+      for (let g = 0; g < 4; g++) {
+        const tv = (tierShort[g][r] + tierLong[g][r]) * scaleNow;
+        tierBins[g][r] = tv;
+        if (inNow) tierTotals[g] += tv;
+      }
+    }
+
+    const hmCols = Math.min(140, cols);
+    const hmStart = cols - hmCols;
+    const hmGrid = new Float32Array(hmCols * rows);
+    const hmTimes = times.slice(hmStart);
     const sample = [];
-    for (let i = 0; i < grid.length; i++) {
-      grid[i] *= scaleToUsd;
-      if (grid[i] > 0) sample.push(grid[i]);
+    for (let c = 0; c < hmCols; c++) {
+      const srcOff = (hmStart + c) * rows;
+      const dstOff = c * rows;
+      for (let r = 0; r < rows; r++) {
+        const v = gridRaw[srcOff + r] * scaleNow;
+        hmGrid[dstOff + r] = v;
+        if (v > 0) sample.push(v);
+      }
     }
     sample.sort((a, b) => a - b);
     const p97 = sample.length ? sample[Math.min(sample.length - 1, Math.floor(sample.length * 0.97))] : 1;
 
-    return { cols, rows, minPx, maxPx, step, times, grid, peakUsd: Math.max(1, p97) };
-  }
-
-  // 48h liquidity flow strip (short share % over last 48 hours)
-  function buildFlow48h(bars, oiUsd, fundingRate, presetKey, tf) {
-    const tfSec = TF_SEC[tf] || 3600;
-    const bars48h = Math.max(8, Math.min(bars.length - 10, Math.round((48 * 3600) / tfSec)));
-    if (bars48h < 4) return null;
-    const steps = Math.min(28, bars48h);
-    const stride = bars48h / steps;
+    const bars48h = Math.max(8, Math.min(cols, Math.round((48 * 3600) / tfSec)));
+    const flowSteps = Math.min(28, bars48h);
     const shares = [];
-
-    for (let s = 0; s < steps; s++) {
-      const endIdx = Math.min(bars.length, Math.max(10, Math.round(bars.length - bars48h + (s + 1) * stride)));
-      const slice = bars.slice(Math.max(0, endIdx - 120), endIdx);
-      const ref = slice[slice.length - 1].close;
-      const snap = buildBinsSnapshot(slice, ref, oiUsd, fundingRate, presetKey);
-      const tot = snap.totalShorts + snap.totalLongs;
-      const shortPct = tot > 0 ? Math.round((snap.totalShorts / tot) * 100) : 50;
-      shares.push(shortPct);
+    for (let s = 0; s < flowSteps; s++) {
+      const idx = Math.min(cols - 1, Math.max(0, Math.round(cols - bars48h + ((s + 1) * bars48h) / flowSteps) - 1));
+      shares.push(colShortShare[idx]);
     }
+
     return {
-      shares,
-      firstShortPct: shares[0] || 50,
-      lastShortPct: shares[shares.length - 1] || 50
+      nowSnap: { minPx, maxPx, step, shortBins, longBins, tierBins, tierTotals, totalShorts, totalLongs },
+      prevSnap: { minPx, maxPx, step, shortBins: prevShortBins, longBins: prevLongBins, refPrice: prevRefPrice },
+      heatmap: { cols: hmCols, rows, minPx, maxPx, step, times: hmTimes, grid: hmGrid, peakUsd: Math.max(1, p97) },
+      flow48h: { shares, firstShortPct: shares[0] || 50, lastShortPct: shares[shares.length - 1] || 50 }
     };
   }
 
-  function extractTopZones(binsArr, prevBinsArr, minPx, step, refPrice, side, atr, tf) {
+  function extractTopZones(binsArr, prevBinsArr, minPx, step, refPrice, side, closed, tf) {
     const n = binsArr.length;
+    const bandLo = refPrice * 0.90;
+    const bandHi = refPrice * 1.10;
     const clusters = [];
     const used = new Uint8Array(n);
 
@@ -612,6 +659,9 @@
       let bestVal = 0;
       for (let i = 0; i < n; i++) {
         if (used[i]) continue;
+        const mid = minPx + (i + 0.5) * step;
+        if (mid < bandLo || mid > bandHi) continue;
+        if (side === 'short' ? mid <= refPrice : mid >= refPrice) continue;
         if (binsArr[i] > bestVal) {
           bestVal = binsArr[i];
           bestIdx = i;
@@ -621,8 +671,10 @@
 
       let lo = bestIdx;
       let hi = bestIdx;
-      if (bestIdx > 0 && !used[bestIdx - 1] && binsArr[bestIdx - 1] >= bestVal * 0.35) lo = bestIdx - 1;
-      if (bestIdx < n - 1 && !used[bestIdx + 1] && binsArr[bestIdx + 1] >= bestVal * 0.35) hi = bestIdx + 1;
+      for (let stepIdx = 1; stepIdx <= 2; stepIdx++) {
+        if (bestIdx - stepIdx >= 0 && !used[bestIdx - stepIdx] && binsArr[bestIdx - stepIdx] >= bestVal * 0.35 && lo === bestIdx - stepIdx + 1) lo = bestIdx - stepIdx;
+        if (bestIdx + stepIdx < n && !used[bestIdx + stepIdx] && binsArr[bestIdx + stepIdx] >= bestVal * 0.35 && hi === bestIdx + stepIdx - 1) hi = bestIdx + stepIdx;
+      }
 
       let sumNow = 0;
       let sumPrev = 0;
@@ -634,8 +686,10 @@
         sumPrev += prevBinsArr ? prevBinsArr[j] : 0;
         weightedPx += binMid * binsArr[j];
       }
-      if (lo > 0) used[lo - 1] = 1;
-      if (hi < n - 1) used[hi + 1] = 1;
+      for (let pad = 1; pad <= 2; pad++) {
+        if (lo - pad >= 0) used[lo - pad] = 1;
+        if (hi + pad < n) used[hi + pad] = 1;
+      }
 
       const centerPx = sumNow > 0 ? weightedPx / sumNow : minPx + (bestIdx + 0.5) * step;
       const distPct = ((centerPx - refPrice) / refPrice) * 100;
@@ -654,7 +708,7 @@
         deltaUsd,
         status,
         distPct,
-        touchProb: estimateTouchProb(centerPx - refPrice, atr, refPrice, tf)
+        touchProb: estimateTouchProb(centerPx, refPrice, closed, tf)
       });
     }
 
@@ -677,41 +731,44 @@
     if (!bars || bars.length < 10) return null;
     const lastBar = bars[bars.length - 1];
     const refPrice = lastBar.close;
-    const oiUsd = readOiUsd(bars);
+    const oiUsd = readOiUsd(st, bars);
     const funding = st.deriv ? st.deriv.f : 0;
+    const maxLev = st.deriv && Number.isFinite(st.deriv.maxLeverage) ? st.deriv.maxLeverage : null;
     const tf = st.tf || '1h';
-
-    const sig = `${st.coin}|${tf}|${bars.length}|${lastBar.time}|${refPrice.toPrecision(6)}|${Math.round(oiUsd / 1e5)}|${levPreset}`;
-    if (cachedModel && cachedSig === sig) return cachedModel;
-
-    const nowSnap = buildBinsSnapshot(bars, refPrice, oiUsd, funding, levPreset);
 
     const tfSec = TF_SEC[tf] || 3600;
     const barsPerDay = Math.max(1, Math.round(86400 / tfSec));
-    const prevBars = bars.length > barsPerDay + 12
-      ? bars.slice(0, bars.length - barsPerDay)
-      : bars.slice(0, Math.max(8, Math.floor(bars.length * 0.7)));
-    const prevSnap = buildBinsSnapshot(prevBars, refPrice, oiUsd * 0.96, funding, levPreset);
+    const prevIdx = Math.max(0, bars.length - 1 - Math.min(barsPerDay, Math.floor(bars.length * 0.6)));
+    const prevRefPrice = bars[prevIdx] ? bars[prevIdx].close : refPrice;
+    const prevOiInfo = resolvePrevOi24h(st, oiUsd, prevRefPrice, refPrice);
 
-    const atr = computeAtr14(bars.slice(0, -1));
-    const shorts = extractTopZones(nowSnap.shortBins, prevSnap.shortBins, nowSnap.minPx, nowSnap.step, refPrice, 'short', atr, tf);
-    const longs = extractTopZones(nowSnap.longBins, prevSnap.longBins, nowSnap.minPx, nowSnap.step, refPrice, 'long', atr, tf);
-    const heatmap = buildHeatmapGrid(bars, oiUsd, funding, levPreset);
-    const flow48h = buildFlow48h(bars, oiUsd, funding, levPreset, tf);
+    const sig = `${st.coin}|${tf}|${bars.length}|${lastBar.time}|${refPrice.toPrecision(6)}|${Math.round(oiUsd / 1e5)}|${levPreset}|${maxLev || 0}|${prevOiInfo.source}|${Math.round(prevOiInfo.prevOiUsd / 1e5)}`;
+    if (cachedModel && cachedSig === sig) return cachedModel;
+
+    const tiers = getEffectiveTiers(levPreset, maxLev);
+    const unified = buildUnifiedMatrix(bars, oiUsd, prevOiInfo.prevOiUsd, funding, tiers, tf);
+    if (!unified) return null;
+
+    const closed = bars.slice(0, -1);
+    const shorts = extractTopZones(unified.nowSnap.shortBins, unified.prevSnap.shortBins, unified.nowSnap.minPx, unified.nowSnap.step, refPrice, 'short', closed, tf);
+    const longs = extractTopZones(unified.nowSnap.longBins, unified.prevSnap.longBins, unified.nowSnap.minPx, unified.nowSnap.step, refPrice, 'long', closed, tf);
 
     const model = {
       coin: st.coin || 'BTC',
       tf,
       refPrice,
       oiUsd,
-      nowSnap,
-      prevSnap,
+      prevOiUsd: prevOiInfo.prevOiUsd,
+      prevOiSource: prevOiInfo.source,
+      maxLeverage: maxLev,
+      nowSnap: unified.nowSnap,
+      prevSnap: unified.prevSnap,
       shorts,
       longs,
-      heatmap,
-      flow48h,
-      totalShorts: nowSnap.totalShorts,
-      totalLongs: nowSnap.totalLongs
+      heatmap: unified.heatmap,
+      flow48h: unified.flow48h,
+      totalShorts: unified.nowSnap.totalShorts,
+      totalLongs: unified.nowSnap.totalLongs
     };
     cachedModel = model;
     cachedSig = sig;
@@ -850,9 +907,12 @@
 
     // A. Horizontal MAGNET Zones
     if (showZones) {
+      const useLeft = !!(lanes && typeof lanes.useLeftLane === 'function' && lanes.useLeftLane(w));
+      const shortList = (!focusedZoneKey && useLeft) ? model.shorts.slice(0, 2) : model.shorts;
+      const longList = (!focusedZoneKey && useLeft) ? model.longs.slice(0, 2) : model.longs;
       const allZones = [
-        ...model.shorts.map((z, idx) => ({ z, key: `short:${idx}` })),
-        ...model.longs.map((z, idx) => ({ z, key: `long:${idx}` }))
+        ...shortList.map((z, idx) => ({ z, key: `short:${idx}` })),
+        ...longList.map((z, idx) => ({ z, key: `long:${idx}` }))
       ];
       const zoneStartX = Math.max(40, plotRight * 0.36);
       const rightPad = lanes ? lanes.getRightOffset('mid', { w }) : (showProf ? 162 : 72);
@@ -913,13 +973,15 @@
         const arrow = isShort ? '▲' : '▼';
         const sign = z.distPct >= 0 ? '+' : '';
         const star = z.isStar ? ' ★' : '';
-        const label = `${arrow} ${fmtUsdCompact(z.usd)} ${sign}${z.distPct.toFixed(1)}%${star}`;
-        const pillW = Math.max(92, label.length * 6.7 + 16);
-        const pillH = 19;
-        const pillX = Math.max(12, Math.min(plotRight - pillW - 6, w - rightPad - pillW));
+        const label = useLeft
+          ? `${arrow} ${fmtUsdCompact(z.usd)}${star}`
+          : `${arrow} ${fmtUsdCompact(z.usd)} ${sign}${z.distPct.toFixed(1)}%${star}`;
+        const pillW = useLeft ? Math.max(66, label.length * 6.1 + 14) : Math.max(92, label.length * 6.7 + 16);
+        const pillH = useLeft ? 17 : 19;
+        const pillX = useLeft ? 8 : Math.max(12, Math.min(plotRight - pillW - 6, w - rightPad - pillW));
         const rawPillY = Math.max(6, Math.min(h - pillH - 24, top + bandH / 2 - pillH / 2));
         const pillY = lanes
-          ? lanes.claimY('p6', 'mid', rawPillY, pillH, 6, h - 24, 4, { x: pillX, w: pillW })
+          ? lanes.claimY('p6', useLeft ? 'left' : 'mid', rawPillY, pillH, 6, h - 24, useLeft ? 3 : 4, { x: pillX, w: pillW })
           : rawPillY;
 
         const pill = document.createElementNS(svgNS, 'rect');
@@ -927,17 +989,17 @@
         pill.setAttribute('y', pillY.toFixed(1));
         pill.setAttribute('width', pillW.toFixed(1));
         pill.setAttribute('height', pillH.toFixed(1));
-        pill.setAttribute('rx', '9.5');
+        pill.setAttribute('rx', (pillH / 2).toFixed(1));
         pill.setAttribute('fill', isLight ? 'rgba(255, 255, 255, 0.94)' : (isShort ? 'rgba(13, 62, 50, 0.94)' : 'rgba(72, 22, 32, 0.94)'));
         pill.setAttribute('stroke', isShort ? (isLight ? '#10b981' : 'rgba(52, 211, 153, 0.82)') : (isLight ? '#f43f5e' : 'rgba(251, 113, 133, 0.82)'));
         pill.setAttribute('stroke-width', isFocused ? '1.5' : '1');
         overlaySvg.append(pill);
 
         const txt = document.createElementNS(svgNS, 'text');
-        txt.setAttribute('x', (pillX + 8).toFixed(1));
-        txt.setAttribute('y', (pillY + 13).toFixed(1));
+        txt.setAttribute('x', (pillX + (useLeft ? 7 : 8)).toFixed(1));
+        txt.setAttribute('y', (pillY + (useLeft ? 12 : 13)).toFixed(1));
         txt.setAttribute('fill', isLight ? (isShort ? '#065f46' : '#9f1239') : (isShort ? '#d1fae5' : '#ffe4e6'));
-        txt.setAttribute('font-size', '11');
+        txt.setAttribute('font-size', useLeft ? '9.5' : '11');
         txt.setAttribute('font-weight', '700');
         txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
         txt.textContent = label;
@@ -965,6 +1027,8 @@
         for (let i = 0; i < shortBins.length; i++) {
           const pLo = minPx + i * step;
           const pHi = minPx + (i + 1) * step;
+          const pMid = (pLo + pHi) * 0.5;
+          if (pMid < model.refPrice * 0.88 || pMid > model.refPrice * 1.12) continue;
           const y1 = series.priceToCoordinate(pHi);
           const y2 = series.priceToCoordinate(pLo);
           if (y1 == null || y2 == null || !Number.isFinite(y1) || !Number.isFinite(y2)) continue;
@@ -1277,7 +1341,7 @@
             </div>
             <div class="ths-p6-card-row is-sub">
               <span class="ths-p6-delta">${dSign}${fmtUsd(z.deltaUsd)} ${badge}${nearBadge}</span>
-              <span class="ths-p6-prob" title="Оценка шанса касания за 24ч по ATR">шанс ${probTxt}</span>
+              <span class="ths-p6-prob" title="Аналитическая оценка шанса касания за 24ч (erfc · Garman-Klass)">шанс ${probTxt}</span>
             </div>
           </button>`;
       }).join('');
@@ -1311,7 +1375,7 @@
       <div class="ths-p6-cards">${renderCards(model.longs, 'long')}</div>
       <div class="ths-p6-sec-title is-long">▼ ЛОНГИ НИЖЕ ЦЕНЫ <span>${fmtUsd(model.totalLongs)}</span></div>
       ${buildFlow48hHtml(model)}
-      <div class="ths-p6-note">Расчётная модель по OI, объёму и сетке плеч Hyperliquid. Клик по зоне — фокус на графике.</div>
+      <div class="ths-p6-note">Единая KDE-матрица по OI, объёму и сетке плеч Hyperliquid${model.maxLeverage ? ` (макс. плечо ${model.maxLeverage}×)` : ''}. Δ24ч: ${model.prevOiSource === 'argus' ? 'ARGUS архив' : model.prevOiSource === 'binance' ? 'Binance OI' : 'по цене'}. Клик по зоне — фокус на графике.</div>
     `;
 
     const clearBtn = bodyEl.querySelector('.ths-p6-clear-focus');
@@ -1462,6 +1526,11 @@
   }
 
   window.addEventListener('ths:lanes-sync', scheduleAll);
+  window.addEventListener('ths:archive-ready', () => { cachedSig = ''; scheduleAll(); });
+  window.__THS_P6_MAGNET__ = {
+    getModel: () => cachedModel,
+    computeForState: (st) => computeModel(st)
+  };
   window.addEventListener('ths:pair-changing', (e) => {
     cachedModel = null;
     cachedSig = '';

@@ -13,10 +13,11 @@
   const HL_URL = 'https://api.hyperliquid.xyz/info';
 
   const HORIZONS = {
-    '1h': { label: '1ч', spanTxt: '~6–12 ч', atrMult: 1.5, days: 0.4, dx: 95 },
-    '4h': { label: '4ч', spanTxt: '~1–2 дн.', atrMult: 2.8, days: 1.8, dx: 135 },
-    '1d': { label: '1д', spanTxt: '~4–5 дн.', atrMult: 4.8, days: 4.5, dx: 175 }
+    '1h': { label: '1ч', spanTxt: '~8 ч', hours: 8, days: 8 / 24, tf: '1h' },
+    '4h': { label: '4ч', spanTxt: '~1.5 дн.', hours: 36, days: 1.5, tf: '4h' },
+    '1d': { label: '1д', spanTxt: '~4.5 дн.', hours: 108, days: 4.5, tf: '1d' }
   };
+  const mtfBarsByCoin = new Map(); // coin -> { ts, '1h', '4h', '1d', loading }
 
   let activeHorizon = '4h';
   let tapeHidden = false;
@@ -300,131 +301,202 @@
   }
 
   // =========================================================================
-  // PART B: "ВЕКТОР THS · ПРОГНОЗ ХОДА" (TRAJECTORY ARC + HORIZON SELECTOR)
+  // PART B: "ВЕКТОР THS · ПРОГНОЗ ХОДА" (MTF 1h/4h/1d + MAGNET + CONE + INVALIDATION)
   // =========================================================================
-  function calcEma(vals, period) {
-    if (!vals.length) return [];
-    const k = 2 / (period + 1);
-    let e = vals[0];
-    return vals.map((v) => { e = v * k + e * (1 - k); return e; });
+  const M = () => window.__THS_MATH__;
+
+  function ensureVectorMtf(coin) {
+    if (!coin || !api || typeof api.getCandles !== 'function') return;
+    const entry = mtfBarsByCoin.get(coin);
+    if (entry && (entry.loading || Date.now() - entry.ts < 90_000)) return;
+    const next = {
+      ts: Date.now(),
+      '1h': entry ? entry['1h'] : null,
+      '4h': entry ? entry['4h'] : null,
+      '1d': entry ? entry['1d'] : null,
+      loading: true
+    };
+    mtfBarsByCoin.set(coin, next);
+    Promise.all(['1h', '4h', '1d'].map((hk) =>
+      api.getCandles(coin, hk, 120).then((arr) => ({ hk, arr })).catch(() => ({ hk, arr: null }))
+    )).then((results) => {
+      const cur = mtfBarsByCoin.get(coin);
+      if (!cur) return;
+      const updated = { ...cur, ts: Date.now(), loading: false };
+      for (const { hk, arr } of results) {
+        if (Array.isArray(arr) && arr.length >= 25) updated[hk] = arr;
+      }
+      mtfBarsByCoin.set(coin, updated);
+      lastVecPanelSig = '';
+      scheduleAll();
+    });
   }
 
-  function calcRsi14(closes) {
-    if (closes.length < 16) return 50;
-    let g = 0, l = 0;
-    for (let i = closes.length - 14; i < closes.length; i++) {
-      const d = closes[i] - closes[i - 1];
-      if (d > 0) g += d; else l -= d;
+  function lastFinite(arr, fallback) {
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (Number.isFinite(arr[i])) return arr[i];
     }
-    if (l === 0) return 100;
-    const rs = (g / 14) / (l / 14);
-    return 100 - 100 / (1 + rs);
+    return fallback;
   }
 
-  function calcAtr14(bars) {
-    const n = bars.length;
-    if (n < 5) return 0;
-    let s = 0, c = 0;
-    for (let i = Math.max(1, n - 14); i < n; i++) {
-      s += Math.max(
-        bars[i].high - bars[i].low,
-        Math.abs(bars[i].high - bars[i - 1].close),
-        Math.abs(bars[i].low - bars[i - 1].close)
-      );
-      c++;
-    }
-    return c ? s / c : 0;
-  }
+  function scoreFromBars(hClosed, px, funding, math) {
+    const closes = hClosed.map((b) => b.close);
+    const ema20Arr = math.ema(closes, 20);
+    const ema50Arr = math.ema(closes, 50);
+    const e20 = lastFinite(ema20Arr, px);
+    const e50 = lastFinite(ema50Arr, px);
+    const e50PrevIdx = Math.max(0, ema50Arr.length - 6);
+    const e50Prev = Number.isFinite(ema50Arr[e50PrevIdx]) ? ema50Arr[e50PrevIdx] : e50;
+    const rsi = math.rsi(closes, 14);
+    const dmi = math.adx(hClosed, 14);
+    const atr = dmi.atr || 0;
+    const adx = dmi.adx || 0;
+    const plusDI = dmi.plusDI || 0;
+    const minusDI = dmi.minusDI || 0;
 
-  function computeVectorForecast(st) {
-    const bars = st && st.bars;
-    if (!bars || bars.length < 30) return null;
-    const closed = bars.slice(0, -1);
-    const lastLive = bars[bars.length - 1];
-    const px = lastLive.close;
-    const closes = closed.map((b) => b.close);
-    const ema20 = calcEma(closes, 20);
-    const ema50 = calcEma(closes, 50);
-    const e20 = ema20[ema20.length - 1];
-    const e50 = ema50[ema50.length - 1];
-    const e50Prev = ema50[Math.max(0, ema50.length - 6)];
-    const rsi = calcRsi14(closes);
-    const atr = calcAtr14(closed);
-    if (!atr || !px) return null;
-
-    const adx = st.data ? Number(st.data.adx) || 0 : 0;
-    const plusDI = st.data ? Number(st.data.p) || 0 : 0;
-    const minusDI = st.data ? Number(st.data.m) || 0 : 0;
-    const funding = st.deriv ? Number(st.deriv.f) || 0 : 0;
-
-    // Transparent multi-factor THS score (-100 .. +100)
     let rawScore = 0;
-    // 1. EMA alignment & slope
     if (px > e50) rawScore += 14; else rawScore -= 14;
     if (e20 > e50) rawScore += 10; else rawScore -= 10;
     if (e50 > e50Prev) rawScore += 8; else if (e50 < e50Prev) rawScore -= 8;
 
-    // 2. ADX / DI momentum
     if (adx >= 18) {
-      const diDiff = plusDI - minusDI;
-      rawScore += Math.max(-18, Math.min(18, diDiff * 0.8));
+      rawScore += Math.max(-18, Math.min(18, (plusDI - minusDI) * 0.8));
     }
 
-    // 3. Recent 12-bar structure (HH/HL vs LH/LL)
-    const seg1 = closed.slice(-12, -6);
-    const seg2 = closed.slice(-6);
-    const hi1 = Math.max(...seg1.map((b) => b.high));
-    const lo1 = Math.min(...seg1.map((b) => b.low));
-    const hi2 = Math.max(...seg2.map((b) => b.high));
-    const lo2 = Math.min(...seg2.map((b) => b.low));
-    if (hi2 > hi1 && lo2 > lo1) rawScore += 14;
-    else if (hi2 < hi1 && lo2 < lo1) rawScore -= 14;
+    const seg1 = hClosed.slice(-12, -6);
+    const seg2 = hClosed.slice(-6);
+    if (seg1.length && seg2.length) {
+      const hi1 = Math.max(...seg1.map((b) => b.high));
+      const lo1 = Math.min(...seg1.map((b) => b.low));
+      const hi2 = Math.max(...seg2.map((b) => b.high));
+      const lo2 = Math.min(...seg2.map((b) => b.low));
+      if (hi2 > hi1 && lo2 > lo1) rawScore += 14;
+      else if (hi2 < hi1 && lo2 < lo1) rawScore -= 14;
+    }
 
-    // 4. RSI regime (momentum vs overextension)
     if (rsi >= 52 && rsi <= 68) rawScore += 8;
     else if (rsi > 76) rawScore -= 7;
     else if (rsi <= 48 && rsi >= 32) rawScore -= 8;
     else if (rsi < 24) rawScore += 7;
 
-    // 5. Funding squeeze pressure
     if (funding <= -0.00005) rawScore += 6;
     else if (funding >= 0.00015) rawScore -= 6;
 
-    // Compute per-horizon scenarios (1h, 4h, 1d)
-    const tfScale = st.tf === '15m' ? 0.55 : st.tf === '1h' ? 1.0 : st.tf === '4h' ? 1.7 : 2.6;
-    const baseDailyAtr = atr * (st.tf === '15m' ? 4.5 : st.tf === '1h' ? 3.2 : st.tf === '4h' ? 1.8 : 1.0);
+    return { rawScore, e20, e50, rsi, adx, atr };
+  }
+
+  function computeVectorForecast(st) {
+    const math = M();
+    const bars = st && st.bars;
+    if (!math || !bars || bars.length < 30) return null;
+    const coin = st.coin || 'BTC';
+    ensureVectorMtf(coin);
+
+    const chartClosed = bars.slice(0, -1);
+    const lastLive = bars[bars.length - 1];
+    const px = lastLive.close;
+    if (!px || !Number.isFinite(px)) return null;
+
+    const funding = st.deriv ? Number(st.deriv.funding ?? st.deriv.f) || 0 : 0;
+    const mtfEntry = mtfBarsByCoin.get(coin) || null;
+    const magModel = window.__THS_P6_MAGNET__ && typeof window.__THS_P6_MAGNET__.computeForState === 'function'
+      ? window.__THS_P6_MAGNET__.computeForState(st)
+      : null;
 
     const out = {};
-    for (const [hk, cfg] of Object.entries(HORIZONS)) {
-      // Slight horizon sensitivity: shorter horizon leans more on EMA20 & RSI
-      let hScore = rawScore;
-      if (hk === '1h') {
-        hScore += (px > e20 ? 7 : -7);
-      } else if (hk === '1d') {
-        hScore *= 0.92;
-      }
-      const dir = hScore >= 0 ? 'BULL' : 'BEAR';
-      const mag = Math.min(1, Math.abs(hScore) / 68);
-      const prob = Math.round(52 + mag * 29); // honest cap 52%..81%
+    let mtfReadyCount = 0;
 
-      const moveDist = Math.max(px * 0.004, baseDailyAtr * Math.sqrt(cfg.days) * (0.42 + mag * 0.48));
-      const targetPx = dir === 'BULL' ? px + moveDist : Math.max(px * 0.1, px - moveDist);
+    for (const [hk, cfg] of Object.entries(HORIZONS)) {
+      const mtfRaw = mtfEntry && mtfEntry[hk];
+      const isRealMtf = Array.isArray(mtfRaw) && mtfRaw.length >= 30;
+      if (isRealMtf) mtfReadyCount++;
+      const hClosed = isRealMtf ? mtfRaw.slice(0, -1) : chartClosed;
+      const volTf = isRealMtf ? hk : (st.tf || '1h');
+
+      const scBase = scoreFromBars(hClosed, px, funding, math);
+      const sigmaRel = math.sigmaForHorizon(hClosed, volTf, cfg.days, 30);
+      const sigmaPx = Math.max(px * 0.004, px * sigmaRel);
+
+      // Nearest MAGNET attraction score in [-10, +10]
+      let magnetScore = 0;
+      let sNear = null;
+      let lNear = null;
+      if (magModel) {
+        const sCand = (magModel.shorts || []).filter((z) => z.price > px && z.price - px <= 2.2 * sigmaPx)
+          .sort((a, b) => (a.price - px) - (b.price - px))[0];
+        const lCand = (magModel.longs || []).filter((z) => z.price < px && px - z.price <= 2.2 * sigmaPx)
+          .sort((a, b) => (px - a.price) - (px - b.price))[0];
+        sNear = sCand || null;
+        lNear = lCand || null;
+        const sPull = sNear ? sNear.usd * Math.exp(-(sNear.price - px) / sigmaPx) : 0;
+        const lPull = lNear ? lNear.usd * Math.exp(-(px - lNear.price) / sigmaPx) : 0;
+        if (sPull + lPull > 0) {
+          magnetScore = Math.max(-10, Math.min(10, 10 * ((sPull - lPull) / (sPull + lPull))));
+        }
+      }
+
+      let hScore = scBase.rawScore + magnetScore;
+      if (hk === '1h') hScore += (px > scBase.e20 ? 5 : -5);
+
+      const dir = hScore >= 0 ? 'BULL' : 'BEAR';
+      const mag = Math.min(1, Math.abs(hScore) / 70);
+      const prob = Math.round(52 + mag * 29);
+
+      const moveDist = Math.max(px * 0.004, sigmaPx * (0.45 + mag * 0.55));
+      let targetPx = dir === 'BULL' ? px + moveDist : Math.max(px * 0.1, px - moveDist);
+
+      // Gently pull target 30% toward nearest aligned MAGNET cluster
+      let magnetPx = null;
+      const aligned = dir === 'BULL' ? sNear : lNear;
+      if (aligned) {
+        const dMag = Math.abs(aligned.price - px);
+        if (dMag >= 0.45 * moveDist && dMag <= 1.45 * moveDist) {
+          targetPx = targetPx * 0.7 + aligned.price * 0.3;
+          magnetPx = aligned.price;
+        }
+      }
       const movePct = ((targetPx - px) / px) * 100;
+
+      // Invalidation level anchored to recent 10-bar swing structure clamped to [0.5σ, 1.1σ]
+      const recent10 = hClosed.slice(-10);
+      const atrEff = scBase.atr || px * 0.006;
+      let invalidationPx;
+      if (dir === 'BULL') {
+        const swLo = Math.min(...recent10.map((b) => b.low)) - 0.25 * atrEff;
+        const distInv = Math.max(0.5 * sigmaPx, Math.min(1.1 * sigmaPx, px - swLo));
+        invalidationPx = Math.max(px * 0.1, px - distInv);
+      } else {
+        const swHi = Math.max(...recent10.map((b) => b.high)) + 0.25 * atrEff;
+        const distInv = Math.max(0.5 * sigmaPx, Math.min(1.1 * sigmaPx, swHi - px));
+        invalidationPx = px + distInv;
+      }
 
       out[hk] = {
         horizon: hk,
         label: cfg.label,
         spanTxt: cfg.spanTxt,
+        hours: cfg.hours,
+        days: cfg.days,
+        isRealMtf,
         dir,
         prob,
         targetPx,
         movePct,
-        dx: cfg.dx,
-        tfScale
+        sigmaPx,
+        invalidationPx,
+        magnetPx
       };
     }
 
-    return { coin: st.coin || 'BTC', refPx: px, lastTime: lastLive.time, horizons: out };
+    return {
+      coin,
+      tf: st.tf || '1h',
+      refPx: px,
+      lastTime: lastLive.time,
+      lastLogical: bars.length - 1,
+      mtfReady: mtfReadyCount === 3,
+      horizons: out
+    };
   }
 
   function renderVectorSvg(forecast) {
@@ -434,32 +506,114 @@
     if (!vecCb || !vecCb.checked || !forecast) return;
 
     const sc = forecast.horizons[activeHorizon] || forecast.horizons['4h'];
-    if (!sc) return;
+    const math = M();
+    if (!sc || !math) return;
 
     const w = chartBox.clientWidth || 0;
     const h = chartBox.clientHeight || 0;
     if (w < 140 || h < 90) return;
+    vecSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
 
-    const x0 = chart.timeScale().timeToCoordinate(forecast.lastTime);
+    const isCompact = w < 520;
+    const ts = chart.timeScale();
+    const chartTfSec = math.TF_SEC[forecast.tf] || 3600;
+    const rawBarsAhead = Math.round((sc.hours * 3600) / chartTfSec);
+    const barsAhead = Math.max(5, Math.min(22, rawBarsAhead));
+
+    let x0 = ts.logicalToCoordinate(forecast.lastLogical);
+    if (x0 == null || !Number.isFinite(x0)) x0 = ts.timeToCoordinate(forecast.lastTime);
     const y0 = series.priceToCoordinate(forecast.refPx);
     const y1Raw = series.priceToCoordinate(sc.targetPx);
     if (x0 == null || y0 == null || y1Raw == null || ![x0, y0, y1Raw].every(Number.isFinite)) return;
 
-    const plotRight = w - 72;
-    const x1 = Math.min(plotRight - 14, x0 + sc.dx);
-    if (x1 - x0 < 24) return; // need room to the right of the last candle
+    const plotRight = w - (isCompact ? 60 : 72);
+    let x1Raw = ts.logicalToCoordinate(forecast.lastLogical + barsAhead);
+    if (x1Raw == null || !Number.isFinite(x1Raw)) {
+      const xPrev = ts.logicalToCoordinate(Math.max(0, forecast.lastLogical - 1));
+      const barStep = (xPrev != null && Number.isFinite(xPrev) && x0 > xPrev) ? (x0 - xPrev) : 8;
+      x1Raw = x0 + barStep * barsAhead;
+    }
+    const x1 = Math.max(x0 + 28, Math.min(plotRight - 12, x1Raw));
+    if (x1 > plotRight - 6 || x1 - x0 < 24) return;
 
-    const y1 = Math.max(28, Math.min(h - 38, y1Raw));
+    const y1 = Math.max(24, Math.min(h - 36, y1Raw));
     const isBull = sc.dir === 'BULL';
-    const col = isBull ? '#34d399' : '#fb7185';
+    const isLight = document.body.getAttribute('data-ths-mode') === 'light';
+    const col = isBull ? (isLight ? '#059669' : '#34d399') : (isLight ? '#dc2626' : '#fb7185');
     const glowCol = isBull ? 'rgba(52, 211, 153, 0.35)' : 'rgba(251, 113, 133, 0.35)';
+    const coneFill = isBull ? (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(52, 211, 153, 0.13)') : (isLight ? 'rgba(244, 63, 94, 0.14)' : 'rgba(251, 113, 133, 0.13)');
+    const coneStroke = isBull ? (isLight ? 'rgba(5, 150, 105, 0.38)' : 'rgba(52, 211, 153, 0.38)') : (isLight ? 'rgba(220, 38, 38, 0.38)' : 'rgba(251, 113, 133, 0.38)');
 
-    // Smooth quadratic Bezier curve curving gently toward target
     const cx = x0 + (x1 - x0) * 0.52;
     const cy = y0 + (y1 - y0) * 0.18;
-    const pathD = `M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
 
-    // Soft glow path
+    // Translucent ±0.5σ spread cone
+    const yUpRaw = series.priceToCoordinate(sc.targetPx + 0.5 * sc.sigmaPx);
+    const yDnRaw = series.priceToCoordinate(Math.max(forecast.refPx * 0.05, sc.targetPx - 0.5 * sc.sigmaPx));
+    if (yUpRaw != null && yDnRaw != null && Number.isFinite(yUpRaw) && Number.isFinite(yDnRaw)) {
+      const yUp = Math.max(10, Math.min(h - 26, Math.min(yUpRaw, yDnRaw)));
+      const yDn = Math.max(10, Math.min(h - 26, Math.max(yUpRaw, yDnRaw)));
+      const cyUp = y0 + (yUp - y0) * 0.25;
+      const cyDn = y0 + (yDn - y0) * 0.25;
+      const coneD = `M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${cx.toFixed(1)} ${cyUp.toFixed(1)} ${x1.toFixed(1)} ${yUp.toFixed(1)} L ${x1.toFixed(1)} ${yDn.toFixed(1)} Q ${cx.toFixed(1)} ${cyDn.toFixed(1)} ${x0.toFixed(1)} ${y0.toFixed(1)} Z`;
+      const cone = document.createElementNS(svgNS, 'path');
+      cone.setAttribute('d', coneD);
+      cone.setAttribute('fill', coneFill);
+      cone.setAttribute('stroke', coneStroke);
+      cone.setAttribute('stroke-width', '0.9');
+      cone.setAttribute('stroke-dasharray', '3 3');
+      vecSvg.append(cone);
+    }
+
+    // Invalidation level line & short tag
+    const yInv = series.priceToCoordinate(sc.invalidationPx);
+    if (yInv != null && Number.isFinite(yInv) && yInv >= 16 && yInv <= h - 30) {
+      const ix0 = Math.max(8, x0 - 6);
+      const ix1 = Math.min(plotRight - 8, x0 + Math.min(76, (x1 - x0) * 0.55));
+      const invCol = isLight ? '#b45309' : 'rgba(251, 191, 36, 0.85)';
+      const invLn = document.createElementNS(svgNS, 'line');
+      invLn.setAttribute('x1', ix0.toFixed(1));
+      invLn.setAttribute('x2', ix1.toFixed(1));
+      invLn.setAttribute('y1', yInv.toFixed(1));
+      invLn.setAttribute('y2', yInv.toFixed(1));
+      invLn.setAttribute('stroke', invCol);
+      invLn.setAttribute('stroke-width', '1.2');
+      invLn.setAttribute('stroke-dasharray', '3 3');
+      vecSvg.append(invLn);
+
+      const invLabel = isCompact ? `✕ ${fmtPx(sc.invalidationPx)}` : `✕ отмена ${fmtPx(sc.invalidationPx)}`;
+      const invW = invLabel.length * (isCompact ? 5.6 : 6.0) + 12;
+      const invH = 15;
+      const invX = Math.max(8, Math.min(plotRight - invW - 4, isCompact ? Math.min(ix0, 84 - invW * 0.1) : ix0));
+      const rawInvY = isBull ? Math.min(h - invH - 26, yInv + 3) : Math.max(10, yInv - invH - 3);
+      const invY = lanes
+        ? lanes.claimRect('p7', invX, rawInvY, invW, invH, 10, h - 26, 4)
+        : rawInvY;
+
+      const invBg = document.createElementNS(svgNS, 'rect');
+      invBg.setAttribute('x', invX.toFixed(1));
+      invBg.setAttribute('y', invY.toFixed(1));
+      invBg.setAttribute('width', invW.toFixed(1));
+      invBg.setAttribute('height', invH.toFixed(1));
+      invBg.setAttribute('rx', '7.5');
+      invBg.setAttribute('fill', isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(13, 21, 34, 0.92)');
+      invBg.setAttribute('stroke', invCol);
+      invBg.setAttribute('stroke-width', '0.8');
+      vecSvg.append(invBg);
+
+      const invTxt = document.createElementNS(svgNS, 'text');
+      invTxt.setAttribute('x', (invX + 6).toFixed(1));
+      invTxt.setAttribute('y', (invY + 10.8).toFixed(1));
+      invTxt.setAttribute('fill', invCol);
+      invTxt.setAttribute('font-size', isCompact ? '9.0' : '9.6');
+      invTxt.setAttribute('font-weight', '700');
+      invTxt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+      invTxt.textContent = invLabel;
+      vecSvg.append(invTxt);
+    }
+
+    // Main curved trajectory arc
+    const pathD = `M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
     const glow = document.createElementNS(svgNS, 'path');
     glow.setAttribute('d', pathD);
     glow.setAttribute('fill', 'none');
@@ -468,7 +622,6 @@
     glow.setAttribute('stroke-linecap', 'round');
     vecSvg.append(glow);
 
-    // Crisp dashed trajectory curve
     const arc = document.createElementNS(svgNS, 'path');
     arc.setAttribute('d', pathD);
     arc.setAttribute('fill', 'none');
@@ -478,7 +631,6 @@
     arc.setAttribute('stroke-linecap', 'round');
     vecSvg.append(arc);
 
-    // Start anchor dot + target glowing dot
     const dot0 = document.createElementNS(svgNS, 'circle');
     dot0.setAttribute('cx', x0.toFixed(1));
     dot0.setAttribute('cy', y0.toFixed(1));
@@ -493,7 +645,6 @@
     halo.setAttribute('fill', glowCol);
     vecSvg.append(halo);
 
-    const isLight = document.body.getAttribute('data-ths-mode') === 'light';
     const dot1 = document.createElementNS(svgNS, 'circle');
     dot1.setAttribute('cx', x1.toFixed(1));
     dot1.setAttribute('cy', y1.toFixed(1));
@@ -503,13 +654,17 @@
     dot1.setAttribute('stroke-width', '1.4');
     vecSvg.append(dot1);
 
-    // Target badge above/below the end dot
     const sign = sc.movePct >= 0 ? '+' : '';
     const arrow = isBull ? '▲' : '▼';
-    const line1 = `✦ Вектор THS · ${sc.label}  ${fmtPx(sc.targetPx)}`;
-    const line2 = `${arrow} ${sc.dir} ${sc.prob}% · ${sign}${sc.movePct.toFixed(1)}% · ${sc.spanTxt}`;
-    const boxW = Math.max(line1.length, line2.length) * 6.5 + 18;
-    const boxH = 36;
+    const line1 = isCompact
+      ? `✦ ${sc.label} ${fmtPx(sc.targetPx)}`
+      : `✦ Вектор THS · ${sc.label}  ${fmtPx(sc.targetPx)}${sc.magnetPx ? ' 🧲' : ''}`;
+    const line2 = isCompact
+      ? `${arrow} ${sc.prob}% · ${sign}${sc.movePct.toFixed(1)}%`
+      : `${arrow} ${sc.dir} ${sc.prob}% · ${sign}${sc.movePct.toFixed(1)}% · ${sc.spanTxt} · ±0.5σ`;
+    const charW = isCompact ? 5.8 : 6.5;
+    const boxW = Math.max(line1.length, line2.length) * charW + (isCompact ? 14 : 18);
+    const boxH = isCompact ? 31 : 36;
     const boxX = Math.max(8, Math.min(plotRight - boxW - 4, x1 - boxW * 0.72));
     const desiredBoxY = isBull ? Math.max(8, y1 - boxH - 12) : Math.min(h - boxH - 28, y1 + 12);
     const boxY = lanes
@@ -528,20 +683,20 @@
     vecSvg.append(rect);
 
     const t1 = document.createElementNS(svgNS, 'text');
-    t1.setAttribute('x', (boxX + 9).toFixed(1));
-    t1.setAttribute('y', (boxY + 14).toFixed(1));
+    t1.setAttribute('x', (boxX + (isCompact ? 7 : 9)).toFixed(1));
+    t1.setAttribute('y', (boxY + (isCompact ? 12.5 : 14)).toFixed(1));
     t1.setAttribute('fill', isLight ? '#0f172a' : '#e6f0ff');
-    t1.setAttribute('font-size', '11');
+    t1.setAttribute('font-size', isCompact ? '9.5' : '11');
     t1.setAttribute('font-weight', '700');
     t1.setAttribute('font-family', 'Inter, system-ui, sans-serif');
     t1.textContent = line1;
     vecSvg.append(t1);
 
     const t2 = document.createElementNS(svgNS, 'text');
-    t2.setAttribute('x', (boxX + 9).toFixed(1));
-    t2.setAttribute('y', (boxY + 28).toFixed(1));
-    t2.setAttribute('fill', isLight ? (isBull ? '#059669' : '#dc2626') : col);
-    t2.setAttribute('font-size', '10.5');
+    t2.setAttribute('x', (boxX + (isCompact ? 7 : 9)).toFixed(1));
+    t2.setAttribute('y', (boxY + (isCompact ? 24.5 : 28)).toFixed(1));
+    t2.setAttribute('fill', col);
+    t2.setAttribute('font-size', isCompact ? '9.2' : '10.5');
     t2.setAttribute('font-weight', '700');
     t2.setAttribute('font-family', 'Inter, system-ui, sans-serif');
     t2.textContent = line2;
@@ -588,8 +743,12 @@
         <span>${isOn ? '● На графике' : '○ Скрыт'}</span>
         <b>${arrow} ${cur.dir} ${cur.prob}% · ориентир ${fmtPx(cur.targetPx)}</b>
       </div>
+      <div class="ths-p7-vstat ths-p7-vinv">
+        <span>✕ Отмена сценария: <b>${fmtPx(cur.invalidationPx)}</b></span>
+        <span>±0.5σ: ${fmtPx(cur.sigmaPx * 0.5)}</span>
+      </div>
       <div class="ths-p7-hgrid">${horBtns}</div>
-      <div class="ths-p7-vnote">Расчётный сценарий THS (EMA, ADX/DI, структура, RSI, ATR, фандинг). Не фин. совет.</div>
+      <div class="ths-p7-vnote">MTF 1ч/4ч/1д (EMA, ADX/DI, Wilder RSI, Garman-Klass, MAGNET, фандинг). Не фин. совет.</div>
     `;
 
     body.querySelectorAll('.ths-p7-hbtn').forEach((btn) => {
@@ -650,7 +809,7 @@
     renderVectorSvg(forecast);
 
     const lastBar = st && st.bars && st.bars.length ? st.bars[st.bars.length - 1] : null;
-    const sig = `${st ? st.coin : ''}|${st ? st.tf : ''}|${lastBar ? lastBar.close : 0}|${activeHorizon}|${vecCb && vecCb.checked ? 1 : 0}`;
+    const sig = `${st ? st.coin : ''}|${st ? st.tf : ''}|${lastBar ? lastBar.close : 0}|${activeHorizon}|${vecCb && vecCb.checked ? 1 : 0}|${forecast && forecast.mtfReady ? 1 : 0}`;
     if (vecPanel && sig !== lastVecPanelSig) {
       lastVecPanelSig = sig;
       renderVectorPanel(forecast);
@@ -698,6 +857,9 @@
   chartBox.addEventListener('wheel', scheduleAll, { passive: true });
   chartBox.addEventListener('pointermove', (e) => { if (e.buttons) scheduleAll(); }, { passive: true });
   window.addEventListener('resize', () => { hidePopover(); scheduleAll(); });
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => scheduleAll()).observe(chartBox);
+  }
   setInterval(scheduleAll, 2500);
 
   // Mount & start ticker refresh

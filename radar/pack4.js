@@ -891,14 +891,18 @@
           mkScaleBtn('work', 'Рабочий'),
           mkScaleBtn('major', 'Крупный')
         ]);
-        ladderBar.replaceChildren(
+        const ladNodes = [
           scaleWrap,
           el('span', { class: isUp ? 'up' : 'down', text: `${isUp ? '▲ Рост' : '▼ Снижение'} с ${fmtPx(lad.basePx)} · идёт ${fmtDurShort(lad.durSec)}` }),
           el('span', { class: 'ths-lad-sep', text: '·' }),
           el('span', { class: 'ths-lad-bal' }, ['◆ Баланс: ', el('b', { text: fmtPx(lad.balance.price) }), ' (обычно ход кончается здесь)']),
           el('span', { class: 'ths-lad-sep', text: '·' }),
           el('span', { class: 'ths-lad-inv' }, ['↺ Отбой: ', el('b', { text: fmtPx(lad.invPx) })])
-        );
+        ];
+        if (lad.sample < 8) {
+          ladNodes.push(el('span', { class: 'ths-p4-badge warn', text: `⚠ малая выборка (n=${lad.sample})` }));
+        }
+        ladderBar.replaceChildren(...ladNodes);
         ladderBar.hidden = false;
 
         const summary = {
@@ -1353,13 +1357,14 @@
     const barsPerHorizon = Math.max(1, Math.round((rangeHorizon * 86400) / step));
     const closed = bars.slice(0, -1);
     const rets = [];
-    for (let i = 0; i + barsPerHorizon < closed.length; i++) {
-      const a = closed[i].close;
-      const b = closed[i + barsPerHorizon].close;
+    for (let end = closed.length - 1; end - barsPerHorizon >= 0; end -= barsPerHorizon) {
+      const a = closed[end - barsPerHorizon].close;
+      const b = closed[end].close;
       if (a > 0) rets.push(((b - a) / a) * 100);
     }
-    if (rets.length < 10) {
-      deckSvgWrap.append(el('div', { class: 'ths-p4-deck-empty', text: `На текущем ТФ (${tf}) не хватает истории для окна ${rangeHorizon}д — переключи на 1ч, 4ч или 1Д.` }));
+    rets.reverse();
+    if (rets.length < 4) {
+      deckSvgWrap.append(el('div', { class: 'ths-p4-deck-empty', text: `На ТФ ${tf} всего ${rets.length} незав. пер. за ${rangeHorizon}д — переключи на 1ч, 4ч или 1Д.` }));
       return;
     }
     const absSorted = rets.map((r) => Math.abs(r)).sort((a, b) => a - b);
@@ -1371,8 +1376,11 @@
     deckMeta.append(
       el('span', { text: `обычно ±${normPct.toFixed(1)}% (${fmtPx(curPx * (1 - normPct / 100))}–${fmtPx(curPx * (1 + normPct / 100))})` }),
       el('span', { class: 'ths-p4-badge warn', text: `редко ±${rarePct.toFixed(1)}%` }),
-      el('span', { class: 'ths-p4-badge up', text: `сбылось ${inNorm}/${rets.length}` })
+      el('span', { class: 'ths-p4-badge up', text: `${inNorm}/${rets.length} незав. пер.` })
     );
+    if (rets.length < 8) {
+      deckMeta.append(el('span', { class: 'ths-p4-badge warn', text: `⚠ малая выборка (n=${rets.length})` }));
+    }
 
     const viewRets = rets.slice(-70);
     const W = 600, H = 116, padX = 8;
@@ -1432,25 +1440,17 @@
 
   function scoreBarsBullPct(arr) {
     if (!arr || arr.length < 25) return null;
+    const M = window.__THS_MATH__;
     const closed = arr.slice(0, -1);
     const closes = closed.map((b) => b.close);
-    const ema = (vals, n) => {
-      const k = 2 / (n + 1);
-      let e = vals.slice(0, n).reduce((a, b) => a + b, 0) / n;
-      for (let i = n; i < vals.length; i++) e = vals[i] * k + e * (1 - k);
-      return e;
+    const lastVal = (a, fb) => {
+      for (let i = a.length - 1; i >= 0; i--) if (Number.isFinite(a[i])) return a[i];
+      return fb;
     };
-    const e10 = ema(closes, 10);
-    const e25 = ema(closes, Math.min(25, closes.length - 1));
+    const e10 = lastVal(M.ema(closes, 10), closes.at(-1));
+    const e25 = lastVal(M.ema(closes, Math.min(25, closes.length - 1)), closes.at(-1));
     const last = closed.at(-1);
-    // RSI 14
-    let gains = 0, losses = 0;
-    const rStart = Math.max(1, closes.length - 14);
-    for (let i = rStart; i < closes.length; i++) {
-      const d = closes[i] - closes[i - 1];
-      if (d > 0) gains += d; else losses -= d;
-    }
-    const rsi = losses === 0 ? 100 : 100 - 100 / (1 + gains / losses);
+    const rsi = M.rsi(closes, 14);
     // Recent 8-bar momentum
     const ref8 = closes[Math.max(0, closes.length - 9)];
     const mom = ref8 > 0 ? ((last.close - ref8) / ref8) * 100 : 0;
@@ -1501,7 +1501,7 @@
         if (id === tf && bars && bars.length >= 25) {
           scores[id] = scoreBarsBullPct(bars);
         } else {
-          const arr = await fetchHlCandles(coin, id, 60);
+          const arr = typeof api.getCandles === 'function' ? await api.getCandles(coin, id, 120) : await fetchHlCandles(coin, id, 60);
           scores[id] = scoreBarsBullPct(arr);
         }
       }));

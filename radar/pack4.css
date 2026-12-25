@@ -217,3 +217,8 @@
   .ths-p4-bar::-webkit-scrollbar{display:none}
   .ths-p4-group{flex-wrap:nowrap;flex-shrink:0}
 }
+
+@media (max-width: 520px){
+  .ths-glass-pill{font-size:9.2px;padding:1px 6px;gap:4px;max-width:148px}
+  .ths-gp-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

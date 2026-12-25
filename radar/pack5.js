@@ -176,18 +176,7 @@
   chartBox.append(overlaySvg);
 
   function computeAtr(closed, period = 14) {
-    const n = closed.length;
-    let sum = 0, cnt = 0;
-    for (let i = Math.max(1, n - period); i < n; i++) {
-      const tr = Math.max(
-        closed[i].high - closed[i].low,
-        Math.abs(closed[i].high - closed[i - 1].close),
-        Math.abs(closed[i].low - closed[i - 1].close)
-      );
-      sum += tr;
-      cnt++;
-    }
-    return cnt ? sum / cnt : 0;
+    return window.__THS_MATH__.atr(closed, period);
   }
 
   function detectFlatBox(bars) {
@@ -226,23 +215,21 @@
     return null;
   }
 
-  // Empirical breakout chance (1d / 4d) based on realized volatility of this coin
+  // Analytic breakout touch chance (1d / 4d) via erfc & Garman-Klass OHLC vol
   function estimateBreakoutStats(bars, tf, levelPrice, isUpper) {
+    const M = window.__THS_MATH__;
     const closed = bars.slice(0, -1);
     const lastClose = bars[bars.length - 1].close;
     const atr = computeAtr(closed, 20);
     const dist = Math.abs(levelPrice - lastClose);
     const distPct = lastClose > 0 ? (dist / lastClose) * 100 : 0;
-    const tfSec = TF_SEC[tf] || 3600;
-    const barsPerDay = Math.max(1, Math.round(86400 / tfSec));
-    const sigma1d = Math.max(atr * Math.sqrt(barsPerDay) * 0.85, lastClose * 0.005);
-    const sigma4d = sigma1d * 2.0;
+    const logDist = lastClose > 0 && levelPrice > 0 ? Math.abs(Math.log(levelPrice / lastClose)) : 0;
+    const sigma1d = M.sigmaForHorizon(closed, tf, 1, 30);
+    const sigma4d = M.sigmaForHorizon(closed, tf, 4, 30);
 
-    // Simple barrier reach probability approximation (capped 1%..89%)
     const prob = (sig) => {
-      const z = dist / Math.max(1e-9, sig);
-      const raw = Math.round(92 * Math.exp(-0.78 * z * z));
-      return Math.max(1, Math.min(89, raw));
+      const raw = Math.round(M.barrierTouchProb(logDist, sig) * 100);
+      return Math.max(1, Math.min(95, raw));
     };
 
     // Count touches within 0.35 ATR over last 60 closed bars
@@ -299,6 +286,7 @@
     const h = chartBox.clientHeight || 0;
     const rightOff = lanes ? lanes.getRightOffset('mid', { w }) : 84;
 
+    const useLeft = !!(lanes && typeof lanes.useLeftLane === 'function' && lanes.useLeftLane(w));
     const placePill = (el, price, isUpper) => {
       const y = series.priceToCoordinate(price);
       if (y == null || !Number.isFinite(y) || y < 22 || y > h - 54) {
@@ -308,19 +296,37 @@
       const yLast = series.priceToCoordinate(lastClose);
       const stats = estimateBreakoutStats(bars, tf, price, isUpper);
       const arrow = isUpper ? '▲' : '▼';
-      const shortTxt = `${arrow} пробой (ATR) ${stats.p4d}%`;
-      const fullTxt = `${arrow} ${fmtPx(stats.price)} · по ATR: 1д ${stats.p1d}% · 4д ${stats.p4d}% · ударов ${stats.touches}`;
+      const shortTxt = useLeft ? `${arrow} ${stats.p4d}%` : `${arrow} пробой (erfc) ${stats.p4d}%`;
+      const fullTxt = `${arrow} ${fmtPx(stats.price)} · erfc/GK: 1д ${stats.p1d}% · 4д ${stats.p4d}% · ударов ${stats.touches}`;
       el.innerHTML = `<span class="ths-p5-b-short">${shortTxt}</span><span class="ths-p5-b-full">${fullTxt}</span>`;
-      const pillH = 24;
-      const estW = Math.min(200, Math.max(132, shortTxt.length * 6.8 + 20));
+      const pillH = useLeft ? 20 : 24;
+      const estW = useLeft ? 58 : Math.min(200, Math.max(132, shortTxt.length * 6.8 + 20));
       let rawTop = isUpper ? (y - pillH - 4) : (y + 4);
       if (yLast != null && Math.abs(y - yLast) < 22) {
         rawTop = isUpper ? (y - pillH - 18) : (y + 18);
       }
+      let leftMinY = 10;
+      if (useLeft) {
+        leftMinY = 48;
+        const dock = document.querySelector('.u2-draw-dock');
+        if (dock && dock.offsetParent) {
+          const dr = dock.getBoundingClientRect();
+          const cr = chartBox.getBoundingClientRect();
+          if (dr.right > cr.left && dr.left < cr.left + 72 && dr.bottom > cr.top && dr.bottom - cr.top < h * 0.45) {
+            leftMinY = Math.max(leftMinY, Math.round(dr.bottom - cr.top + 8));
+          }
+        }
+      }
       const resolvedY = lanes
-        ? lanes.claimY('p5', 'mid', rawTop, pillH, 10, h - 48, 5, { x: Math.max(8, w - rightOff - estW), w: estW })
-        : Math.max(10, Math.min(h - pillH - 26, rawTop));
-      el.style.right = `${rightOff}px`;
+        ? lanes.claimY('p5', useLeft ? 'left' : 'mid', rawTop, pillH, useLeft ? leftMinY : 10, h - 48, useLeft ? 4 : 5, { x: useLeft ? 8 : Math.max(8, w - rightOff - estW), w: estW })
+        : Math.max(useLeft ? leftMinY : 10, Math.min(h - pillH - 26, rawTop));
+      if (useLeft) {
+        el.style.left = '8px';
+        el.style.right = 'auto';
+      } else {
+        el.style.left = '';
+        el.style.right = `${rightOff}px`;
+      }
       el.style.top = `${Math.round(resolvedY)}px`;
       el.hidden = false;
     };
@@ -496,6 +502,7 @@
     let total = 0;
     let lastSigIdx = -999;
     if (n < lookback + horizon + 5) return { total: 0, hits };
+    const atrArr = window.__THS_MATH__.atrSeries(closed, 14);
 
     for (let i = lookback + 1; i < n - horizon; i++) {
       if (i - lastSigIdx < 6) continue;
@@ -507,16 +514,8 @@
       const broke = isUp ? (closed[i].close > refLvl) : (closed[i].close < refLvl);
       if (!broke) continue;
 
-      let trSum = 0;
-      for (let k = Math.max(1, i - 13); k <= i; k++) {
-        trSum += Math.max(
-          closed[k].high - closed[k].low,
-          Math.abs(closed[k].high - closed[k - 1].close),
-          Math.abs(closed[k].low - closed[k - 1].close)
-        );
-      }
-      const localAtr = trSum / Math.min(14, i);
-      if (localAtr <= 0) continue;
+      const localAtr = atrArr[i];
+      if (!Number.isFinite(localAtr) || localAtr <= 0) continue;
 
       let mfe = 0;
       for (let k = i + 1; k <= i + horizon; k++) {
