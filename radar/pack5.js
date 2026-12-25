@@ -179,42 +179,6 @@
     return window.__THS_MATH__.atr(closed, period);
   }
 
-  function detectFlatBox(bars) {
-    if (!bars || bars.length < 16) return null;
-    const closed = bars.slice(0, -1);
-    const n = closed.length;
-    const atr = computeAtr(closed, 20);
-    const maxShift = Math.min(35, Math.max(0, n - 14));
-    for (let shift = 0; shift <= maxShift; shift++) {
-      const endIdx = n - 1 - shift;
-      let bestAtEnd = null;
-      const maxLen = Math.min(48, endIdx);
-      for (let len = 10; len <= maxLen; len++) {
-        const startIdx = endIdx - len + 1;
-        let hi = -Infinity, lo = Infinity;
-        for (let k = startIdx; k <= endIdx; k++) {
-          if (closed[k].high > hi) hi = closed[k].high;
-          if (closed[k].low < lo) lo = closed[k].low;
-        }
-        const mid = (hi + lo) / 2;
-        if (mid <= 0) continue;
-        const span = hi - lo;
-        const pct = (span / mid) * 100;
-        const maxSpan = Math.max(mid * 0.032, atr * 4.2);
-        if (span <= maxSpan && pct <= 7.5) {
-          bestAtEnd = {
-            startTime: closed[startIdx].time,
-            endTime: closed[endIdx].time,
-            hi, lo, len, pct,
-            active: shift === 0
-          };
-        }
-      }
-      if (bestAtEnd && bestAtEnd.len >= 12) return bestAtEnd;
-    }
-    return null;
-  }
-
   // Analytic breakout touch chance (1d / 4d) via erfc & Garman-Klass OHLC vol
   function estimateBreakoutStats(bars, tf, levelPrice, isUpper) {
     const M = window.__THS_MATH__;
@@ -1264,60 +1228,6 @@
     // B. Interactive breakout probability pills + hover/tap post-breakout targets
     renderBreakoutPills(st);
     renderPostBreakoutTargets(st);
-
-    // C. Flat box overlay (when #thsP5Flat is ON)
-    if (flatCb && flatCb.checked) {
-      const box = detectFlatBox(st.bars);
-      if (box) {
-        const x1 = chart.timeScale().timeToCoordinate(box.startTime);
-        const x2 = chart.timeScale().timeToCoordinate(box.endTime);
-        const yTop = series.priceToCoordinate(box.hi);
-        const yBot = series.priceToCoordinate(box.lo);
-        if (![x1, x2, yTop, yBot].some((v) => v == null || !Number.isFinite(v))) {
-          const left = Math.min(x1, x2);
-          const width = Math.max(24, Math.abs(x2 - x1) + 12);
-          const top = Math.min(yTop, yBot);
-          const height = Math.max(12, Math.abs(yBot - yTop));
-
-          const rect = document.createElementNS(svgNS, 'rect');
-          rect.setAttribute('x', left.toFixed(1));
-          rect.setAttribute('y', top.toFixed(1));
-          rect.setAttribute('width', width.toFixed(1));
-          rect.setAttribute('height', height.toFixed(1));
-          rect.setAttribute('rx', '6');
-          rect.setAttribute('fill', 'rgba(96, 165, 250, 0.09)');
-          rect.setAttribute('stroke', 'rgba(125, 211, 252, 0.78)');
-          rect.setAttribute('stroke-width', '1.5');
-          rect.setAttribute('stroke-dasharray', '6 4');
-          overlaySvg.append(rect);
-
-          const tag = box.active ? 'Флэт' : 'Недавний флэт';
-          const label = `${tag} · ${box.len} св. · ${box.pct.toFixed(1)}%`;
-          const pillW = label.length * 7.2 + 20;
-          const pillY = Math.max(8, top - 24);
-          const pill = document.createElementNS(svgNS, 'rect');
-          pill.setAttribute('x', left.toFixed(1));
-          pill.setAttribute('y', pillY.toFixed(1));
-          pill.setAttribute('width', pillW.toFixed(1));
-          pill.setAttribute('height', '20');
-          pill.setAttribute('rx', '5');
-          pill.setAttribute('fill', 'rgba(15, 29, 48, 0.94)');
-          pill.setAttribute('stroke', 'rgba(125, 211, 252, 0.72)');
-          pill.setAttribute('stroke-width', '1');
-          overlaySvg.append(pill);
-
-          const txt = document.createElementNS(svgNS, 'text');
-          txt.setAttribute('x', (left + 10).toFixed(1));
-          txt.setAttribute('y', (pillY + 14).toFixed(1));
-          txt.setAttribute('fill', '#e0f2fe');
-          txt.setAttribute('font-size', '11.5');
-          txt.setAttribute('font-weight', '700');
-          txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
-          txt.textContent = label;
-          overlaySvg.append(txt);
-        }
-      }
-    }
   }
 
   function scheduleAll() {
