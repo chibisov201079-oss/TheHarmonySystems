@@ -605,33 +605,36 @@
     const sysPane = el('div', { class: 'u2-sys-pane' }, [sysHead, sysGrid]);
     const layersPane = el('div', { class: 'u2-layers-pane u2-pane-hidden' });
     const LAYER_META = {
-      sr: { g: 'struct', ico: '⋯', title: 'Уровни 20', desc: 'Поддержка и сопротивление' },
-      day: { g: 'struct', ico: '◷', title: 'Вчера UTC', desc: 'Хай, лоу и закрытие дня' },
-      thsP4DailyOpen: { g: 'struct', ico: '◎', title: 'Точки открытия', desc: 'Незакрытые открытия дней' },
-      bos: { g: 'struct', ico: '📐', title: 'BOS / CHoCH', desc: 'Слом и смена структуры' },
-      liq: { g: 'struct', ico: '▓', title: 'Зоны BSL / SSL', desc: 'Полки стопов и ликвидности' },
-      sweep: { g: 'struct', ico: '⚡', title: 'Sweep', desc: 'Снятие ликвидности тенью' },
-      events: { g: 'struct', ico: '↺', title: 'Пробои и возвраты', desc: 'Ложные пробои уровней' },
-      thsP5Flat: { g: 'struct', ico: '▭', title: 'Флэт · боковик', desc: 'Коридор, возраст и ширина' },
-      thsP5SRZones: { g: 'struct', ico: '≡', title: 'Зоны S/R (THS)', desc: 'Мягкие зоны поддержки и сопр.' },
-      thsP5HtfImpulse: { g: 'struct', ico: '⊞', title: 'Импульсы старшего ТФ', desc: 'Боксы и живые зоны старшего ТФ' },
-      thsP6LiqHeatmap: { g: 'flow', ico: '🗺', title: 'Тепловая карта (MAGNET)', desc: '2D-карта ликвидаций по времени' },
-      thsP6LiqZones: { g: 'struct', ico: '🧲', title: 'Зоны ликвидаций', desc: 'Кластеры MAGNET шортов и лонгов' },
-      thsP6LiqProfile: { g: 'flow', ico: '▥', title: 'Профиль ликвидаций', desc: 'Профиль справа + контур 24ч' },
-      thsP4Ladder: { g: 'sys', ico: '🪜', title: 'Лесенка хода', desc: 'Ц1–Ц4, баланс и отбой' },
-      thsP7Vector: { g: 'sys', ico: '✦', title: 'Вектор THS · Прогноз хода', desc: 'Кривая сценария и ориентир 1ч/4ч/1д' },
-      thsP4Sltp: { g: 'sys', ico: '🎯', title: 'Расчётные SL / TP', desc: 'Ориентиры стопа и тейка' },
-      thsP4Surge: { g: 'sys', ico: '◉', title: 'Размах', desc: 'Сверхволатильные свечи L/S' },
-      thsP4CursorDelta: { g: 'sys', ico: '↕', title: 'Зона до курсора', desc: '% и $ от цены (Shift+Q)' },
-      mtf: { g: 'sys', ico: '◫', title: 'Harmony MTF Lite', desc: 'Полоса ADX/DI по 4 ТФ' },
-      thsP4BottomDeck: { g: 'sys', ico: '▤', title: 'Нижняя панель', desc: 'OI, толпа и ход на 1–3 дня' },
-      vol: { g: 'flow', ico: '▮', title: 'Объём', desc: 'Гистограмма объёма свечей' },
-      flow: { g: 'flow', ico: '≋', title: 'CVD + Δ · Binance', desc: 'Дельта покупок и продаж' },
-      vwap: { g: 'flow', ico: '∿', title: 'VWAP 20', desc: 'Средневзвешенная цена' },
-      ema20: { g: 'flow', ico: '〰', title: 'EMA 20', desc: 'Быстрая скользящая' },
-      ema50: { g: 'flow', ico: '〰', title: 'EMA 50', desc: 'Средняя скользящая' },
-      ema200: { g: 'flow', ico: '〰', title: 'EMA 200', desc: 'Глобальный тренд' },
-      bb: { g: 'flow', ico: '≍', title: 'Боллинджер 20, 2σ', desc: 'Канал волатильности' }
+      sr: { g: 'struct', ico: '⋯', title: 'Уровни 20', short: 'Уровни', desc: 'Поддержка и сопротивление' },
+      day: { g: 'struct', ico: '◷', title: 'Вчера UTC', short: 'Вчера', desc: 'Хай, лоу и закрытие дня' },
+      thsP4DailyOpen: { g: 'struct', ico: '◎', title: 'Точки открытия', short: 'Открытия', desc: 'Незакрытые открытия дней' },
+      thsProUnfilled: { g: 'struct', ico: '◌', title: 'Незакрытые D-Open', short: 'D-Open', desc: 'Непротестированные открытия дней' },
+      thsProPivots: { g: 'struct', ico: '⌖', title: 'Пивоты (D)', short: 'Пивоты', desc: 'Дневные уровни разворота' },
+      bos: { g: 'struct', ico: '📐', title: 'BOS / CHoCH', short: 'BOS', desc: 'Слом и смена структуры' },
+      liq: { g: 'struct', ico: '▓', title: 'Зоны BSL / SSL', short: 'BSL/SSL', desc: 'Полки стопов и ликвидности' },
+      sweep: { g: 'struct', ico: '⚡', title: 'Sweep', short: 'Сносы', desc: 'Снятие ликвидности тенью' },
+      events: { g: 'struct', ico: '↺', title: 'Пробои и возвраты', short: 'Возврат', desc: 'Ложные пробои уровней' },
+      thsP5Flat: { g: 'struct', ico: '▭', title: 'Флэт · боковик', short: 'Флэт', desc: 'Коридор, возраст и ширина' },
+      thsP5SRZones: { g: 'struct', ico: '≡', title: 'Зоны S/R (THS)', short: 'Зоны S/R', desc: 'Мягкие зоны поддержки и сопр.' },
+      thsP5HtfImpulse: { g: 'struct', ico: '⊞', title: 'Импульсы старшего ТФ', short: 'Импульс', desc: 'Боксы и живые зоны старшего ТФ' },
+      thsP6LiqHeatmap: { g: 'flow', ico: '🗺', title: 'Тепловая карта (MAGNET)', short: 'Карта', desc: '2D-карта ликвидаций по времени' },
+      thsP6LiqZones: { g: 'struct', ico: '🧲', title: 'Зоны ликвидаций', short: 'Зоны', desc: 'Кластеры MAGNET шортов и лонгов' },
+      thsP6LiqProfile: { g: 'flow', ico: '▥', title: 'Профиль ликвидаций', short: 'Профиль', desc: 'Профиль справа + контур 24ч' },
+      thsP4Ladder: { g: 'sys', ico: '🪜', title: 'Лесенка хода', short: 'Ход', desc: 'Ц1–Ц4, баланс и отбой' },
+      thsP7Vector: { g: 'sys', ico: '✦', title: 'Вектор THS · Прогноз хода', short: 'Вектор', desc: 'Кривая сценария и ориентир 1ч/4ч/1д' },
+      thsP4Sltp: { g: 'sys', ico: '🎯', title: 'Расчётные SL / TP', short: 'SL / TP', desc: 'Ориентиры стопа и тейка' },
+      thsP4Surge: { g: 'sys', ico: '◉', title: 'Размах', short: 'Размах', desc: 'Сверхволатильные свечи L/S' },
+      thsProCone: { g: 'sys', ico: '⟁', title: 'Конус 1σ / 2σ', short: 'Конус σ', desc: 'Ожидаемый диапазон волатильности' },
+      thsP4CursorDelta: { g: 'sys', ico: '↕', title: 'Зона до курсора', short: 'Курсор', desc: '% и $ от цены (Shift+Q)' },
+      mtf: { g: 'sys', ico: '◫', title: 'Harmony MTF Lite', short: 'MTF', desc: 'Полоса ADX/DI по 4 ТФ' },
+      thsP4BottomDeck: { g: 'sys', ico: '▤', title: 'Нижняя панель', short: 'Панель', desc: 'OI, толпа и ход на 1–3 дня' },
+      vol: { g: 'flow', ico: '▮', title: 'Объём', short: 'Объём', desc: 'Гистограмма объёма свечей' },
+      flow: { g: 'flow', ico: '≋', title: 'CVD + Δ · Binance', short: 'CVD + Δ', desc: 'Дельта покупок и продаж' },
+      vwap: { g: 'flow', ico: '∿', title: 'VWAP 20', short: 'VWAP', desc: 'Средневзвешенная цена' },
+      ema20: { g: 'flow', ico: '〰', title: 'EMA 20', short: 'EMA 20', desc: 'Быстрая скользящая' },
+      ema50: { g: 'flow', ico: '〰', title: 'EMA 50', short: 'EMA 50', desc: 'Средняя скользящая' },
+      ema200: { g: 'flow', ico: '〰', title: 'EMA 200', short: 'EMA 200', desc: 'Глобальный тренд' },
+      bb: { g: 'flow', ico: '≍', title: 'Боллинджер 20, 2σ', short: 'BB 20', desc: 'Канал волатильности' }
     };
     const LAYER_GROUPS = [
       { id: 'struct', title: 'УРОВНИ И СТРУКТУРА' },
@@ -639,10 +642,35 @@
       { id: 'flow', title: 'ПОТОК И ИНДИКАТОРЫ' }
     ];
     const layerGroupRefs = [];
+    let layersStatusDot = null;
+    let layersStatusCnt = null;
 
     function upgradeLayersToTiles() {
       if (!optionsBox || optionsBox.dataset.u2Tiled === '1') return;
       optionsBox.dataset.u2Tiled = '1';
+
+      layersStatusDot = el('span', { class: 'u2-ls-dot', 'aria-hidden': 'true' });
+      layersStatusCnt = el('b', { class: 'u2-ls-cnt', text: '0 из 0' });
+      const showAllBtn = el('button', {
+        type: 'button',
+        class: 'u2-layers-showall',
+        title: 'Включить все слои',
+        text: 'Показать все'
+      });
+      showAllBtn.addEventListener('click', () => {
+        const allCbs = optionsBox.querySelectorAll('input[type="checkbox"]');
+        allCbs.forEach((cb) => setCbState(cb, true));
+        syncLayerTileStates();
+        syncSystemsUI();
+      });
+      const topBarLayers = el('div', { class: 'u2-layers-topbar' }, [
+        el('div', { class: 'u2-layers-status' }, [
+          layersStatusDot,
+          el('span', {}, ['На графике ', layersStatusCnt])
+        ]),
+        showAllBtn
+      ]);
+
       const searchInp = el('input', {
         type: 'search',
         class: 'u2-layer-search',
@@ -655,17 +683,15 @@
       labels.forEach((lbl) => {
         const cb = lbl.querySelector('input[type="checkbox"]');
         if (!cb) return;
-        const meta = LAYER_META[cb.id] || { g: 'flow', ico: '•', title: lbl.textContent.trim(), desc: '' };
+        const meta = LAYER_META[cb.id] || { g: 'flow', ico: '•', title: lbl.textContent.trim(), short: lbl.textContent.trim().slice(0, 8), desc: '' };
         lbl.classList.add('u2-layer-tile');
-        lbl.dataset.search = `${meta.title} ${meta.desc}`.toLowerCase();
+        lbl.title = meta.desc ? `${meta.title} — ${meta.desc}` : meta.title;
+        lbl.dataset.search = `${meta.title} ${meta.short || ''} ${meta.desc}`.toLowerCase();
         lbl.replaceChildren(
           cb,
-          el('div', { class: 'u2-lt-head' }, [
-            el('span', { class: 'u2-lt-ico', text: meta.ico }),
-            el('span', { class: 'u2-lt-title', text: meta.title }),
-            el('span', { class: 'u2-lt-dot' })
-          ]),
-          meta.desc ? el('div', { class: 'u2-lt-desc', text: meta.desc }) : null
+          el('span', { class: 'u2-lt-dot', 'aria-hidden': 'true' }),
+          el('span', { class: 'u2-lt-ico', text: meta.ico }),
+          el('span', { class: 'u2-lt-title', text: meta.short || meta.title })
         );
         (buckets[meta.g] || buckets.flow).push({ lbl, cb });
       });
@@ -696,19 +722,24 @@
         });
       });
 
-      optionsBox.append(searchInp, groupsWrap);
+      optionsBox.append(topBarLayers, searchInp, groupsWrap);
       syncLayerTileStates();
     }
 
     function syncLayerTileStates() {
+      let totalOn = 0;
+      let totalAll = 0;
       layerGroupRefs.forEach(({ cntEl, items }) => {
         let on = 0;
         items.forEach(({ lbl, cb }) => {
-          if (cb.checked) on++;
+          totalAll++;
+          if (cb.checked) { on++; totalOn++; }
           lbl.classList.toggle('is-on', cb.checked);
         });
         cntEl.textContent = `${on} из ${items.length}`;
       });
+      if (layersStatusCnt) layersStatusCnt.textContent = `${totalOn} из ${totalAll}`;
+      if (layersStatusDot) layersStatusDot.classList.toggle('is-active', totalOn > 0);
     }
 
     if (optionsBox) {

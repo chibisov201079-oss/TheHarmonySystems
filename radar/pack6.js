@@ -294,6 +294,15 @@
   overlaySvg.setAttribute('class', 'ths-p6-svg');
   chartBox.append(overlaySvg);
 
+  const hoverSvg = document.createElementNS(svgNS, 'svg');
+  hoverSvg.setAttribute('class', 'ths-p6-hover-svg');
+  chartBox.append(hoverSvg);
+
+  let lastLevMapData = null; // { cols, W, H, padT, padB, plotH, maxBar, ref, loPx, hiPx }
+  let hoveredLevIdx = -1;
+  let hoveredLevBin = null;  // { lo, hi, mid, tot, isShort, distPct, tVals, xLeft, xCenter, bw, topY }
+  let hoveredCardZone = null; // { lo, hi, mid, tot, isShort, distPct }
+
   const hmLegend = document.createElement('div');
   hmLegend.className = 'ths-p6-hm-legend';
   hmLegend.hidden = true;
@@ -1089,6 +1098,135 @@
     }
   }
 
+  // 2C. Live hover preview zone on main chart (from Leverage Map or Top-3 cards)
+  function renderHoverZone() {
+    while (hoverSvg.firstChild) hoverSvg.removeChild(hoverSvg.firstChild);
+    const z = hoveredLevBin || hoveredCardZone;
+    if (!z) return;
+
+    const w = chartBox.clientWidth || 0;
+    const h = chartBox.clientHeight || 0;
+    if (w < 120 || h < 80) return;
+
+    const plotRight = Math.max(100, w - 68);
+    const isLight = document.body.getAttribute('data-ths-mode') === 'light';
+    const isShort = !!z.isShort;
+
+    const fillCol = isShort
+      ? (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.16)')
+      : (isLight ? 'rgba(244, 63, 94, 0.14)' : 'rgba(244, 63, 94, 0.16)');
+    const strokeCol = isShort
+      ? (isLight ? '#059669' : '#34d399')
+      : (isLight ? '#e11d48' : '#fb7185');
+    const haloCol = isShort
+      ? 'rgba(52, 211, 153, 0.34)'
+      : 'rgba(251, 113, 133, 0.34)';
+    const pillBg = isLight
+      ? 'rgba(255, 255, 255, 0.95)'
+      : (isShort ? 'rgba(6, 42, 34, 0.94)' : 'rgba(58, 16, 26, 0.94)');
+    const pillTxt = isLight
+      ? (isShort ? '#065f46' : '#9f1239')
+      : (isShort ? '#a7f3d0' : '#fecdd3');
+
+    const yHi = series.priceToCoordinate(z.hi);
+    const yLo = series.priceToCoordinate(z.lo);
+    const yMid = series.priceToCoordinate(z.mid);
+    const sign = z.distPct >= 0 ? '+' : '';
+    const arrow = isShort ? '▲' : '▼';
+
+    if (yMid == null || !Number.isFinite(yMid) || yMid < 4 || yMid > h - 22) {
+      const isAbove = yMid != null && Number.isFinite(yMid) ? yMid < 4 : isShort;
+      const lbl = `${arrow} ${fmtPx(z.lo)}–${fmtPx(z.hi)} (${sign}${z.distPct.toFixed(1)}%) · ${fmtUsdCompact(z.tot)} · клик — в кадр`;
+      const pillW = Math.min(plotRight - 16, Math.max(190, lbl.length * 6.0 + 18));
+      const pillH = 21;
+      const px = Math.max(8, plotRight - pillW - 8);
+      const py = isAbove ? 8 : Math.max(8, h - 42);
+
+      const pill = document.createElementNS(svgNS, 'rect');
+      pill.setAttribute('x', px.toFixed(1));
+      pill.setAttribute('y', py.toFixed(1));
+      pill.setAttribute('width', pillW.toFixed(1));
+      pill.setAttribute('height', pillH.toFixed(1));
+      pill.setAttribute('rx', (pillH / 2).toFixed(1));
+      pill.setAttribute('fill', pillBg);
+      pill.setAttribute('stroke', strokeCol);
+      pill.setAttribute('stroke-width', '1.2');
+      hoverSvg.append(pill);
+
+      const txt = document.createElementNS(svgNS, 'text');
+      txt.setAttribute('x', (px + 9).toFixed(1));
+      txt.setAttribute('y', (py + 14).toFixed(1));
+      txt.setAttribute('fill', pillTxt);
+      txt.setAttribute('font-size', '10.5');
+      txt.setAttribute('font-weight', '700');
+      txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+      txt.textContent = lbl;
+      hoverSvg.append(txt);
+      return;
+    }
+
+    const rawTop = (yHi != null && yLo != null && Number.isFinite(yHi) && Number.isFinite(yLo)) ? Math.min(yHi, yLo) : yMid - 3;
+    const rawH = (yHi != null && yLo != null && Number.isFinite(yHi) && Number.isFinite(yLo)) ? Math.abs(yLo - yHi) : 6;
+    const bandH = Math.max(6, rawH);
+    const top = rawH < 6 ? (yMid - 3) : rawTop;
+    const bot = top + bandH;
+
+    const band = document.createElementNS(svgNS, 'rect');
+    band.setAttribute('x', '0');
+    band.setAttribute('y', top.toFixed(1));
+    band.setAttribute('width', plotRight.toFixed(1));
+    band.setAttribute('height', bandH.toFixed(1));
+    band.setAttribute('fill', fillCol);
+    hoverSvg.append(band);
+
+    for (const ly of [top, bot]) {
+      const halo = document.createElementNS(svgNS, 'line');
+      halo.setAttribute('x1', '0');
+      halo.setAttribute('x2', plotRight.toFixed(1));
+      halo.setAttribute('y1', ly.toFixed(1));
+      halo.setAttribute('y2', ly.toFixed(1));
+      halo.setAttribute('stroke', haloCol);
+      halo.setAttribute('stroke-width', '3.5');
+      hoverSvg.append(halo);
+
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', '0');
+      line.setAttribute('x2', plotRight.toFixed(1));
+      line.setAttribute('y1', ly.toFixed(1));
+      line.setAttribute('y2', ly.toFixed(1));
+      line.setAttribute('stroke', strokeCol);
+      line.setAttribute('stroke-width', '1.2');
+      hoverSvg.append(line);
+    }
+
+    const lbl = `${arrow} ${fmtUsdCompact(z.tot)} · ${sign}${z.distPct.toFixed(1)}%`;
+    const pillW = Math.max(96, lbl.length * 6.4 + 16);
+    const pillH = 19;
+    const px = Math.max(8, plotRight - pillW - 8);
+    const py = Math.max(6, Math.min(h - 26, top + bandH / 2 - pillH / 2));
+
+    const pill = document.createElementNS(svgNS, 'rect');
+    pill.setAttribute('x', px.toFixed(1));
+    pill.setAttribute('y', py.toFixed(1));
+    pill.setAttribute('width', pillW.toFixed(1));
+    pill.setAttribute('height', pillH.toFixed(1));
+    pill.setAttribute('rx', (pillH / 2).toFixed(1));
+    pill.setAttribute('fill', pillBg);
+    pill.setAttribute('stroke', strokeCol);
+    pill.setAttribute('stroke-width', '1.15');
+    hoverSvg.append(pill);
+
+    const txt = document.createElementNS(svgNS, 'text');
+    txt.setAttribute('x', (px + 8).toFixed(1));
+    txt.setAttribute('y', (py + 13).toFixed(1));
+    txt.setAttribute('fill', pillTxt);
+    txt.setAttribute('font-size', '10.5');
+    txt.setAttribute('font-weight', '700');
+    txt.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+    txt.textContent = lbl;
+    hoverSvg.append(txt);
+  }
+
   // 3. Mini Leverage Map SVG (stacked bars + cumulative curves + avg line + peak badges)
   function buildLeverageChartHtml(model) {
     const { minPx, step, shortBins, longBins, tierBins } = model.nowSnap;
@@ -1117,10 +1255,21 @@
       }
       longsInRange += longBins[i];
       shortsInRange += shortBins[i];
-      cols.push({ mid, tot, isShort: mid >= ref, tVals });
+      cols.push({
+        lo: minPx + i * step,
+        hi: minPx + (i + 1) * step,
+        mid,
+        tot,
+        isShort: mid >= ref,
+        tVals,
+        distPct: ref > 0 ? ((mid - ref) / ref) * 100 : 0
+      });
     }
 
-    if (!cols.length || maxBar <= 0) return '';
+    if (!cols.length || maxBar <= 0) {
+      lastLevMapData = null;
+      return '';
+    }
 
     const W = 250;
     const H = 96;
@@ -1130,6 +1279,14 @@
     const bw = W / cols.length;
     const avgVal = cntNonZero ? sumAll / cntNonZero : 0;
     const tierCols = ['#38bdf8', '#818cf8', '#fbbf24', '#fb923c'];
+
+    for (let i = 0; i < cols.length; i++) {
+      cols[i].xLeft = i * bw;
+      cols[i].xCenter = (i + 0.5) * bw;
+      cols[i].bw = bw;
+      cols[i].topY = Math.max(padT, H - padB - (cols[i].tot / maxBar) * plotH);
+    }
+    lastLevMapData = { cols, W, H, padT, padB, plotH, maxBar, ref, loPx, hiPx };
 
     // Center price vertical dashed line
     const midX = ((ref - loPx) / Math.max(1e-9, hiPx - loPx)) * W;
@@ -1236,8 +1393,12 @@
           <text x="3" y="${H - 2}" font-size="8" fill="${axisFill}">${fmtPx(loPx)}</text>
           <text x="${W - 3}" y="${H - 2}" text-anchor="end" font-size="8" fill="${axisFill}">${fmtPx(hiPx)}</text>
           <text x="${W - 4}" y="${Math.max(10, avgY - 3).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="600" fill="${avgTxtFill}">ср. ${fmtUsdCompact(avgVal)}</text>
+          <g class="ths-p6-lev-hover"></g>
         </svg>
-        <div class="ths-p6-lev-leg">${legItems}</div>
+        <div class="ths-p6-lev-foot">
+          <div class="ths-p6-lev-leg">${legItems}</div>
+          <div class="ths-p6-lev-tip" hidden></div>
+        </div>
       </div>
     `;
   }
@@ -1391,15 +1552,114 @@
     bodyEl.querySelectorAll('[data-rng]').forEach((btn) => {
       btn.addEventListener('click', () => {
         levRangePct = parseInt(btn.dataset.rng, 10) || 10;
+        hoveredLevIdx = -1;
+        hoveredLevBin = null;
+        renderHoverZone();
         try { localStorage.setItem(RANGE_KEY, String(levRangePct)); } catch {}
         lastPanelSig = '';
         scheduleAll();
       });
     });
 
+    const levSvg = bodyEl.querySelector('.ths-p6-levmap-svg');
+    const levHoverG = levSvg && levSvg.querySelector('.ths-p6-lev-hover');
+    const levTip = bodyEl.querySelector('.ths-p6-lev-tip');
+    const tierCols = ['#38bdf8', '#818cf8', '#fbbf24', '#fb923c'];
+    const tierNames = ['до 10x', '15–25x', '50–75x', '100x+'];
+
+    const clearLevHover = () => {
+      hoveredLevIdx = -1;
+      hoveredLevBin = null;
+      if (levHoverG) levHoverG.innerHTML = '';
+      if (levTip) levTip.hidden = true;
+      renderHoverZone();
+    };
+
+    const applyLevHover = (idx) => {
+      if (!lastLevMapData || !lastLevMapData.cols.length) return;
+      const clamped = Math.max(0, Math.min(lastLevMapData.cols.length - 1, idx));
+      const c = lastLevMapData.cols[clamped];
+      hoveredLevIdx = clamped;
+      hoveredLevBin = c;
+
+      const isLight = document.body.getAttribute('data-ths-mode') === 'light';
+      const stroke = c.isShort ? (isLight ? '#059669' : '#34d399') : (isLight ? '#e11d48' : '#fb7185');
+      if (levHoverG) {
+        const yBot = lastLevMapData.H - lastLevMapData.padB;
+        const barTop = Math.min(yBot - 2, c.topY);
+        levHoverG.innerHTML =
+          `<rect x="${c.xLeft.toFixed(1)}" y="${lastLevMapData.padT}" width="${c.bw.toFixed(1)}" height="${(yBot - lastLevMapData.padT).toFixed(1)}" fill="${c.isShort ? 'rgba(52,211,153,0.16)' : 'rgba(251,113,133,0.16)'}"/>` +
+          `<line x1="${c.xCenter.toFixed(1)}" y1="${lastLevMapData.padT}" x2="${c.xCenter.toFixed(1)}" y2="${yBot}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2 2"/>` +
+          `<circle cx="${c.xCenter.toFixed(1)}" cy="${barTop.toFixed(1)}" r="2.8" fill="${stroke}" stroke="#0b0f17" stroke-width="0.9"/>`;
+      }
+
+      if (levTip) {
+        let domG = 0;
+        let domV = -1;
+        for (let g = 0; g < 4; g++) {
+          if (c.tVals[g] > domV) { domV = c.tVals[g]; domG = g; }
+        }
+        const sign = c.distPct >= 0 ? '+' : '';
+        levTip.innerHTML =
+          `<div class="ths-p6-ltip-row"><span class="ths-p6-ltip-px">${fmtPx(c.lo)} – ${fmtPx(c.hi)}</span><span class="ths-p6-ltip-dist ${c.isShort ? 'is-short' : 'is-long'}">${sign}${c.distPct.toFixed(1)}%</span></div>` +
+          `<div class="ths-p6-ltip-row"><span class="ths-p6-ltip-tier"><i style="background:${tierCols[domG]}"></i>${tierNames[domG]}</span><b class="ths-p6-ltip-usd">${fmtUsd(c.tot)}</b></div>`;
+        levTip.hidden = false;
+      }
+
+      renderHoverZone();
+    };
+
+    if (levSvg && lastLevMapData && lastLevMapData.cols.length) {
+      const idxFromEvent = (e) => {
+        const rect = levSvg.getBoundingClientRect();
+        const rel = (e.clientX - rect.left) / Math.max(1, rect.width);
+        return Math.max(0, Math.min(lastLevMapData.cols.length - 1, Math.floor(rel * lastLevMapData.cols.length)));
+      };
+      levSvg.addEventListener('pointermove', (e) => applyLevHover(idxFromEvent(e)));
+      levSvg.addEventListener('pointerleave', clearLevHover);
+      levSvg.addEventListener('click', (e) => {
+        const c = lastLevMapData.cols[idxFromEvent(e)];
+        const stNow = getState ? getState() : null;
+        const barsNow = stNow && stNow.bars;
+        if (!c || !focusAnchor || !barsNow || barsNow.length < 2) return;
+        const t1 = barsNow[barsNow.length - 2].time;
+        const t2 = barsNow[barsNow.length - 1].time;
+        if (t1 < t2 && Number.isFinite(c.lo) && Number.isFinite(c.hi)) {
+          try {
+            focusAnchor.setData([{ time: t1, value: c.lo }, { time: t2, value: c.hi }]);
+            series.priceScale().setAutoScale(true);
+            requestAnimationFrame(renderHoverZone);
+          } catch {}
+        }
+      });
+      if (hoveredLevIdx >= 0) {
+        applyLevHover(Math.min(hoveredLevIdx, lastLevMapData.cols.length - 1));
+      }
+    }
+
     bodyEl.querySelectorAll('.ths-p6-card').forEach((btn) => {
+      const k = btn.dataset.zkey;
+      const [side, idxStr] = (k || '').split(':');
+      const list = side === 'short' ? model.shorts : model.longs;
+      const zObj = list && list[parseInt(idxStr, 10)];
+
+      btn.addEventListener('pointerenter', () => {
+        if (!zObj) return;
+        hoveredCardZone = {
+          lo: zObj.pxLo,
+          hi: zObj.pxHi,
+          mid: zObj.price,
+          tot: zObj.usd,
+          isShort: side === 'short',
+          distPct: zObj.distPct
+        };
+        renderHoverZone();
+      });
+      btn.addEventListener('pointerleave', () => {
+        hoveredCardZone = null;
+        renderHoverZone();
+      });
       btn.addEventListener('click', () => {
-        const k = btn.dataset.zkey;
         focusedZoneKey = focusedZoneKey === k ? null : k;
         if (focusedZoneKey && zonesCb && !zonesCb.checked) {
           setCheckbox(zonesCb, true);
@@ -1460,6 +1720,10 @@
         try { localStorage.setItem(LEV_KEY, levPreset); } catch {}
         cachedSig = '';
         focusedZoneKey = null;
+        hoveredLevIdx = -1;
+        hoveredLevBin = null;
+        hoveredCardZone = null;
+        renderHoverZone();
         scheduleAll();
       });
     });
@@ -1493,6 +1757,7 @@
     const model = computeModel(st);
     renderHeatmap(model);
     renderSvg(model);
+    renderHoverZone();
 
     const pSig = `${cachedSig}|${focusedZoneKey || ''}|${hmCb && hmCb.checked ? 1 : 0}|${zonesCb && zonesCb.checked ? 1 : 0}|${profCb && profCb.checked ? 1 : 0}|${hmPalette}|${levRangePct}`;
     if (panelEl && pSig !== lastPanelSig) {
@@ -1536,12 +1801,17 @@
     cachedSig = '';
     focusedZoneKey = null;
     lastPanelSig = '';
+    lastLevMapData = null;
+    hoveredLevIdx = -1;
+    hoveredLevBin = null;
+    hoveredCardZone = null;
     hmRenderData = null;
     hmBuiltSig = '';
     clearFocusAnchor();
     triggerHmRedraw();
     hmLegend.hidden = true;
     while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
+    renderHoverZone();
     window.__THS_LANES__?.clear('p6');
     const bodyEl = panelEl && panelEl.querySelector('.ths-p6-body');
     if (bodyEl) {
@@ -1566,6 +1836,15 @@
   chartBox.addEventListener('pointermove', (e) => { if (e.buttons) scheduleAll(); }, { passive: true });
   window.addEventListener('resize', scheduleAll);
   setInterval(scheduleAll, 2500);
+
+  const resetBtnEl = byId('reset');
+  if (resetBtnEl) {
+    resetBtnEl.addEventListener('click', () => {
+      clearFocusAnchor();
+      try { series.priceScale().setAutoScale(true); } catch {}
+      requestAnimationFrame(scheduleAll);
+    });
+  }
 
   setTimeout(mountPanel, 120);
   setTimeout(mountPanel, 700);
