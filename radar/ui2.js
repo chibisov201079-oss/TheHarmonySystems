@@ -567,6 +567,7 @@
       thsP5Flat: { g: 'struct', ico: '▭', title: 'Флэт · боковик', desc: 'Коридор, возраст и ширина' },
       thsP5SRZones: { g: 'struct', ico: '≡', title: 'Зоны S/R (THS)', desc: 'Мягкие зоны поддержки и сопр.' },
       thsP5HtfImpulse: { g: 'struct', ico: '⊞', title: 'Импульсы старшего ТФ', desc: 'Боксы и живые зоны старшего ТФ' },
+      thsP6LiqHeatmap: { g: 'flow', ico: '🗺', title: 'Тепловая карта (MAGNET)', desc: '2D-карта ликвидаций по времени' },
       thsP6LiqZones: { g: 'struct', ico: '🧲', title: 'Зоны ликвидаций', desc: 'Кластеры MAGNET шортов и лонгов' },
       thsP6LiqProfile: { g: 'flow', ico: '▥', title: 'Профиль ликвидаций', desc: 'Профиль справа + контур 24ч' },
       thsP4Ladder: { g: 'sys', ico: '🪜', title: 'Лесенка хода', desc: 'Ц1–Ц4, баланс и отбой' },

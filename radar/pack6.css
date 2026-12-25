@@ -1,4 +1,13 @@
 /* THS RADAR LITE — Pack 6: Liquidation MAGNET Zones, Profile & Balance Panel */
+.ths-p6-hm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
 .ths-p6-svg {
   position: absolute;
   inset: 0;
@@ -7,6 +16,36 @@
   z-index: 6;
   pointer-events: none;
   overflow: visible;
+}
+
+.ths-p6-hm-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 34px;
+  z-index: 16;
+  pointer-events: none;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(10, 16, 26, 0.88);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  backdrop-filter: blur(4px);
+  width: 132px;
+}
+.ths-p6-hm-leg-lbl {
+  font: 600 9.5px/1.2 Inter, system-ui, sans-serif;
+  color: #9fb4ce;
+  margin-bottom: 4px;
+}
+.ths-p6-hm-leg-bar {
+  height: 5px;
+  border-radius: 999px;
+}
+.ths-p6-hm-leg-vals {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font: 600 9.5px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #cbd5e1;
 }
 
 .ths-p6-panel {
@@ -67,7 +106,50 @@
 .ths-p6-modes {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 5px;
+}
+.ths-p6-modes.is-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ths-p6-hm-ctrls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(10, 16, 26, 0.55);
+  border: 1px solid rgba(125, 211, 252, 0.16);
+}
+.ths-p6-hm-ctrls[hidden] { display: none; }
+.ths-p6-pals {
+  display: inline-flex;
+  gap: 3px;
+}
+.ths-p6-pals button {
+  border: 1px solid rgba(148, 178, 214, 0.2);
+  background: transparent;
+  color: #9fb4ce;
+  font: 600 10px/1.2 Inter, system-ui, sans-serif;
+  padding: 3px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.ths-p6-pals button.is-on {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(125, 211, 252, 0.65);
+  color: #e0f2fe;
+}
+.ths-p6-bright {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 10px/1.2 Inter, system-ui, sans-serif;
+  color: #8ea5c0;
+}
+.ths-p6-bright input {
+  width: 58px;
+  accent-color: #38bdf8;
 }
 .ths-p6-mode-btn {
   padding: 6px 8px;
@@ -302,6 +384,125 @@
   color: #7086a2;
 }
 
+/* Mini Leverage Map */
+.ths-p6-levmap {
+  margin-top: 7px;
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(10, 16, 26, 0.62);
+  border: 1px solid rgba(148, 178, 214, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ths-p6-levmap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 700 10px/1.2 Inter, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: #9cb3cc;
+}
+.ths-p6-ranges {
+  display: inline-flex;
+  gap: 2px;
+  background: rgba(15, 23, 38, 0.8);
+  border: 1px solid rgba(148, 178, 214, 0.18);
+  border-radius: 6px;
+  padding: 1px;
+}
+.ths-p6-ranges button {
+  border: 0;
+  background: transparent;
+  color: #8ea5c0;
+  font: 600 9.5px/1.2 Inter, system-ui, sans-serif;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ths-p6-ranges button.is-on {
+  background: rgba(56, 189, 248, 0.24);
+  color: #e0f2fe;
+}
+.ths-p6-levmap-topnums {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 700 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.ths-p6-levmap-topnums .is-long { color: #fda4af; }
+.ths-p6-levmap-topnums .is-short { color: #6ee7b7; }
+.ths-p6-levmap-topnums .is-mid {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(30, 44, 66, 0.85);
+  color: #e2e8f0;
+  font-size: 10px;
+}
+.ths-p6-levmap-svg {
+  width: 100%;
+  height: 98px;
+  display: block;
+}
+.ths-p6-lev-leg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.ths-p6-lev-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(18, 28, 43, 0.65);
+  font: 500 10px/1.2 Inter, system-ui, sans-serif;
+  color: #9cb3cc;
+}
+.ths-p6-lev-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.ths-p6-lev-pill b {
+  margin-left: auto;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+/* 48h Liquidity Flow Strip */
+.ths-p6-flow48 {
+  margin-top: 8px;
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(10, 16, 26, 0.62);
+  border: 1px solid rgba(148, 178, 214, 0.14);
+}
+.ths-p6-flow-bars {
+  display: flex;
+  gap: 2px;
+  height: 30px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.ths-p6-fbar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.ths-p6-fbar i.is-s { background: rgba(34, 211, 156, 0.82); }
+.ths-p6-fbar i.is-l { background: rgba(244, 91, 105, 0.82); }
+.ths-p6-flow-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font: 500 9.5px/1.2 Inter, system-ui, sans-serif;
+  color: #7c92ad;
+}
+
 /* Light theme overrides */
 body.ths-ui2[data-ths-mode="light"] .ths-p6-panel {
   background: rgba(255, 255, 255, 0.85);
@@ -346,3 +547,18 @@ body.ths-ui2[data-ths-mode="light"] .ths-p6-bal-nums .is-short,
 body.ths-ui2[data-ths-mode="light"] .ths-p6-card.is-short .ths-p6-usd { color: #059669; }
 body.ths-ui2[data-ths-mode="light"] .ths-p6-bal-nums .is-long,
 body.ths-ui2[data-ths-mode="light"] .ths-p6-card.is-long .ths-p6-usd { color: #dc2626; }
+body.ths-ui2[data-ths-mode="light"] .ths-p6-levmap,
+body.ths-ui2[data-ths-mode="light"] .ths-p6-flow48,
+body.ths-ui2[data-ths-mode="light"] .ths-p6-hm-ctrls {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p6-lev-pill {
+  background: #eef2f7;
+  color: #475569;
+}
+body.ths-ui2[data-ths-mode="light"] .ths-p6-lev-pill b { color: #0f172a; }
+body.ths-ui2[data-ths-mode="light"] .ths-p6-levmap-topnums .is-mid {
+  background: #e2e8f0;
+  color: #0f172a;
+}
