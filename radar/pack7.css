@@ -384,3 +384,11 @@ body.ths-ui2[data-ths-mode="light"] .ths-p7-pop-meta b { color: #0f172a; }
 .ths-p7-vinv b{color:#fbbf24;font-weight:700;}
 body.ths-ui2[data-ths-mode="light"] .ths-p7-vinv{color:#475569;}
 body.ths-ui2[data-ths-mode="light"] .ths-p7-vinv b{color:#b45309;}
+
+/* Hide ticker tape & hover sparkline popover in fullscreen mode */
+html.chart-only .ths-p7-tape,
+html.chart-only .ths-p7-pop,
+#terminal.wide .ths-p7-tape,
+#terminal:fullscreen .ths-p7-tape {
+  display: none !important;
+}

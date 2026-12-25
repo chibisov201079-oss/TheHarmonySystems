@@ -456,19 +456,6 @@
     const chartBar = el('div', { class: 'u2-chart-bar' }, [cbLeft, cbMid, cbRight]);
     plot.prepend(chartBar);
 
-    if (fsBtn) {
-      fsBtn.addEventListener('click', () => {
-        setTimeout(() => {
-          document.body.classList.toggle('u2-fullscreen', terminal.classList.contains('wide'));
-        }, 20);
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          setTimeout(() => document.body.classList.toggle('u2-fullscreen', terminal.classList.contains('wide')), 30);
-        }
-      });
-    }
-
     /* ============================================================
        3. RIGHT SIDEBAR: TABS (СИСТЕМЫ | СЛОИ | ») + 2x2 SYSTEM CARDS
        ============================================================ */
@@ -831,6 +818,32 @@
       const next = THEMES[(idx + 1) % THEMES.length];
       applyTheme(next.id, true);
     });
+
+    const syncFullscreenUI = () => {
+      const isWide = terminal.classList.contains('wide') || document.fullscreenElement === terminal;
+      document.body.classList.toggle('u2-fullscreen', isWide);
+      if (fsBtn) {
+        fsBtn.textContent = isWide ? '⤢ Выйти' : '⛶';
+        fsBtn.title = isWide ? 'Выйти из полноэкранного режима (Esc)' : 'На весь экран';
+      }
+      if (optionsBox && layersPane.contains(optionsBox)) {
+        optionsBox.removeAttribute('hidden');
+      }
+      if (isWide) {
+        toggleMorePop(false);
+        toggleThemePop(false);
+        if (watchPop && !watchPop.hasAttribute('hidden')) {
+          watchPop.setAttribute('hidden', '');
+          watchTrigger.setAttribute('aria-expanded', 'false');
+        }
+        document.querySelectorAll('.ths-p7-pop').forEach((p) => { p.hidden = true; });
+      }
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    };
+
+    new MutationObserver(syncFullscreenUI).observe(terminal, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('fullscreenchange', syncFullscreenUI);
+    syncFullscreenUI();
 
     applyTheme(currentThemeId, false);
     syncPriceColor();
