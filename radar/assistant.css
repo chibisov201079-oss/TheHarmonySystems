@@ -1,0 +1,62 @@
+#tabs #askTHS {
+  border:1px solid #b49856 !important; color:#ffe0a0 !important; background:#29271c !important;
+  border-radius:8px; font:bold 11px/1.4 system-ui; padding:7px 10px; white-space:nowrap;
+}
+#tabs #askTHS:is(:hover,[aria-expanded=true]) {color:#191d17 !important;background:#efcd82 !important}
+#terminal.ai-open {position:relative; --ai-width:322px}
+#terminal.ai-open:not(.wide) > .grid {position:relative;padding-left:calc(var(--ai-width) + 10px);box-sizing:border-box}
+#thsAI[hidden],#terminal.wide #thsAI {display:none}
+#thsAI {
+  --ai-bg:#0c1c20;--ai-face:#13282b;--ai-muted:#9cb7b9;--ai-ink:#edf7f7;--ai-line:#254247;--ai-accent:#74dfbf;
+  position:absolute;top:0;bottom:0;left:0;width:var(--ai-width);max-height:calc(100dvh - 100px);
+  display:flex;flex-direction:column;padding:12px;box-sizing:border-box;
+  color:var(--ai-ink);background:var(--ai-bg);border:1px solid var(--ai-line);border-radius:14px;
+  font:13px/1.5 system-ui;text-align:left;z-index:12;
+}
+body[data-ths-mode=light] #thsAI {
+  --ai-bg:#f9fcfc;--ai-face:#ecf5f4;--ai-ink:#112d30;--ai-muted:#476769;--ai-line:#c8dbda;--ai-accent:#086954;
+}
+#thsAI :is(button,input) {font:inherit;color:inherit;min-width:0;min-height:32px;margin:0;padding:5px 8px;border:1px solid transparent;background:transparent;border-radius:8px;box-shadow:none}
+#thsAI button {cursor:pointer;white-space:normal;line-height:1.35}
+#thsAI button:disabled {opacity:.42;cursor:default}
+#thsAI button:focus-visible,#thsAI input:focus-visible {outline:2px solid var(--ai-accent)}
+#thsAI button:is(:hover,[aria-pressed=true]):enabled {border-color:var(--ai-accent);color:var(--ai-accent)}
+#thsAI :is(.ai-head,.ai-tools,form) {display:flex;gap:3px;align-items:center}
+#thsAI .ai-head {padding-bottom:9px;border-bottom:1px solid var(--ai-line)}
+#thsAI b {font-size:14px;letter-spacing:.04em}
+#thsAI .ai-context {color:var(--ai-accent);font-size:11px;margin-right:auto;padding-left:6px}
+#thsAI [data-do=close] {font-size:20px;padding:0 7px}
+#thsAI .ai-log {position:relative;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ai-line) transparent;padding:4px 3px}
+#thsAI .ai-reply,#thsAI .ai-user {margin:12px 0 20px;overflow-wrap:anywhere}
+#thsAI .ai-reply:before {display:block;content:'✦  АСТРА';font-size:10px;letter-spacing:.12em;color:var(--ai-accent);font-weight:700;margin-bottom:5px}
+#thsAI .ai-user {width:fit-content;max-width:88%;background:var(--ai-line);padding:8px 12px;margin-left:auto;border-radius:12px 12px 2px 12px}
+#thsAI .ai-choices {margin-top:12px;display:grid;gap:6px}
+#thsAI .compact {grid-template-columns:repeat(2,minmax(0,1fr))}
+#thsAI .ai-choices button {text-align:left;background:var(--ai-face);border-color:var(--ai-line);font-size:12px;min-height:45px;padding:9px}
+#thsAI .ai-choices button:hover {background:var(--ai-line)}
+#thsAI .ai-tools {color:var(--ai-muted);font-size:12px;padding:5px 0}
+#thsAI [data-do=ideas] {margin-left:auto}
+#thsAI form {padding:5px;border-radius:11px;background:var(--ai-face);border:1px solid var(--ai-line)}
+#thsAI input {flex:1;width:0}
+#thsAI input::placeholder {color:var(--ai-muted)}
+#thsAI form button {width:33px;display:grid;place-content:center}
+#thsAI button[type=submit] {background:var(--ai-accent);color:var(--ai-bg);font-size:19px;padding:0}
+#thsAI button[type=submit]:hover {background:var(--ai-line);color:var(--ai-ink)}
+#thsAI .ai-status {font-size:10px;color:var(--ai-muted);padding-top:6px}
+@media(max-width:1100px) {
+  #terminal.ai-open:not(.wide) > .grid {padding-left:0}
+  #thsAI {position:fixed;inset:auto auto 8px 8px;width:min(350px,calc(100vw - 16px));height:min(680px,85dvh);max-height:calc(100dvh - 16px);z-index:5000;box-shadow:0 12px 45px #0006}
+  #thsAI input {font-size:16px}
+}
+@media (min-width:769px) and (max-width:1540px) {
+  #thsUi2Top.u2-top {flex-wrap:wrap !important;height:auto !important;row-gap:5px}
+  #thsUi2Top .u2-top-center {order:3;width:100%;justify-content:center}
+  #thsUi2Top .u2-top-right {width:auto}
+  #thsAI {max-height:calc(100dvh - 144px)}
+}
+@media(max-width:768px) {
+  #thsUi2Top .u2-top-center #tabs {grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  #thsUi2Top #tabs #askTHS {grid-column:1/-1;font-size:11px !important}
+  #thsUi2Top.u2-top {grid-template-rows:34px auto !important}
+  #thsAI {left:50%;transform:translateX(-50%);max-height:calc(100dvh - 125px)}
+}
