@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "lastWeeklyReportDate": "",
+  "lastMonthlyReportMonth": "",
+  "signals": [
+    {
+      "id": "CRV|4h|1798286400",
+      "symbol": "CRV",
+      "tf": "4h",
+      "direction": "LONG",
+      "trendLabel": "ПО ТРЕНДУ",
+      "score": 85,
+      "systemsText": "L 100 + AC 55% + AE L + VOL×",
+      "entry": 0.14218,
+      "sl": 0.13358198752474165,
+      "be": 0.14232218,
+      "tp1": 0.15593681996041336,
+      "tp2": 0.16797403742577505,
+      "rr1": 1.6,
+      "rr2": 3,
+      "riskDepPct": 1,
+      "safeLeverage": 4,
+      "barTimeSec": 1798286400,
+      "openedAtMs": 1798307955777,
+      "status": "OPEN",
+      "resultR": 0,
+      "resultDepPct": 0
+    }
+  ]
+}
