@@ -187,11 +187,21 @@ window.createMagnetProfile = function ({
     },
     true,
   );
+  function contourWidth(right) {
+    return Math.round(Math.min(right * 0.24, { small: 80, medium: 126, large: 188 }[cfg.width]));
+  }
+
+  function space(right) {
+    const labels = cfg.label === 'off' ? 0 : right > 440 ? 165 : 84;
+    // On phones share horizontal space with the contour, keeping the peak visible.
+    return Math.min(contourWidth(right) + labels + 12, Math.max(94, right * 0.40));
+  }
+
   function draw(model, right, height) {
     if (!checkbox.checked || !model || !right || height < 90) return hide();
     if (cfg.range === '20') model = extend(model);
     const { minPx, step, shortBins, longBins } = model.nowSnap;
-    const width = Math.round(Math.min(right * 0.24, { small: 80, medium: 126, large: 188 }[cfg.width]));
+    const width = contourWidth(right);
     const bottom = height - 27;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const toY = (price) => series.priceToCoordinate(price);
@@ -309,9 +319,10 @@ window.createMagnetProfile = function ({
       pin.style.setProperty('--mp-color', color);
       pin.classList.toggle('mp-glow', cfg.glow === 'yes');
       const boxWidth = pin.offsetWidth;
-      const x0 = Math.max(3, px - boxWidth - 14);
+      const x0 = Math.max(3, right - space(right) + 3, px - boxWidth - 14);
       let y = null;
       for (const shift of [0, -25, 25, -50, 50]) {
+        if (!shift && x0 + boxWidth + 4 > px) continue;
         const cy = py + shift;
         if (cy < 14 || cy > bottom - 14 || occupied.some((v) => Math.abs(v - cy) < 24)) continue;
         y = cy;
@@ -330,7 +341,7 @@ window.createMagnetProfile = function ({
       ctx.save();
       ctx.strokeStyle = ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(x0 + boxWidth, y);
+      ctx.moveTo(Math.max(x0, Math.min(px, x0 + boxWidth)), y);
       ctx.lineTo(px, py);
       ctx.stroke();
       if (cfg.glow === 'yes') {
@@ -384,6 +395,7 @@ window.createMagnetProfile = function ({
   return {
     draw,
     hide,
+    space,
     peaks,
     describe,
     mount(panel) {

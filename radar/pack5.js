@@ -1126,7 +1126,9 @@
       .sort((a, b) => Math.abs(a.open - curPx) - Math.abs(b.open - curPx))
       .slice(0, 3);
     const liveZones = [...liveAbove, ...liveBelow];
-    const usedPillY = [];
+    const lanes = window.__THS_LANES__;
+    const labelRight = chart.timeScale().width() - lanes.profileSpace();
+    lanes.levels.impulses = liveZones.map(b => b.open);
 
     liveZones.forEach((b) => {
       const yBase = series.priceToCoordinate(b.open);
@@ -1167,17 +1169,22 @@
       baseRay.setAttribute('stroke-opacity', '0.72');
       overlaySvg.append(baseRay);
 
-      let pillY = yBase;
-      while (usedPillY.some((yy) => Math.abs(yy - pillY) < 20)) {
-        pillY += isBull ? 20 : -20;
-      }
-      usedPillY.push(pillY);
 
       const distPct = ((b.open - curPx) / curPx) * 100;
       const sign = distPct >= 0 ? '+' : '';
       const label = `${sign}${distPct.toFixed(1)}% · ${fmtPx(b.open)}`;
       const pillW = label.length * 6.5 + 14;
-      const pillX = Math.max(8, xRight - pillW - 6);
+      const pillX = Math.max(4, labelRight - pillW - 6);
+      const pillY = lanes.claimRect('impulses', pillX, yBase - 9.5, pillW, 19, 6, chartH - 30, 3) + 9.5;
+      if (Math.abs(pillY - yBase) > 2) {
+        const lead = document.createElementNS(svgNS, 'line');
+        lead.setAttribute('x1', pillX + pillW);
+        lead.setAttribute('x2', pillX + pillW + 5);
+        lead.setAttribute('y1', pillY);
+        lead.setAttribute('y2', yBase);
+        lead.setAttribute('stroke', lineCol);
+        overlaySvg.append(lead);
+      }
 
       const pill = document.createElementNS(svgNS, 'rect');
       pill.setAttribute('x', pillX.toFixed(1));
@@ -1205,6 +1212,8 @@
 
   let rafId = 0;
   function renderOverlays() {
+    window.__THS_LANES__.clear('impulses');
+    window.__THS_LANES__.levels.impulses = [];
     rafId = 0;
     while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
     const st = getState ? getState() : null;

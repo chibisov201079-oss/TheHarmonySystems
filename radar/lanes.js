@@ -17,8 +17,20 @@
     return arr.some((s) => s.lane === lane);
   }
 
+  // Keep the contour at the price axis and reserve space for its amount labels.
+  function profileSpace() {
+    if (!document.getElementById('thsP6LiqProfile')?.checked) return 0;
+    const right = window.__THS_RADAR__.chart.timeScale().width();
+    return window.__THS_P6_MAGNET__?.profile.space(right) || 0;
+  }
+
   function getRightOffset(lane, opts) {
     const w = (opts && opts.w) || window.innerWidth || 1280;
+    const space = profileSpace();
+    if (space) {
+      const axis = w - window.__THS_RADAR__.chart.timeScale().width();
+      return axis + space;
+    }
     const profOn = !!document.getElementById('thsP6LiqProfile')?.checked;
     if (lane === 'axis') {
       if (w < 520) return profOn ? 114 : 58;
@@ -72,9 +84,11 @@
     const lo = Number.isFinite(minY) ? minY : 6;
     const hi = Math.max(lo, (Number.isFinite(maxY) ? maxY : 600) - h);
     const startY = clamp(desiredY, lo, hi);
-    const blockers = collect((_src, s) => s.lane === lane);
+    const blockers = collect(() => true);
 
-    const isFree = (candY) => !blockers.some((s) => overlapsY(candY, h, s, gap));
+    const isFree = (candY) => !blockers.some((s) => s.lane === lane || !rectMeta
+      ? overlapsY(candY, h, s, gap)
+      : overlapsRect(rectMeta.x, candY, rectMeta.w, h, s, gap));
     let bestY = startY;
     if (!isFree(startY)) {
       const maxSpan = Math.max(hi - startY, startY - lo);
@@ -111,7 +125,7 @@
     const lo = Number.isFinite(minY) ? minY : 8;
     const hi = Math.max(lo, (Number.isFinite(maxY) ? maxY : 600) - h);
     const startY = clamp(desiredY, lo, hi);
-    const blockers = collect((src, _s) => src !== source);
+    const blockers = collect(() => true);
 
     const isFree = (candY) => !blockers.some((s) => overlapsRect(desiredX, candY, w, h, s, gap));
     let bestY = startY;
@@ -145,6 +159,8 @@
   window.__THS_LANES__ = {
     clear,
     hasSource,
+    levels: {},
+    profileSpace,
     getRightOffset,
     useLeftLane,
     claimY,

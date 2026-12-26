@@ -503,11 +503,13 @@
     while (vecSvg.firstChild) vecSvg.removeChild(vecSvg.firstChild);
     const lanes = window.__THS_LANES__;
     if (lanes) lanes.clear('p7');
+    lanes.levels.vector = [];
     if (!vecCb || !vecCb.checked || !forecast) return;
 
     const sc = forecast.horizons[activeHorizon] || forecast.horizons['4h'];
     const math = M();
     if (!sc || !math) return;
+    lanes.levels.vector = [sc.targetPx, sc.invalidationPx];
 
     const w = chartBox.clientWidth || 0;
     const h = chartBox.clientHeight || 0;
@@ -526,7 +528,7 @@
     const y1Raw = series.priceToCoordinate(sc.targetPx);
     if (x0 == null || y0 == null || y1Raw == null || ![x0, y0, y1Raw].every(Number.isFinite)) return;
 
-    const plotRight = w - (isCompact ? 60 : 72);
+    const plotRight = ts.width() - lanes.profileSpace();
     let x1Raw = ts.logicalToCoordinate(forecast.lastLogical + barsAhead);
     if (x1Raw == null || !Number.isFinite(x1Raw)) {
       const xPrev = ts.logicalToCoordinate(Math.max(0, forecast.lastLogical - 1));

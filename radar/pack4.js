@@ -124,7 +124,7 @@
     for (const [i, source] of sources.entries()) {
       const style = getComputedStyle(source);
       let clone = clones[i];
-      if (style.display === 'none' || source.matches('script, iframe, video, img, style, link')) {
+      if (style.display === 'none' || source.matches('#alignChart, script, iframe, video, img, style, link')) {
         clone.remove();
         continue;
       }
@@ -542,7 +542,10 @@
     const h = chartBox.clientHeight;
     const cw = chartBox.clientWidth || 0;
     const lanes = window.__THS_LANES__;
-    if (lanes) lanes.clear('p4');
+    if (lanes) {
+      lanes.clear('p4');
+      lanes.levels.targets = p4GlassData.map(d => d.price);
+    }
     if (!h || !p4GlassData.length) {
       glassLayer.replaceChildren();
       window.dispatchEvent(new CustomEvent('ths:lanes-sync'));
@@ -595,6 +598,7 @@
     p4GlassData = [];
     glassLayer.replaceChildren();
     window.__THS_LANES__?.clear('p4');
+    window.__THS_LANES__.levels.targets = [];
   }
   function addP4Line(price, title, color, style = 2, width = 1) {
     if (!Number.isFinite(price) || price <= 0) return;
