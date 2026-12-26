@@ -418,7 +418,42 @@ $('coin').onchange=()=>{coin=$('coin').value;refresh(true)};
 buttons.forEach(b=>b.onclick=()=>{tf=b.dataset.t;refresh(true)});
 [...$('topics').children].forEach((b,i)=>b.onclick=()=>{topic=i;explain()});
 $('layersCount').onclick=()=>{const x=$('options');x.hidden=!x.hidden;$('layersCount').setAttribute('aria-expanded',!x.hidden)};
-$('reset').onclick=reset;$('refresh').onclick=()=>refresh();
+function alignChart(){
+ if(!bars.length)return;
+ const lanes=window.__THS_LANES__;
+ const ts=chart.timeScale(), width=ts.width();
+ if(!width)return;
+ const space=lanes.profileSpace();
+ const vector=$('thsP7Vector')?.checked;
+ const reserve=Math.min(width*0.76,space+(vector?Math.min(158,Math.max(44,width*0.17)):18));
+ const count=Math.min(bars.length,width<500?Math.max(18,Math.round((width-reserve)/5)):85);
+ const padding=Math.max(4,count*reserve/(width-reserve));
+ const levels=Object.values(lanes.levels).flat().filter(p=>Number.isFinite(p)&&p>0);
+ const magnet=window.__THS_P6_MAGNET__;
+ const model=space && magnet?.getModel();
+ if(model)for(const z of magnet.profile.peaks(model))if(Number.isFinite(z.price))levels.push(z.price);
+ const lastTime=bars.at(-1).time, pair=coin, period=tf;
+ series.applyOptions({autoscaleInfoProvider:original=>{
+   const info=original();
+   if(!info?.priceRange||coin!==pair||tf!==period||bars.at(-1)?.time!==lastTime)return info;
+   const range=ts.getVisibleLogicalRange();
+   if(!range||range.to<bars.length-1||range.from>bars.length-1)return info;
+   const {minValue,maxValue}=info.priceRange;
+   return {...info,priceRange:{minValue:Math.min(minValue,...levels),maxValue:Math.max(maxValue,...levels)}};
+ }});
+ series.priceScale().setAutoScale(true);
+ ts.setVisibleLogicalRange({from:bars.length-count,to:bars.length-1+padding});
+ requestAnimationFrame(()=>window.dispatchEvent(new Event('ths:lanes-sync')));
+}
+const alignButton=document.createElement('button');
+alignButton.id='alignChart';
+alignButton.type='button';
+alignButton.title='Выровнять график';
+alignButton.setAttribute('aria-label',alignButton.title);
+alignButton.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 1-3-5L20 8M20 3v5h-5"/></svg>';
+$('chart').append(alignButton);
+alignButton.onclick=$('reset').onclick=alignChart;
+$('refresh').onclick=()=>refresh();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$("terminal").hidden)refresh(true)});
 
 setInterval(()=>{if(!document.hidden&&!$("terminal").hidden)refresh()},60000);

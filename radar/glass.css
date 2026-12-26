@@ -40,3 +40,14 @@ body #tabs #askTHS {color:#ffdf98 !important}
 }
 .sym-btn, .chart-symbol {text-decoration:none;color:inherit}
 .sym-btn:hover strong,.chart-symbol:hover {color:#e5af4a;text-decoration:underline}
+
+#chart #alignChart {
+  position:absolute; left:50%; bottom:34px; transform:translateX(-50%); z-index:45;
+  display:grid; place-items:center; width:34px; height:34px; min-width:0; padding:0;
+  border-radius:9px; border:1px solid #ebcc8059; background:rgba(24,29,37,.82);
+  backdrop-filter:blur(8px); color:#f5daa1; cursor:pointer; touch-action:manipulation;
+}
+#chart #alignChart:is(:hover,:focus-visible) {
+  border-color:#ffd986; box-shadow:0 0 14px #edb94866; color:#ffdf96;
+}
+@media (pointer:coarse) { #chart #alignChart { width:44px; height:44px } }

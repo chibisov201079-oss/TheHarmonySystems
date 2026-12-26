@@ -60,6 +60,8 @@ const assert = require('node:assert/strict');
           const step = ({ '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }[i] || 60) * 1000;
           const json = Array.from({ length: 500 }, (_, n) => {
             const t = (Math.floor(Date.now() / step) - 499 + n) * step;
+            if (profileFixture && i === '1d' && n === 498)
+              return { s, i, t, T:t+step-1, o:'96', h:'104', l:'95', c:'103', v:'245', n:12 };
             if (profileFixture && n === 490) return { s, i, t, T: t+step-1, o:'100', h:'112', l:'88', c:'100', v:'123', n:12 };
             return { s, i, t, T: t + step - 1, o: '100', h: '103', l: '98', c: String(100 + Math.sin(n)), v: '123', n: 12 };
           });
@@ -267,6 +269,43 @@ const assert = require('node:assert/strict');
     for (const [i, box] of boxes.entries()) {
       assert.ok(box.left >= 0 && box.right <= 390);
       assert.ok(boxes.slice(0,i).every(b => b.bottom <= box.top || b.top >= box.bottom));
+    }
+    await p.evaluate(() => {
+      for (const id of ['thsP7Vector','thsP5HtfImpulse']) {
+        const box = document.getElementById(id);
+        if (!box.checked) box.click();
+      }
+    });
+    for (const width of [1366,390,360]) {
+      await p.setViewportSize({width,height:850});
+      await p.evaluate(() => {
+        const {chart,series} = window.__THS_RADAR__;
+        series.priceScale().setAutoScale(false);
+        chart.timeScale().setVisibleLogicalRange({from:10,to:65});
+      });
+      await p.click('#alignChart');
+      await p.waitForFunction(() => {
+        const {chart,series,getState} = window.__THS_RADAR__;
+        const scale = chart.timeScale();
+        const x = scale.logicalToCoordinate(getState().bars.length-1);
+        return series.priceScale().options().autoScale && x > 0 &&
+          x + window.__THS_LANES__.profileSpace() + 28 < scale.width() &&
+          document.querySelector('.ths-p7-svg path') &&
+          document.querySelector('.ths-p5-flat-svg rect[rx="9.5"]');
+      });
+      const layout = await p.evaluate(() => {
+        const {chart} = window.__THS_RADAR__;
+        const boundary=chart.timeScale().width()-window.__THS_LANES__.profileSpace();
+        const paths=[...document.querySelectorAll('.ths-p7-svg path')].map(e=>e.getBBox());
+        const labels=[...document.querySelectorAll('.mp-pin, .ths-p5-flat-svg rect[rx="9.5"], .ths-p7-svg rect, .ths-glass-pill')]
+          .map(e=>e.getBoundingClientRect()).filter(b=>b.width && b.height);
+        const overlap=labels.some((a,i)=>labels.slice(i+1).some(b=>
+          a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top));
+        return {boundary,end:Math.max(...paths.map(b=>b.x+b.width)),overlap};
+      });
+      assert.equal(layout.overlap,false,JSON.stringify({width,layout}));
+      assert.ok(layout.end <= layout.boundary);
+      assert.deepEqual(await totals(),baseline);
     }
     assert.deepEqual(errors, []);
     console.log('THS AI v2 checks passed');
