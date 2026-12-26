@@ -465,13 +465,13 @@
 
   // Unified Evolutionary Matrix with mass-conserving KDE smoothing (±1.5 bins, sigma = 0.85)
   // Drives Profile, Top-3 MAGNET Zones, 2D Heatmap and 48h Flow strip from a SINGLE source of truth.
-  function buildUnifiedMatrix(bars, oiUsd, prevOiUsd, fundingRate, tiers, tf) {
+  function buildUnifiedMatrix(bars, oiUsd, prevOiUsd, fundingRate, tiers, tf, extendProfile = false) {
     const n = bars.length;
     if (n < 10) return null;
     const curRef = bars[n - 1].close;
     const cols = Math.min(240, n);
     const startIdx = n - cols;
-    const rows = 96;
+    let rows = 96;
 
     let rawMin = curRef * 0.89;
     let rawMax = curRef * 1.11;
@@ -480,9 +480,18 @@
       if (bars[i].high > rawMax) rawMax = bars[i].high;
     }
     const pad = Math.max((rawMax - rawMin) * 0.04, curRef * 0.01);
-    const minPx = Math.max(1e-9, rawMin - pad);
-    const maxPx = rawMax + pad;
+    let minPx = Math.max(1e-9, rawMin - pad);
+    let maxPx = rawMax + pad;
     const step = (maxPx - minPx) / rows;
+    // Extend by whole cells only for the optional ±20% profile.
+    // The original 96-row matrix remains the source for MAGNET and its ±10% balance.
+    if (extendProfile) {
+      const below = Math.max(0, Math.ceil((minPx - curRef * 0.8) / step));
+      const above = Math.max(0, Math.ceil((curRef * 1.2 - maxPx) / step));
+      minPx -= below * step;
+      maxPx += above * step;
+      rows += below + above;
+    }
     const invStep = 1 / step;
 
     const tfSec = TF_SEC[tf] || 3600;
@@ -656,14 +665,14 @@
     };
   }
 
-  function extractTopZones(binsArr, prevBinsArr, minPx, step, refPrice, side, closed, tf) {
+  function extractTopZones(binsArr, prevBinsArr, minPx, step, refPrice, side, closed, tf, profile = null) {
     const n = binsArr.length;
-    const bandLo = refPrice * 0.90;
-    const bandHi = refPrice * 1.10;
+    const bandLo = refPrice * (1 - (profile?.band ?? 0.10));
+    const bandHi = refPrice * (1 + (profile?.band ?? 0.10));
     const clusters = [];
     const used = new Uint8Array(n);
 
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < Math.max(6, profile?.count || 0); k++) {
       let bestIdx = -1;
       let bestVal = 0;
       for (let i = 0; i < n; i++) {
@@ -671,18 +680,24 @@
         const mid = minPx + (i + 0.5) * step;
         if (mid < bandLo || mid > bandHi) continue;
         if (side === 'short' ? mid <= refPrice : mid >= refPrice) continue;
+        // A slope exposed after masking a larger cluster isn't another peak.
+        if (profile && (binsArr[i - 1] > binsArr[i] || binsArr[i + 1] > binsArr[i])) continue;
         if (binsArr[i] > bestVal) {
           bestVal = binsArr[i];
           bestIdx = i;
         }
       }
       if (bestIdx === -1 || bestVal <= 0) break;
+      const eligible = i => {
+        const mid = minPx + (i + 0.5) * step;
+        return !profile || (mid >= bandLo && mid <= bandHi && (side === 'short' ? mid > refPrice : mid < refPrice));
+      };
 
       let lo = bestIdx;
       let hi = bestIdx;
       for (let stepIdx = 1; stepIdx <= 2; stepIdx++) {
-        if (bestIdx - stepIdx >= 0 && !used[bestIdx - stepIdx] && binsArr[bestIdx - stepIdx] >= bestVal * 0.35 && lo === bestIdx - stepIdx + 1) lo = bestIdx - stepIdx;
-        if (bestIdx + stepIdx < n && !used[bestIdx + stepIdx] && binsArr[bestIdx + stepIdx] >= bestVal * 0.35 && hi === bestIdx + stepIdx - 1) hi = bestIdx + stepIdx;
+        if (bestIdx - stepIdx >= 0 && eligible(bestIdx - stepIdx) && !used[bestIdx - stepIdx] && binsArr[bestIdx - stepIdx] >= bestVal * 0.35 && lo === bestIdx - stepIdx + 1) lo = bestIdx - stepIdx;
+        if (bestIdx + stepIdx < n && eligible(bestIdx + stepIdx) && !used[bestIdx + stepIdx] && binsArr[bestIdx + stepIdx] >= bestVal * 0.35 && hi === bestIdx + stepIdx - 1) hi = bestIdx + stepIdx;
       }
 
       let sumNow = 0;
@@ -710,6 +725,7 @@
 
       clusters.push({
         side,
+        peakIndex: bestIdx,
         price: centerPx,
         pxLo: minPx + lo * step,
         pxHi: minPx + (hi + 1) * step,
@@ -722,7 +738,7 @@
     }
 
     clusters.sort((a, b) => b.usd - a.usd);
-    const top = clusters.slice(0, 3);
+    const top = clusters.slice(0, profile?.count || 3);
     if (top.length) {
       top[0].isStar = true;
       let nearestIdx = 0;
@@ -768,6 +784,7 @@
       refPrice,
       oiUsd,
       prevOiUsd: prevOiInfo.prevOiUsd,
+      estimatedOi: !(st.deriv?.oiUsd > 0 || st.deriv?.oi > 0),
       prevOiSource: prevOiInfo.source,
       maxLeverage: maxLev,
       nowSnap: unified.nowSnap,
@@ -896,10 +913,37 @@
   }
 
   // 2B. Render SVG Overlays inside #chart (Zones + Right Profile)
+  let expandedBase, expandedProfile;
+  function extend(model) {
+    if (model.nowSnap.minPx <= model.refPrice * 0.8 && model.nowSnap.maxPx >= model.refPrice * 1.2) return model;
+    if (expandedBase !== model) {
+      const state = getState();
+      const tiers = getEffectiveTiers(levPreset, model.maxLeverage);
+      const {nowSnap, prevSnap} = buildUnifiedMatrix(state.bars, model.oiUsd, model.prevOiUsd, state.deriv?.f || 0, tiers, model.tf, true);
+      expandedProfile = {...model, nowSnap, prevSnap};
+      expandedBase = model;
+    }
+    return expandedProfile;
+  }
+
+  const profileView = window.createMagnetProfile({
+    host: chartBox, extend, series, checkbox: profCb, setCheckbox, schedule: scheduleAll, fmtPx, fmtUsd,
+    zones(model, count, band) {
+      const { minPx, step } = model.nowSnap;
+      const closed = getState().bars.slice(0,-1);
+      return ['short','long'].flatMap(side => {
+        const bins = side + 'Bins';
+        return extractTopZones(model.nowSnap[bins], model.prevSnap[bins], minPx, step,
+          model.refPrice, side, closed, model.tf, { count, band });
+      });
+    }
+  });
+
   function renderSvg(model) {
     while (overlaySvg.firstChild) overlaySvg.removeChild(overlaySvg.firstChild);
     const lanes = window.__THS_LANES__;
     if (lanes) lanes.clear('p6');
+    if (!model || !profCb?.checked) profileView.hide();
     if (!model) return;
 
     const showZones = zonesCb && zonesCb.checked;
@@ -910,7 +954,7 @@
     const h = chartBox.clientHeight || 0;
     if (w < 120 || h < 80) return;
 
-    const priceAxisW = 68;
+    const priceAxisW = chart.priceScale('right').width() || 68;
     const plotRight = Math.max(100, w - priceAxisW);
     const isLight = document.body.getAttribute('data-ths-mode') === 'light';
 
@@ -979,6 +1023,7 @@
         rect.setAttribute('stroke-width', isFocused ? '1.3' : '0.8');
         overlaySvg.append(rect);
 
+        if (showProf) continue;
         const arrow = isShort ? '▲' : '▼';
         const sign = z.distPct >= 0 ? '+' : '';
         const star = z.isStar ? ' ★' : '';
@@ -1016,89 +1061,9 @@
       }
     }
 
-    // B. Right-side Liquidation Profile + 24h-ago dashed contour
-    if (showProf) {
-      const { minPx, step, shortBins, longBins } = model.nowSnap;
-      const prevShort = model.prevSnap.shortBins;
-      const prevLong = model.prevSnap.longBins;
-      let maxBin = 0;
-      for (let i = 0; i < shortBins.length; i++) {
-        if (shortBins[i] > maxBin) maxBin = shortBins[i];
-        if (longBins[i] > maxBin) maxBin = longBins[i];
-        if (prevShort[i] > maxBin) maxBin = prevShort[i];
-        if (prevLong[i] > maxBin) maxBin = prevLong[i];
-      }
-      if (maxBin > 0) {
-        const maxBarW = Math.min(92, w * 0.14);
-        const prevShortPts = [];
-        const prevLongPts = [];
-
-        for (let i = 0; i < shortBins.length; i++) {
-          const pLo = minPx + i * step;
-          const pHi = minPx + (i + 1) * step;
-          const pMid = (pLo + pHi) * 0.5;
-          if (pMid < model.refPrice * 0.88 || pMid > model.refPrice * 1.12) continue;
-          const y1 = series.priceToCoordinate(pHi);
-          const y2 = series.priceToCoordinate(pLo);
-          if (y1 == null || y2 == null || !Number.isFinite(y1) || !Number.isFinite(y2)) continue;
-          const yTop = Math.min(y1, y2);
-          const barH = Math.max(1.5, Math.abs(y2 - y1) - 0.6);
-          if (yTop + barH < 4 || yTop > h - 22) continue;
-
-          if (shortBins[i] > 0) {
-            const bw = Math.max(2, (shortBins[i] / maxBin) * maxBarW);
-            const r = document.createElementNS(svgNS, 'rect');
-            r.setAttribute('x', (plotRight - bw).toFixed(1));
-            r.setAttribute('y', yTop.toFixed(1));
-            r.setAttribute('width', bw.toFixed(1));
-            r.setAttribute('height', barH.toFixed(1));
-            r.setAttribute('rx', '1');
-            r.setAttribute('fill', 'rgba(34, 211, 156, 0.42)');
-            overlaySvg.append(r);
-          }
-
-          if (longBins[i] > 0) {
-            const bw = Math.max(2, (longBins[i] / maxBin) * maxBarW);
-            const r = document.createElementNS(svgNS, 'rect');
-            r.setAttribute('x', (plotRight - bw).toFixed(1));
-            r.setAttribute('y', yTop.toFixed(1));
-            r.setAttribute('width', bw.toFixed(1));
-            r.setAttribute('height', barH.toFixed(1));
-            r.setAttribute('rx', '1');
-            r.setAttribute('fill', 'rgba(242, 87, 103, 0.42)');
-            overlaySvg.append(r);
-          }
-
-          const yMid = (y1 + y2) / 2;
-          if (prevShort[i] > 0) {
-            const pxW = (prevShort[i] / maxBin) * maxBarW;
-            prevShortPts.push(`${(plotRight - pxW).toFixed(1)},${yMid.toFixed(1)}`);
-          }
-          if (prevLong[i] > 0) {
-            const pxW = (prevLong[i] / maxBin) * maxBarW;
-            prevLongPts.push(`${(plotRight - pxW).toFixed(1)},${yMid.toFixed(1)}`);
-          }
-        }
-
-        for (const [pts, col] of [
-          [prevShortPts, 'rgba(167, 243, 208, 0.68)'],
-          [prevLongPts, 'rgba(253, 164, 175, 0.68)']
-        ]) {
-          if (pts.length >= 2) {
-            const pl = document.createElementNS(svgNS, 'polyline');
-            pl.setAttribute('points', pts.join(' '));
-            pl.setAttribute('fill', 'none');
-            pl.setAttribute('stroke', col);
-            pl.setAttribute('stroke-width', '1.1');
-            pl.setAttribute('stroke-dasharray', '3 3');
-            overlaySvg.append(pl);
-          }
-        }
-      }
-    }
+    if (showProf) profileView.draw(model, plotRight, h);
   }
 
-  // 2C. Live hover preview zone on main chart (from Leverage Map or Top-3 cards)
   function renderHoverZone() {
     while (hoverSvg.firstChild) hoverSvg.removeChild(hoverSvg.firstChild);
     const z = hoveredLevBin || hoveredCardZone;
@@ -1705,6 +1670,7 @@
       <div class="ths-p6-body"></div>
     `;
 
+    profileView.mount(panelEl);
     panelEl.querySelector('[data-mode="heatmap"]').addEventListener('click', () => {
       if (hmCb) setCheckbox(hmCb, !hmCb.checked);
     });
@@ -1793,10 +1759,12 @@
   window.addEventListener('ths:lanes-sync', scheduleAll);
   window.addEventListener('ths:archive-ready', () => { cachedSig = ''; scheduleAll(); });
   window.__THS_P6_MAGNET__ = {
+    profile: profileView,
     getModel: () => cachedModel,
     computeForState: (st) => computeModel(st)
   };
   window.addEventListener('ths:pair-changing', (e) => {
+    profileView.hide();
     cachedModel = null;
     cachedSig = '';
     focusedZoneKey = null;

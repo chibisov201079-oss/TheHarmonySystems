@@ -692,3 +692,30 @@ body.ths-ui2[data-ths-mode="light"] .ths-p6-ltip-tier {
 }
 body.ths-ui2[data-ths-mode="light"] .ths-p6-ltip-dist.is-short { color: #059669; }
 body.ths-ui2[data-ths-mode="light"] .ths-p6-ltip-dist.is-long { color: #dc2626; }
+
+/* MAGNET contour and independent peak labels */
+.mp-root,.mp-canvas {position:absolute;inset:0;pointer-events:none}
+.mp-root {z-index:8;overflow:hidden}
+.mp-root[hidden],.mp-root [hidden] {display:none!important}
+.mp-band {position:absolute;left:0;top:var(--mp-top);height:var(--mp-height);width:var(--mp-width);background:var(--mp-highlight);opacity:.18}
+.mp-root:not(.mp-selected) .mp-band{display:none}
+#chart .mp-pin {
+  position:absolute;transform:translateY(-50%);pointer-events:auto;white-space:nowrap;
+  padding:0 8px;height:21px;min-height:0;line-height:19px;border-radius:14px;
+  border:1px solid var(--mp-color);color:var(--mp-color);background:#0b141eef;
+  font:700 11px/19px system-ui;box-shadow:none;cursor:pointer;letter-spacing:0;
+}
+#chart .mp-pin.mp-major,#chart .mp-pin:is(:hover,[aria-pressed=true],:focus-visible){
+  background:var(--mp-color);color:#07151b;
+}
+#chart .mp-pin.mp-glow.mp-major {box-shadow:0 0 12px color-mix(in srgb,var(--mp-color) 32%,transparent)}
+#chart .mp-tip {position:absolute;width:min(216px,95%);box-sizing:border-box;background:#0d1826f7;color:#f1f6fd;
+  border:1px solid;border-radius:10px;padding:9px;z-index:3;font:12px/1.42 system-ui;box-shadow:0 6px 16px #0004}
+#chart .mp-tip button {pointer-events:auto;margin-top:5px;font-size:11px;color:#ffe1ab}
+.mp-options {margin:6px 0;padding:6px 8px;border:1px solid #8997ab48;border-radius:9px;font-size:11px}
+.mp-options summary {cursor:pointer;font-weight:650}
+.mp-options label {display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px}
+.mp-options :is(input,select) {width:55%;min-width:0;font-size:11px;padding:4px}
+.mp-note {margin-top:6px;opacity:.8;line-height:1.45}
+body[data-ths-mode=light] #chart .mp-pin:not(.mp-major):not(:hover):not([aria-pressed=true]) {background:#fffffff2}
+body[data-ths-mode=light] #chart .mp-pin:is(.mp-major,:hover,[aria-pressed=true]) {color:white}

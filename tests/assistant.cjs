@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
     const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     p.setDefaultTimeout(5000);
     const errors = [];
+    let profileFixture = false;
     let llmMode = 'ok';
     p.on('pageerror', e => { errors.push(e.message); console.log('ERROR', e.stack?.slice(0, 280)); });
     await p.addInitScript(() => {
@@ -59,6 +60,7 @@ const assert = require('node:assert/strict');
           const step = ({ '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }[i] || 60) * 1000;
           const json = Array.from({ length: 500 }, (_, n) => {
             const t = (Math.floor(Date.now() / step) - 499 + n) * step;
+            if (profileFixture && n === 490) return { s, i, t, T: t+step-1, o:'100', h:'112', l:'88', c:'100', v:'123', n:12 };
             return { s, i, t, T: t + step - 1, o: '100', h: '103', l: '98', c: String(100 + Math.sin(n)), v: '123', n: 12 };
           });
           return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
@@ -220,6 +222,52 @@ const assert = require('node:assert/strict');
       return [...ctx.getImageData(38, 56, 1, 1).data];
     }, png.toString('base64'));
     assert.deepEqual(pixel, [250, 0, 175, 255]);
+    // A visible contour and interactive amounts must not depend on the Zones switch.
+    profileFixture = true;
+    await p.goto('http://localhost/radar/index.html#BTC/4h');
+    await p.waitForFunction(() => window.__THS_RADAR__?.getState().data);
+    await p.evaluate(() => {
+      for (const box of document.querySelectorAll('#options input[type=checkbox]')) {
+        if (box.checked !== (box.id === 'thsP6LiqProfile')) box.click();
+      }
+    });
+    await p.locator('.mp-pin').first().waitFor();
+    assert.equal(await p.locator('#layersCount').textContent(), 'Слои · 1');
+    const totals = () => p.evaluate(() => {
+      const m = window.__THS_P6_MAGNET__.getModel();
+      return [m.totalShorts, m.totalLongs, m.nowSnap.shortBins.length];
+    });
+    const baseline = await totals();
+    const config = (name, value) => p.evaluate(([name,value]) => {
+      const control = document.querySelector('.mp-options [name='+name+']');
+      control.value = value;
+      control.dispatchEvent(new Event('input', { bubbles:true }));
+    }, [name,value]);
+    await config('range','20');
+    await config('mode','bars');
+    await config('label','off');
+    await p.waitForFunction(() => !document.querySelector('.mp-pin'));
+    assert.deepEqual(await totals(),baseline);
+    await config('label','amount');
+    await config('mode','curve');
+    await p.locator('.mp-pin').first().click();
+    await p.locator('.mp-tip button').click();
+    assert.match(await p.locator('.ai-reply').last().innerText(), /Выбранная зона/);
+    assert.match(await run('Сколько шортов над ценой?'), /Шорты выше цены/);
+    assert.match(await run('Где ближайший магнит?'), /Ближайшая зона/);
+    assert.match(await run('Покажи пять крупнейших скоплений'), /Крупные скопления/);
+    await p.reload();
+    await p.locator('.mp-pin').first().waitFor();
+    assert.equal(await p.locator('.mp-options [name=count]').inputValue(),'5');
+    assert.equal(await p.locator('.mp-options [name=range]').inputValue(),'20');
+    await p.setViewportSize({width:390,height:844});
+    await p.waitForFunction(() => document.querySelector('.mp-canvas').width < 390);
+    const boxes = await p.locator('.mp-pin').evaluateAll(elements => elements.map(e => e.getBoundingClientRect().toJSON()));
+    assert.ok(boxes.length);
+    for (const [i, box] of boxes.entries()) {
+      assert.ok(box.left >= 0 && box.right <= 390);
+      assert.ok(boxes.slice(0,i).every(b => b.bottom <= box.top || b.top >= box.bottom));
+    }
     assert.deepEqual(errors, []);
     console.log('THS AI v2 checks passed');
   } finally {

@@ -239,7 +239,11 @@ function updateLayers(){
  structureLayers(closed,events,legend);extras(closed);
  if(data&&$('events').checked&&!$('sweep').checked&&!$('bos').checked)legend.push('↑↓ пробой · ● возврат');
  $('legend').replaceChildren(...legend);
- $('layersCount').textContent='Слои · '+switches.filter(b=>b.checked&&!b.disabled).length;
+ updateLayerCount();
+}
+$('options').addEventListener('change',updateLayerCount);
+function updateLayerCount(){
+ $('layersCount').textContent='Слои · '+$('options').querySelectorAll('input[type=checkbox]:checked:enabled').length;
 }
 switches.forEach(b=>b.onchange=()=>{
  try{localStorage.setItem(savedKey,JSON.stringify(Object.fromEntries(switches.map(x=>[x.id,x.checked]))))}catch{}

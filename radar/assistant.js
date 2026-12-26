@@ -730,7 +730,7 @@
       summary = parts.join('\n');
     }
     reply(coin + ' · ' + tf + '. ' + summary, [
-      ['Показать зоны', 'Зоны'], ['Показать профиль', 'Профиль'],
+      ['Показать зоны', 'Зоны'], ['Показать профиль', 'Профиль'], ['Пики MAGNET', 'Покажи пять крупнейших скоплений'],
       ...(reminder ? [['Остановить сводки', 'Останови сводки']] :
         [5, 15, 30].map(n => ['Сводка каждые ' + n + ' мин', 'Сводка каждые ' + n + ' минут']))
     ]);
@@ -1319,6 +1319,47 @@
     return /^(включи|выключи|отключи|убери|скрой|оставь|добавь|поставь)\s+/.test(q) && /\s+и\s+/.test(q);
   }
 
+  function profileSummary(q, id) {
+    const profile = window.__THS_P6_MAGNET__?.profile;
+    const state = api.getState();
+    const model = getFreshMagnet(state);
+    if (!profile || !model) return reply('Нет свежей оценки MAGNET.');
+    const five = /пять|5/.test(q);
+    if (five) profile.show(5);
+    let zones = profile.peaks(model, 7);
+    zones.sort((a, b) => b.usd - a.usd);
+    let title = 'Крупнейший пик';
+    if (id) {
+      zones = zones.filter(z => z.side + z.peakIndex === id);
+      title = 'Выбранная зона';
+    } else if (/ближайш/.test(q)) {
+      zones.sort((a,b) => Math.abs(a.distPct) - Math.abs(b.distPct));
+      title = 'Ближайшая зона';
+    } else if (/вырос|растут/.test(q)) {
+      zones = zones.filter(z => z.deltaUsd > 0).sort((a,b) => b.deltaUsd-a.deltaUsd);
+      title = 'Рост за 24 ч';
+    } else if (/цель|ц1/.test(q)) {
+      const lad = window.__THS_P4_STATE__?.computeLadder?.(state.bars, state.data);
+      const target = lad?.levels?.[0]?.price;
+      if (!Number.isFinite(target)) return reply('У «Лесенки» пока нет первой цели.');
+      zones = zones.filter(z => z.pxLo <= target && target <= z.pxHi);
+      title = 'Совпадение с Ц1 · ' + fmtPx(target);
+    } else if (five) title = 'Крупные скопления';
+    const lines = zones.slice(0, five || /Рост/.test(title) ? 5 : 1).map(z => profile.describe(z,model));
+    reply([model.coin + ' · ' + model.tf + ' · ' + title, ...(lines.length ? lines : ['В выбранном диапазоне совпадений нет.']),
+      'Модель MAGNET оценивает потенциальные ликвидации.'].join('\n'), [
+      ['Показать профиль','Включи профиль ликвидаций'],
+      ['Ближайший магнит','Где ближайший магнит?'],
+      ['Рост за сутки','Какие зоны выросли за последние сутки?']
+    ]);
+  }
+
+  window.addEventListener('ths:profile-ask', e => {
+    if (terminal.classList.contains('wide')) $('#fullscreen').click();
+    open(true);
+    profileSummary('', e.detail.id);
+  });
+
   function runLocal(raw, fromLlm = false) {
     const text = String(raw || '').trim();
     const q = norm(text).replace(/^(астра|astra) /, '');
@@ -1327,6 +1368,23 @@
     const systems = list.filter(x => x.system);
     const buttons = xs => xs.map(x => [(x.on() ? '✓ ' : '') + x.name, (x.on() ? 'Выключи ' : 'Включи ') + x.name]);
 
+    if (/^(где (самое крупное скопление( ликвидаций)?|ближайший магнит|крупнейший магнит)|какие зоны (выросли( за (последние )?сутки)?|растут)|покажи (пять|5) (крупнейших )?(скоплений|пиков|зон)|какая зона совпадает с (первой целью( ths)?|ц1)|пики магнет)$/.test(q)) {
+      profileSummary(q); return true;
+    }
+    if (/^сколько (шортов над ценой|лонгов под ценой)$/.test(q)) {
+      const model = getFreshMagnet(api.getState());
+      if (!model) { reply('Нет свежей оценки MAGNET.'); return true; }
+      const shorts = q.includes('шортов');
+      const { minPx, step, shortBins, longBins } = model.nowSnap;
+      const amount = (shorts ? shortBins : longBins).reduce((sum, v, i) => {
+        const offset = (minPx + (i + 0.5) * step) / model.refPrice - 1;
+        return sum + (Math.abs(offset) <= 0.1 && (shorts ? offset > 0 : offset < 0) ? v : 0);
+      }, 0);
+      reply(model.coin + ' · MAGNET · ' + (shorts ? 'Шорты выше цены' : 'Лонги ниже цены') +
+        ' в пределах 10%: ≈' + fmtAmountRu(amount) + (model.estimatedOi ? '. OI оценён по обороту.' : '. OI Hyperliquid.'),
+        [['Показать профиль', 'Включи профиль ликвидаций']]);
+      return true;
+    }
     if (/^(баланс (магнет|magnet)|сколько лонгов и шортов|сводка)$/.test(q)) { magnet(); return true; }
     if (q === 'останови сводки') { stopReminder(); reply('Сводки отключены.'); return true; }
     const interval = q.match(/^(?:сводка|напоминай) каждые (5|15|30) мин(?:ут)?$/);

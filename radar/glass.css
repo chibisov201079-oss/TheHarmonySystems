@@ -2,7 +2,7 @@
 @layer radar-glass {
 /* Convex smoked glass. Highlights stay inside the control, glow outside. */
 :is(#terminal, #thsUi2Top, #argus, #thsAI, html[data-theme] body)
-:is(button, .u2-layer-tile, .ths-argus-pro-link, .mini-btn, .back-radar, .text-button):where(:not(:disabled,.sym-btn,.ths-p6-pals *, .ths-p7-vtoggle, .u2-theme-swatch)) {
+:is(button, .u2-layer-tile, .ths-argus-pro-link, .mini-btn, .back-radar, .text-button):where(:not(:disabled,.mp-pin,.sym-btn,.ths-p6-pals *, .ths-p7-vtoggle, .u2-theme-swatch)) {
   --tint: rgba(26,29,32,.46);
   --rim: rgba(240,220,180,.24);
   --halo: 0 2px 5px #0006;
