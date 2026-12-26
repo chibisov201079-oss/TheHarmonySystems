@@ -1029,28 +1029,308 @@ body.ths-ui2[data-ths-theme="emerald"] {
     #07120f !important;
 }
 
-/* 5. THS Золото (Signature Warm Charcoal & Gold — isolated to gold theme) */
+/* 5. THS Золото (Signature Dark Frosted Glass & Champagne Gold Rim-Light) */
 body.ths-ui2[data-ths-theme="gold"] {
-  --u2-bg: #0f0d0a;
-  --u2-surface: #171410;
-  --u2-surface-2: #211d17;
-  --u2-surface-3: #2d271e;
-  --u2-border: rgba(239, 208, 148, 0.16);
-  --u2-border-hi: rgba(239, 208, 148, 0.34);
-  --u2-border-gold: rgba(239, 208, 148, 0.48);
-  --u2-gold: #f3d69b;
-  --u2-accent: #efd094;
-  --u2-accent-soft: rgba(239, 208, 148, 0.18);
-  --u2-accent-border: rgba(239, 208, 148, 0.48);
-  --u2-text: #f7f2e7;
-  --u2-dim: #b5aa96;
+  --u2-bg: #090b0e;
+  --u2-surface: rgba(18, 19, 23, 0.80);
+  --u2-surface-2: rgba(25, 25, 29, 0.76);
+  --u2-surface-3: rgba(38, 34, 27, 0.84);
+  --u2-border: rgba(223, 189, 124, 0.16);
+  --u2-border-hi: rgba(232, 198, 122, 0.34);
+  --u2-border-gold: rgba(235, 204, 140, 0.56);
+  --u2-gold: #f1d497;
+  --u2-accent: #e2be76;
+  --u2-accent-soft: rgba(226, 190, 118, 0.16);
+  --u2-accent-border: rgba(232, 198, 122, 0.48);
+  --u2-blue: #e2be76;
+  --u2-green: #22d39c;
+  --u2-red: #f25767;
+  --u2-text: #f3efe6;
+  --u2-dim: #a39d92;
   --u2-chart-bg:
-    radial-gradient(ellipse at 74% 12%, rgba(239, 208, 148, 0.12), transparent 50%),
-    #15120e;
+    radial-gradient(ellipse at 78% 6%, rgba(223, 189, 124, 0.05), transparent 46%),
+    #0d0f13;
   background:
-    radial-gradient(ellipse at 75% 0%, rgba(239, 208, 148, 0.14), transparent 52%),
-    #0f0d0a !important;
+    radial-gradient(ellipse at 76% -6%, rgba(223, 189, 124, 0.15), transparent 48%),
+    radial-gradient(ellipse at 14% 0%, rgba(223, 189, 124, 0.06), transparent 44%),
+    #090b0e !important;
 }
+body.ths-ui2[data-ths-theme="gold"] select option,
+body.ths-ui2[data-ths-theme="gold"] #coin option {
+  background-color: #161513 !important;
+  color: #f3efe6 !important;
+}
+/* Frosted glass panels with champagne gold top/left rim-light */
+body.ths-ui2[data-ths-theme="gold"] .u2-top,
+body.ths-ui2[data-ths-theme="gold"] #terminal .plot,
+body.ths-ui2[data-ths-theme="gold"] #terminal aside,
+body.ths-ui2[data-ths-theme="gold"] .ths-p4-deck,
+body.ths-ui2[data-ths-theme="gold"] section.assistant,
+body.ths-ui2[data-ths-theme="gold"] #argus,
+body.ths-ui2[data-ths-theme="gold"] details,
+body.ths-ui2[data-ths-theme="gold"] .u2-theme-pop,
+body.ths-ui2[data-ths-theme="gold"] .u2-watch-pop,
+body.ths-ui2[data-ths-theme="gold"] .u2-more-pop {
+  background: linear-gradient(155deg, rgba(28, 26, 23, 0.78), rgba(13, 15, 19, 0.90)) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(223, 189, 124, 0.19) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 224, 173, 0.24),
+    inset 1px 0 0 rgba(246, 224, 173, 0.09),
+    0 10px 28px rgba(0, 0, 0, 0.44);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-top {
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: 1px solid rgba(223, 189, 124, 0.22) !important;
+}
+body.ths-ui2[data-ths-theme="gold"] #terminal aside > section {
+  background: linear-gradient(160deg, rgba(28, 26, 23, 0.68), rgba(16, 17, 21, 0.80)) !important;
+  border-color: rgba(223, 189, 124, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(246, 224, 173, 0.14);
+}
+body.ths-ui2[data-ths-theme="gold"] #terminal aside > section > h2,
+body.ths-ui2[data-ths-theme="gold"] .u2-sys-title {
+  color: #f6efe2 !important;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-brand {
+  color: #f1d497;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-brand img {
+  border-color: rgba(235, 204, 140, 0.56);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-brand:hover {
+  border-color: rgba(235, 204, 140, 0.52);
+  background: rgba(226, 190, 118, 0.10);
+}
+/* Glass strips & inset containers */
+body.ths-ui2[data-ths-theme="gold"] .u2-top-center #tabs,
+body.ths-ui2[data-ths-theme="gold"] .u2-coin-box,
+body.ths-ui2[data-ths-theme="gold"] .u2-timer-pill,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #periods,
+body.ths-ui2[data-ths-theme="gold"] .u2-aside-tabs {
+  background: linear-gradient(160deg, rgba(28, 26, 22, 0.78), rgba(14, 15, 19, 0.86)) !important;
+  border-color: rgba(223, 189, 124, 0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(246, 224, 173, 0.14);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-coin-box #coin {
+  background-color: transparent !important;
+  color: #f7f2e7 !important;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-timer-pill #timer {
+  color: #f6efe2 !important;
+}
+/* Tactile glass buttons */
+body.ths-ui2[data-ths-theme="gold"] .u2-top-right .ths-btn,
+body.ths-ui2[data-ths-theme="gold"] .u2-theme-btn,
+body.ths-ui2[data-ths-theme="gold"] .u2-more-btn,
+body.ths-ui2[data-ths-theme="gold"] .u2-watch-trigger,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #reset,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #fullscreen,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #refresh,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar .ths-log-btn,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar .ths-p4-chip,
+body.ths-ui2[data-ths-theme="gold"] .u2-collapse-btn,
+body.ths-ui2[data-ths-theme="gold"] .u2-layers-showall {
+  background: linear-gradient(160deg, rgba(36, 33, 28, 0.72), rgba(16, 18, 22, 0.84)) !important;
+  border-color: rgba(223, 189, 124, 0.22) !important;
+  color: #ebe2d0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 205, 0.12);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-top-right .ths-btn:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-theme-btn:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-more-btn:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-watch-trigger:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #reset:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #fullscreen:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #refresh:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar .ths-log-btn:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar .ths-p4-chip:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-collapse-btn:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-layers-showall:hover {
+  border-color: rgba(235, 204, 140, 0.50) !important;
+  color: #f8e4b6 !important;
+  background: linear-gradient(160deg, rgba(52, 45, 34, 0.80), rgba(22, 22, 24, 0.88)) !important;
+}
+/* Active champagne gold glass pills & buttons */
+body.ths-ui2[data-ths-theme="gold"] .u2-top-center #tabs button[aria-pressed="true"],
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #periods button[aria-pressed="true"],
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar .ths-p4-chip[aria-pressed="true"],
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #fullscreen[aria-pressed="true"],
+body.ths-ui2[data-ths-theme="gold"] .u2-aside-tab[aria-selected="true"],
+body.ths-ui2[data-ths-theme="gold"] .ths-argus-pro-link,
+body.ths-ui2[data-ths-theme="gold"] .u2-chart-bar #layersCount,
+body.ths-ui2[data-ths-theme="gold"] .u2-theme-card.is-active {
+  background: linear-gradient(145deg, rgba(232, 198, 122, 0.26), rgba(168, 128, 56, 0.14)) !important;
+  border-color: rgba(235, 204, 140, 0.58) !important;
+  color: #f8e4b6 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 186, 0.46),
+    0 0 14px rgba(223, 189, 124, 0.18) !important;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-top-center #tabs button[aria-pressed="true"] {
+  border: 1px solid rgba(235, 204, 140, 0.58) !important;
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-argus-pro-link:hover {
+  background: linear-gradient(145deg, rgba(232, 198, 122, 0.36), rgba(168, 128, 56, 0.20)) !important;
+  color: #fff2cf !important;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-tab-badge {
+  background: rgba(226, 190, 118, 0.16);
+  color: #f1d497;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-expand-edge {
+  background: linear-gradient(155deg, rgba(32, 29, 24, 0.92), rgba(14, 15, 19, 0.96));
+  border-color: rgba(235, 204, 140, 0.50);
+  color: #f1d497;
+}
+/* Layer tiles, System tiles & Indicator cards */
+body.ths-ui2[data-ths-theme="gold"] #options label.u2-layer-tile {
+  background: linear-gradient(160deg, rgba(32, 30, 26, 0.68), rgba(14, 15, 19, 0.80)) !important;
+  border-color: rgba(223, 189, 124, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 205, 0.10);
+}
+body.ths-ui2[data-ths-theme="gold"] #options label.u2-layer-tile:hover {
+  border-color: rgba(235, 204, 140, 0.44) !important;
+  background: linear-gradient(160deg, rgba(48, 42, 32, 0.78), rgba(18, 18, 21, 0.86)) !important;
+}
+body.ths-ui2[data-ths-theme="gold"] #options label.u2-layer-tile.is-on {
+  border-color: rgba(235, 204, 140, 0.60) !important;
+  background: linear-gradient(145deg, rgba(232, 198, 122, 0.24), rgba(168, 128, 56, 0.12)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 186, 0.36),
+    0 0 14px rgba(223, 189, 124, 0.16);
+}
+body.ths-ui2[data-ths-theme="gold"] #options label.u2-layer-tile.is-on::after {
+  background: #e8c67a;
+  box-shadow: 0 0 8px rgba(232, 198, 122, 0.75);
+}
+body.ths-ui2[data-ths-theme="gold"] #options label.u2-layer-tile.is-on .u2-lt-ico,
+body.ths-ui2[data-ths-theme="gold"] #options label.u2-layer-tile.is-on .u2-lt-title {
+  color: #f8e4b6;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-lt-dot {
+  background: rgba(223, 189, 124, 0.24);
+}
+body.ths-ui2[data-ths-theme="gold"] #options label.u2-layer-tile.is-on .u2-lt-dot {
+  background: #e8c67a;
+  box-shadow: 0 0 7px rgba(232, 198, 122, 0.75);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-ls-dot.is-active {
+  background: #e8c67a;
+  box-shadow: 0 0 8px rgba(232, 198, 122, 0.80);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-sys-tile,
+body.ths-ui2[data-ths-theme="gold"] .u2-ind-card {
+  background: linear-gradient(160deg, rgba(30, 28, 25, 0.72), rgba(14, 15, 19, 0.84));
+  border-color: rgba(223, 189, 124, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 205, 0.10);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-sys-tile:hover,
+body.ths-ui2[data-ths-theme="gold"] .u2-ind-card:hover {
+  border-color: rgba(235, 204, 140, 0.36);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-sys-tile.is-on,
+body.ths-ui2[data-ths-theme="gold"] .u2-ind-card.is-on {
+  border-color: rgba(34, 211, 156, 0.50);
+  background: linear-gradient(155deg, rgba(34, 211, 156, 0.12), rgba(18, 19, 23, 0.88));
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.22),
+    0 0 14px rgba(34, 211, 156, 0.10);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-ind-kv {
+  background: rgba(12, 13, 17, 0.72);
+  border-color: rgba(223, 189, 124, 0.14);
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-ind-ver {
+  color: #e8c67a;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-theme-check {
+  background: #e2be76;
+  color: #14120e;
+}
+body.ths-ui2[data-ths-theme="gold"] .u2-layer-search,
+body.ths-ui2[data-ths-theme="gold"] .u2-lg-cnt {
+  background: rgba(16, 17, 21, 0.78);
+  border-color: rgba(223, 189, 124, 0.18);
+  color: #f3efe6;
+}
+/* Companion modules (pack5-pack8 & draw.js) aligned to gold glass */
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-tape,
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-breadth,
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-chip,
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-pop,
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-vpanel,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-panel,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-card,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-mode-btn,
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-panel,
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-nav,
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-sys-chip,
+body.ths-ui2[data-ths-theme="gold"] .ths-p5-countdown,
+body.ths-ui2[data-ths-theme="gold"] .ths-p5-htf-legend,
+body.ths-ui2[data-ths-theme="gold"] .ths-p5-clean-btn,
+body.ths-ui2[data-ths-theme="gold"] .u2-draw-dock {
+  background: linear-gradient(155deg, rgba(28, 26, 22, 0.80), rgba(13, 15, 19, 0.90));
+  border-color: rgba(223, 189, 124, 0.18);
+  box-shadow: inset 0 1px 0 rgba(246, 224, 173, 0.16);
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-chip:hover,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-card:hover,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-mode-btn:hover,
+body.ths-ui2[data-ths-theme="gold"] .ths-p5-clean-btn:hover {
+  border-color: rgba(235, 204, 140, 0.50);
+  background: linear-gradient(155deg, rgba(46, 40, 30, 0.86), rgba(18, 18, 21, 0.92));
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-chip.is-active,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-mode-btn.is-on,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-levs button.is-on,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-pals button.is-on,
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-chip-btn,
+body.ths-ui2[data-ths-theme="gold"] .u2-draw-btn.is-active {
+  background: linear-gradient(145deg, rgba(232, 198, 122, 0.24), rgba(168, 128, 56, 0.12));
+  border-color: rgba(235, 204, 140, 0.58);
+  color: #f8e4b6;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 186, 0.36), 0 0 10px rgba(223, 189, 124, 0.16);
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p7-vtitle em,
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-title em,
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-title em,
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-chip-txt b,
+body.ths-ui2[data-ths-theme="gold"] .ths-p5-clean-btn.is-restore {
+  color: #e8c67a;
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-nav-btn {
+  background: rgba(26, 25, 23, 0.88);
+  border-color: rgba(223, 189, 124, 0.28);
+  color: #f5dfa8;
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-nav-btn:hover {
+  background: rgba(226, 190, 118, 0.22);
+  border-color: #e8c67a;
+  color: #fff6dc;
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p8-pos-dot {
+  background: #e8c67a;
+  box-shadow: 0 0 8px rgba(232, 198, 122, 0.8);
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-bright input {
+  accent-color: #e2be76;
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p5-watermark {
+  color: rgba(223, 189, 124, 0.05);
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-focus-pill {
+  background: rgba(42, 34, 22, 0.36) !important;
+  border-color: rgba(232, 198, 122, 0.68) !important;
+  color: #f8e4b6 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-bar-long { background: linear-gradient(90deg, #e11d48, #f25767); }
+body.ths-ui2[data-ths-theme="gold"] .ths-p6-bar-short { background: linear-gradient(90deg, #0fa678, #22d39c); }
 
 /* 6. Лён (Warm Cream Light) */
 body.ths-ui2[data-ths-theme="linen"] {
@@ -2341,6 +2621,58 @@ body.ths-ui2 .ths-focus-pill {
     z-index: 50;
   }
 }
+@media (min-width: 1024px) and (max-width: 1380px) {
+  .u2-top {
+    padding: 4px 8px !important;
+    gap: 5px !important;
+  }
+  .u2-top-left,
+  .u2-top-center,
+  .u2-top-right {
+    gap: 4px !important;
+  }
+  .u2-brand {
+    font-size: 11.5px;
+    padding: 2px 5px 2px 2px;
+  }
+  .u2-brand img {
+    width: 22px;
+    height: 22px;
+  }
+  .u2-price-wrap #price {
+    font-size: 16.5px !important;
+  }
+  .u2-price-wrap #change {
+    font-size: 10.5px !important;
+    padding: 2px 5px;
+  }
+  .u2-top-center #tabs button,
+  .ths-argus-pro-link {
+    padding: 4px 7px !important;
+    font-size: 11px !important;
+  }
+  .u2-timer-pill {
+    padding: 3px 6px;
+    font-size: 10.5px;
+  }
+  .u2-top-center .ths-live-badge {
+    width: 26px !important;
+    min-width: 26px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  .u2-top-center .ths-live-badge > span:not(.ths-dot) {
+    display: none !important;
+  }
+  .u2-top-right .ths-btn {
+    padding: 4px 7px !important;
+    font-size: 11px !important;
+  }
+  .u2-theme-btn {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+}
 @media (max-width: 1023px) and (min-width: 769px) {
   .u2-top {
     flex-wrap: wrap !important;
@@ -2991,9 +3323,9 @@ body.ths-ui2[data-ths-mode="light"] .u2-draw-fab {
   }
   .u2-coin-box #coin {
     font-size: 11px !important;
-    padding: 1px !important;
+    padding: 1px 2px !important;
     min-height: 24px !important;
-    max-width: 60px !important;
+    max-width: 78px !important;
   }
   .u2-coin-box .ths-star-btn {
     display: none !important;

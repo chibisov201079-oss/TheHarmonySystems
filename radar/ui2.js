@@ -15,6 +15,19 @@
   /* 8 Curated Terminal & Chart Themes (Dark + Light) */
   const THEMES = [
     {
+      id: 'gold',
+      name: 'THS Золото',
+      mode: 'dark',
+      previewBg: 'radial-gradient(circle at 75% 16%, rgba(232, 198, 122, 0.28), transparent 56%), linear-gradient(155deg, #171614 0%, #090b0e 82%)',
+      chartBg: 'transparent',
+      textColor: '#b6ad9d',
+      gridColor: 'rgba(223, 189, 124, 0.06)',
+      crossColor: 'rgba(232, 198, 122, 0.48)',
+      crossLabelBg: '#241f16',
+      upColor: '#22d39c',
+      downColor: '#f25767'
+    },
+    {
       id: 'sapphire',
       name: 'Полночь',
       mode: 'dark',
@@ -67,19 +80,6 @@
       downColor: '#f45b69'
     },
     {
-      id: 'gold',
-      name: 'THS Золото',
-      mode: 'dark',
-      previewBg: 'radial-gradient(circle at 72% 18%, rgba(239, 208, 148, 0.24), transparent 58%), #12100d',
-      chartBg: 'transparent',
-      textColor: '#bfb5a2',
-      gridColor: 'rgba(239, 208, 148, 0.075)',
-      crossColor: 'rgba(243, 214, 155, 0.55)',
-      crossLabelBg: '#2b2419',
-      upColor: '#22d39c',
-      downColor: '#f25767'
-    },
-    {
       id: 'linen',
       name: 'Лён',
       mode: 'light',
@@ -120,7 +120,7 @@
     }
   ];
 
-  const THEME_KEY = 'ths-radar-theme-v1';
+  const THEME_KEY = 'ths-radar-theme-v2';
 
   function miniCandlesSvg(t) {
     const up = t.upColor;
@@ -158,7 +158,7 @@
     if (document.body.classList.contains('ths-ui2')) return;
     document.body.classList.add('ths-ui2');
 
-    let currentThemeId = 'sapphire';
+    let currentThemeId = 'gold';
     try {
       const saved = localStorage.getItem(THEME_KEY);
       if (saved && THEMES.some((t) => t.id === saved)) currentThemeId = saved;
