@@ -18,7 +18,7 @@ const assert = require('node:assert/strict');
     await p.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.host === 'localhost' && !url.port) {
-        const file = url.pathname === '/logo_hs.png' ? path.resolve('logo_hs.png') : path.resolve('radar', path.basename(url.pathname));
+        const file = url.pathname === '/logo_hs.png' ? path.resolve('logo_hs.png') : path.resolve('radar', url.pathname.endsWith('/') ? 'index.html' : path.basename(url.pathname));
         if (require('node:fs').existsSync(file)) return route.fulfill({ path: file });
       }
       if (url.hostname === 'localhost' && url.port === '20128') {
@@ -186,6 +186,40 @@ const assert = require('node:assert/strict');
       console.log(width, { overflow, truncated, covered });
       assert.ok(overflow <= 1 && truncated <= 1 && !covered, 'layout ' + width);
     }
+    // ARGUS symbol links should retain the selected signal, not just highlight a row.
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.goto('http://localhost/radar/argus-pro.html');
+    await p.locator('.sym-btn').first().click();
+    await p.waitForFunction(() => window.__THS_RADAR__?.getState().data);
+    assert.deepEqual(await p.evaluate(() => {
+      const { coin, tf } = window.__THS_RADAR__.getState();
+      return [coin, tf];
+    }), ['SOL', '4h']);
+    assert.ok(await p.locator('[data-ind="trinity"].is-on').count());
+    await p.click('#fullscreen');
+    await p.waitForSelector('#terminal.wide');
+    const pngButton = p.getByText('📷 PNG', { exact: true });
+    await pngButton.hover();
+    assert.match(await pngButton.evaluate(el => getComputedStyle(el).backgroundImage), /gradient/);
+    // A DOM-only swatch distinguishes the composed PNG from a bare chart canvas.
+    await p.evaluate(() => {
+      const mark = document.createElement('div');
+      mark.style.cssText = 'position:absolute;left:30px;top:48px;width:16px;height:16px;background:#fa00af;z-index:999';
+      document.querySelector('.plot').append(mark);
+    });
+    const [download] = await Promise.all([p.waitForEvent('download'), pngButton.click()]);
+    assert.equal(download.suggestedFilename(), 'THS-RADAR-SOL-4h.png');
+    const png = require('node:fs').readFileSync(await download.path());
+    const pixel = await p.evaluate(async base64 => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + base64;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      return [...ctx.getImageData(38, 56, 1, 1).data];
+    }, png.toString('base64'));
+    assert.deepEqual(pixel, [250, 0, 175, 255]);
     assert.deepEqual(errors, []);
     console.log('THS AI v2 checks passed');
   } finally {

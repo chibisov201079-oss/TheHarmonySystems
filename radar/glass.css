@@ -1,0 +1,42 @@
+/* Layered important rules override the legacy theme overrides, including #tabs. */
+@layer radar-glass {
+/* Convex smoked glass. Highlights stay inside the control, glow outside. */
+:is(#terminal, #thsUi2Top, #argus, #thsAI, html[data-theme] body)
+:is(button, .u2-layer-tile, .ths-argus-pro-link, .mini-btn, .back-radar, .text-button):where(:not(:disabled,.sym-btn,.ths-p6-pals *, .ths-p7-vtoggle, .u2-theme-swatch)) {
+  --tint: rgba(26,29,32,.46);
+  --rim: rgba(240,220,180,.24);
+  --halo: 0 2px 5px #0006;
+  --glint: .23;
+  border: 1px solid var(--rim) !important;
+  background:
+    radial-gradient(ellipse 70% 9% at 32% 0%, rgba(255,249,222,.78),transparent 85%),
+    linear-gradient(155deg, rgb(255 252 231 / var(--glint)), transparent 38%, #fff1 52%,transparent 55%),
+    linear-gradient(180deg,#ffffff14,transparent 54%,#0002 80%,#ffdb9012),
+    var(--tint) !important;
+  box-shadow: inset 0 1px 1px #fff5, inset 1px 0 2px #fff2, inset 0 -2px 3px #0005,
+    inset 0 -1px 1px #ffdc9480, var(--halo) !important;
+  backdrop-filter: blur(11px) saturate(145%);
+  transition: box-shadow .18s, border-color .18s, color .18s, background-color .18s;
+}
+:is(#terminal, #thsUi2Top, #argus, #thsAI, html[data-theme] body)
+:is(button,.u2-layer-tile,.mini-btn,.ths-argus-pro-link,.back-radar,.text-button):is(.active,.is-on,.is-active,[aria-pressed=true],[aria-selected=true]) {
+  --tint:rgba(151,104,33,.36); --rim:#f9d993bd; --glint:.4;
+  --halo:0 0 7px #f7bc4936, inset 0 0 9px #ffcc702b;
+  color:#ffe9ad !important;
+}
+:is(#terminal, #thsUi2Top, #argus, #thsAI, html[data-theme] body)
+:is(button,.u2-layer-tile,.mini-btn,.ths-argus-pro-link,.back-radar,.text-button):is(:hover,:focus-visible):not(:disabled) {
+  --tint:rgba(156,106,34,.55); --rim:#ffe8af; --glint:.6;
+  --halo:0 0 5px #ffe3a6a6, 0 0 16px #fdb54080, inset 0 0 10px #ffcd6b57;
+  color:#fff4cd !important;
+}
+:is(#terminal, #thsUi2Top, #argus, #thsAI, html[data-theme] body)
+:is(button,.u2-layer-tile,.mini-btn,.ths-argus-pro-link):active {--halo:inset 0 3px 6px #0008}
+html[data-theme=light] body :is(button,.mini-btn,.text-button,.back-radar),
+body[data-ths-mode=light] :is(#terminal,#thsUi2Top,#argus,#thsAI) :is(button,.u2-layer-tile,.ths-argus-pro-link) {
+  --tint:#ffffff96; --rim:#99835e70; color:#3d331f !important;
+}
+body #tabs #askTHS {color:#ffdf98 !important}
+}
+.sym-btn, .chart-symbol {text-decoration:none;color:inherit}
+.sym-btn:hover strong,.chart-symbol:hover {color:#e5af4a;text-decoration:underline}

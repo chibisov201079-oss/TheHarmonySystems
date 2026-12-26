@@ -1102,6 +1102,7 @@
     .filters .text-button { margin: 4px 0 0; }
   }
 </style>
+<link rel="stylesheet" href="glass.css?v=1">
 </head>
 <body>
   <svg class="bg-arc" viewBox="0 0 1100 360" fill="none" aria-hidden="true">
@@ -1281,7 +1282,7 @@
               <h2>Context Harmony</h2>
               <span class="subtle-chip">Только контекст</span>
             </div>
-            <span class="section-caption">Нажмите на инструмент для сценариев</span>
+            <span class="section-caption">Монета — график · Строка — сценарии</span>
           </div>
           <div class="table-scroll">
             <table class="context-table">
@@ -1817,10 +1818,10 @@
       const isSel = item.symbol === selectedSymbol;
       return `<tr data-symbol="${esc(item.symbol)}" class="${isSel ? 'selected' : ''}">
         <td>
-          <button type="button" class="sym-btn" data-select="${esc(item.symbol)}" aria-pressed="${isSel}">
+          <a class="sym-btn" href="${esc(radarUrl)}" title="Открыть график в RADAR LITE">
             <span class="coin-icon ${iconCls}">${esc(item.symbol.slice(0, 2))}</span>
             <span><strong>${esc(item.symbol)}</strong><small>#${item.rank} · $${fmtPx(item.price)} · <span class="${chCls}">${item.change24hPct > 0 ? '+' : ''}${item.change24hPct}%</span></small></span>
-          </button>
+          </a>
         </td>
         <td><span class="regime ${esc(regime.toLowerCase())}">${esc(regime)}</span></td>
         <td>
@@ -1908,7 +1909,7 @@
 
     return `<article class="panel signal-card ${isBull ? 'is-bull' : 'is-bear'}">
       <div class="signal-top">
-        <div class="model-name">${esc(titleSys)}<small>${esc(tf.toUpperCase())} · ${esc(item.symbol)}USDT · HYPERLIQUID · #${item.rank}</small></div>
+        <div class="model-name">${esc(titleSys)}<small>${esc(tf.toUpperCase())} · <a class="chart-symbol" href="${esc(radarUrl)}">${esc(item.symbol)}USDT ↗</a> · HYPERLIQUID · #${item.rank}</small></div>
         <span class="status ${esc(status.toLowerCase())}">${esc(status)}</span>
       </div>
 
@@ -2106,7 +2107,7 @@
         const resR = Number(s.resultR) || 0;
         const resDep = Number(s.resultDepPct) || 0;
         return `<tr>
-          <td><strong>${esc(s.symbol)}</strong><small>${esc(s.systemsText || 'THS')} · ${esc((s.tf || '4h').toUpperCase())} · Score ${esc(s.score ?? '—')}</small></td>
+          <td><strong><a class="chart-symbol" href="./#${encodeURIComponent(s.symbol)}/${encodeURIComponent(s.tf || '4h')}">${esc(s.symbol)} ↗</a></strong><small>${esc(s.systemsText || 'THS')} · ${esc((s.tf || '4h').toUpperCase())} · Score ${esc(s.score ?? '—')}</small></td>
           <td><span class="${s.direction === 'LONG' ? 'direction-up' : 'direction-down'}">${s.direction === 'LONG' ? '↗ LONG' : '↘ SHORT'}</span></td>
           <td>${fmtPx(s.entry)}<small>SL ${fmtPx(s.sl)} · TP1 ${fmtPx(s.tp1)} · TP2 ${fmtPx(s.tp2)}</small></td>
           <td>${fmtUtcFull(s.openedAtMs)}<small>${s.closedAtMs ? `Закрыт ${fmtUtcFull(s.closedAtMs)}` : 'В работе'}</small></td>
@@ -2160,7 +2161,7 @@
         data: { symbol: r.item.symbol, tf: r.tf, price: r.item.price, event: r.ev, context: r.tfData.context, tradePlan: r.tfData.tradePlan || null }
       };
       return `<tr>
-        <td><strong>${esc(r.item.symbol)}</strong><small>${esc(SYS_LABELS[r.ev.system] || r.ev.system)} · ${esc(r.ev.code)} · ${esc(r.tf.toUpperCase())}</small></td>
+        <td><strong><a class="chart-symbol" href="./#${encodeURIComponent(r.item.symbol)}/${encodeURIComponent(r.tf)}">${esc(r.item.symbol)} ↗</a></strong><small>${esc(SYS_LABELS[r.ev.system] || r.ev.system)} · ${esc(r.ev.code)} · ${esc(r.tf.toUpperCase())}</small></td>
         <td><span class="${r.ev.dir === 'LONG' ? 'direction-up' : r.ev.dir === 'SHORT' ? 'direction-down' : ''}">${esc(r.ev.dir === 'LONG' ? '↗ LONG' : r.ev.dir === 'SHORT' ? '↘ SHORT' : r.ev.dir)}</span></td>
         <td>$${fmtPx(r.item.price)}<small>Оборот ${fmtUsd(r.item.dayVolumeUsd)}</small></td>
         <td>${fmtUtc(r.ev.barTime)}<small>${esc(r.ev.label)}</small></td>

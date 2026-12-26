@@ -110,146 +110,69 @@
   const smartPill = el('span', { class: 'ths-p4-smart-pill', hidden: '' }, [smartText, smartAlertBtn, smartClearBtn]);
 
 
-  async function downloadChartPng() {
-    try {
-      const shot = chart.takeScreenshot();
-      if (!shot || !shot.width || !shot.height) {
-        showToast('График ещё не готов для снимка.');
-        return;
+  // Freeze the visible plot, including pack overlays, drawings, MTF and the bottom strip.
+  // Native chart screenshots alone don't include any of the sibling SVG/HTML layers.
+  async function capturePlot(plot) {
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const { width, height } = plot.getBoundingClientRect();
+    const scale = Math.min(2, window.devicePixelRatio || 1);
+    const copy = plot.cloneNode(true);
+    const sources = [plot, ...plot.querySelectorAll('*')];
+    const clones = [copy, ...copy.querySelectorAll('*')];
+    const xml = new XMLSerializer();
+    for (const [i, source] of sources.entries()) {
+      const style = getComputedStyle(source);
+      let clone = clones[i];
+      if (style.display === 'none' || source.matches('script, iframe, video, img, style, link')) {
+        clone.remove();
+        continue;
       }
-      const { coin, tf, bars } = getState();
-      const px = bars && bars.length ? fmtPx(bars.at(-1).close) : '';
-      const headH = 44;
-      const footH = 26;
-      const out = document.createElement('canvas');
-      out.width = shot.width;
-      out.height = shot.height + headH + footH;
-      const ctx = out.getContext('2d');
-      const isLight = document.body.getAttribute('data-ths-mode') === 'light';
-      const themeBg = getComputedStyle(document.body).getPropertyValue('--u2-bg').trim() || '#0e1621';
-      ctx.fillStyle = themeBg;
-      ctx.fillRect(0, 0, out.width, out.height);
-      // Header bar
-      ctx.fillStyle = '#14171c';
-      ctx.fillRect(0, 0, out.width, headH);
-      ctx.strokeStyle = '#30353b';
-      ctx.beginPath();
-      ctx.moveTo(0, headH - 0.5);
-      ctx.lineTo(out.width, headH - 0.5);
-      ctx.stroke();
-      ctx.fillStyle = '#efd094';
-      ctx.font = '600 16px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`THS RADAR LITE  •  ${coin}/USD  (${tf})`, 16, 27);
-      if (px) {
-        ctx.fillStyle = '#eef2f7';
-        ctx.font = '600 16px ui-monospace, monospace';
-        const pxTxt = `$${px}`;
-        const m = ctx.measureText(pxTxt);
-        ctx.fillText(pxTxt, out.width - m.width - 16, 27);
+      if (source instanceof HTMLCanvasElement && source.width && source.height) {
+        const image = new Image();
+        image.src = source.toDataURL();
+        clone.replaceWith(image);
+        clone = image;
       }
-      // Chart body + pack5 SVG overlays (HTF impulses, S/R zones, flat, targets) + active drawings
-      ctx.drawImage(shot, 0, headH);
-      const cw = chartBox.clientWidth || shot.width;
-      const ch = chartBox.clientHeight || shot.height;
-      const p5Svg = chartBox.querySelector('svg.ths-p5-flat-svg');
-      if (p5Svg && p5Svg.childNodes.length) {
-        try {
-          const clone = p5Svg.cloneNode(true);
-          clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-          clone.setAttribute('width', String(cw));
-          clone.setAttribute('height', String(ch));
-          clone.setAttribute('viewBox', `0 0 ${cw} ${ch}`);
-          const xml = new XMLSerializer().serializeToString(clone);
-          const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-          await new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-              ctx.drawImage(img, 0, headH, shot.width, shot.height);
-              resolve();
-            };
-            img.onerror = () => resolve();
-            img.src = svgUrl;
-          });
-        } catch {}
+      // Pack stylesheets live outside the exported document. Inline resolved values
+      // so CSS variables and the current theme survive serialization.
+      clone.removeAttribute('style');
+      for (const key of style) {
+        if (key.startsWith('--') || /^(animation|transition|cursor|scroll-|perspective-origin)/.test(key)) continue;
+        const value = style.getPropertyValue(key);
+        if (!value.includes('url(') || value.startsWith('url("#')) clone.style.setProperty(key, value);
       }
-      const htfLeg = chartBox.querySelector('.ths-p5-htf-legend');
-      if (htfLeg && !htfLeg.hidden && htfLeg.textContent) {
-        const sx = shot.width / cw;
-        const sy = shot.height / ch;
-        ctx.save();
-        ctx.translate(0, headH);
-        ctx.scale(sx, sy);
-        ctx.font = '600 11px Inter, system-ui, sans-serif';
-        const txt = htfLeg.textContent.trim();
-        const tw = ctx.measureText(txt).width + 18;
-        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(13, 21, 34, 0.88)';
-        ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.2)' : 'rgba(96, 195, 255, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.fillRect(10, 8, tw, 22);
-        ctx.strokeRect(10, 8, tw, 22);
-        ctx.fillStyle = isLight ? '#0f172a' : '#dbeafe';
-        ctx.fillText(txt, 19, 23);
-        ctx.restore();
-      }
-      if (typeof window.__THS_DRAW_ON_CANVAS__ === 'function') {
-        try { window.__THS_DRAW_ON_CANVAS__(ctx, 0, headH, shot.width, shot.height); } catch {}
-      }
-      if (p4GlassData && p4GlassData.length) {
-        const sx = shot.width / cw;
-        const sy = shot.height / ch;
-        const items = [];
-        for (const d of p4GlassData) {
-          const y = series.priceToCoordinate(d.price);
-          if (y == null || !Number.isFinite(y) || y < 10 || y > ch - 26) continue;
-          items.push({ ...d, y });
-        }
-        items.sort((a, b) => a.y - b.y);
-        for (let i = 1; i < items.length; i++) {
-          if (items[i].y - items[i - 1].y < 21) items[i].y = items[i - 1].y + 21;
-        }
-        ctx.save();
-        ctx.translate(0, headH);
-        ctx.scale(sx, sy);
-        items.forEach((it) => {
-          const lbl = `${it.title}  |  ${fmtPx(it.price)}`;
-          ctx.font = '600 10.5px system-ui, -apple-system, sans-serif';
-          const tw = ctx.measureText(lbl).width + 18;
-          const px = cw - 66 - tw;
-          const py = Math.round(it.y - 10);
-          const ph = 20;
-          const r = 10;
-          ctx.beginPath();
-          ctx.moveTo(px + r, py);
-          ctx.arcTo(px + tw, py, px + tw, py + ph, r);
-          ctx.arcTo(px + tw, py + ph, px, py + ph, r);
-          ctx.arcTo(px, py + ph, px, py, r);
-          ctx.arcTo(px, py, px + tw, py, r);
-          ctx.closePath();
-          ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.72)' : 'rgba(10, 15, 22, 0.45)';
-          ctx.fill();
-          ctx.strokeStyle = it.color || '#94a3b8';
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-          ctx.fillStyle = it.color || '#e2e8f0';
-          ctx.fillText(lbl, px + 9, py + 13.5);
-        });
-        ctx.restore();
-      }
-      // Footer
-      ctx.fillStyle = '#14171c';
-      ctx.fillRect(0, headH + shot.height, out.width, footH);
-      ctx.fillStyle = '#8b95a5';
-      ctx.font = '11px system-ui, -apple-system, sans-serif';
-      const ts = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-      ctx.fillText(`The Harmony Systems • @TheHarmony_Systems • ${ts} • Не финансовая рекомендация`, 16, headH + shot.height + 17);
+      clone.style.animation = 'none';
+      clone.style.transition = 'none';
+    }
+    Object.assign(copy.style, {position:'relative', inset:'auto', margin:'0', transform:'none',
+      width:width+'px', height:height+'px', boxSizing:'border-box'});
+    const out = document.createElement('canvas');
+    out.width = Math.round(width * scale);
+    out.height = Math.round(height * scale);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${out.width}" height="${out.height}" viewBox="0 0 ${width} ${height}"><foreignObject width="100%" height="100%">${xml.serializeToString(copy)}</foreignObject></svg>`;
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await img.decode();
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--u2-bg').trim() || '#101318';
+    ctx.fillRect(0,0,out.width,out.height);
+    ctx.drawImage(img,0,0);
+    return out;
+  }
 
+  async function downloadChartPng() {
+    const {coin, tf} = getState();
+    try {
+      const out = await capturePlot(chartBox.closest('.plot'));
       const a = document.createElement('a');
       a.download = `THS-RADAR-${coin}-${tf}.png`;
       a.href = out.toDataURL('image/png');
       a.click();
       showToast(`📷 Снимок графика ${coin} (${tf}) сохранён.`);
-    } catch {
-      showToast('Не удалось сделать снимок графика.');
+    } catch (err) {
+      console.warn('Full plot capture unavailable', err);
+      showToast('Полный снимок недоступен в этом браузере.');
     }
   }
 

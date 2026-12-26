@@ -429,7 +429,7 @@
     if (shotGroup) {
       Array.from(shotGroup.querySelectorAll('button')).forEach((b) => {
         if (b.textContent.includes('График PNG')) {
-          b.title = 'Скачать чистый PNG-скриншот графика';
+          b.title = 'Скачать график со всеми видимыми слоями';
           b.textContent = '📷 PNG';
         } else if (b.textContent.includes('Карточка')) {
           b.style.display = 'none';
