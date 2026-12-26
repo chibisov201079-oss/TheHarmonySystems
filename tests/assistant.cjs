@@ -1,92 +1,192 @@
 // Run from the repository root with Playwright installed: node tests/assistant.cjs
-// Browser requests are intercepted locally. No exchange, analytics or microphone access.
-const { chromium }=require('playwright');
-const path=require('node:path');
-const assert=require('node:assert/strict');
-(async()=>{
- const browser=await chromium.launch({channel:process.env.THS_BROWSER || 'msedge',headless:true});
- try{
- const p=await browser.newPage({viewport:{width:1440,height:900}});
- p.setDefaultTimeout(4500);
- const errors=[];
- p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.stack?.slice(0,280))});
- await p.addInitScript(()=>{window.speechSynthesis.speak=u=>window.spoken=u.text;window.SpeechRecognition=class {start(){window.mic=this} abort(){}}});
- await p.route('**/*',async route=>{
-  const url=new URL(route.request().url());
-  if(url.host==='localhost'){
-   const file=url.pathname==='/logo_hs.png' ? path.resolve('logo_hs.png') : path.resolve('radar',path.basename(url.pathname));
-   if(require('node:fs').existsSync(file)) return route.fulfill({path:file});
-  }
-  if(route.request().method()==='POST' && url.hostname==='api.hyperliquid.xyz'){
-   const {type,req}=route.request().postDataJSON();
-   if(type==='candleSnapshot'){
-    const {coin:s,interval:i}=req,step=({'15m':900,'1h':3600,'4h':14400,'1d':86400}[i]||60)*1000;
-    const json=Array.from({length:500},(_,n)=>{
-     const t=(Math.floor(Date.now()/step)-499+n)*step;
-     return {s,i,t,T:t+step-1,o:'100',h:'103',l:'98',c:String(100+Math.sin(n)),v:'123',n:12};
+// Browser requests are intercepted locally. No exchange, analytics, LLM or microphone access.
+const { chromium } = require('playwright');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.THS_BROWSER || 'msedge', headless: true });
+  try {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    p.setDefaultTimeout(5000);
+    const errors = [];
+    let llmMode = 'ok';
+    p.on('pageerror', e => { errors.push(e.message); console.log('ERROR', e.stack?.slice(0, 280)); });
+    await p.addInitScript(() => {
+      window.speechSynthesis.speak = u => { window.spoken = u.text; };
+      window.SpeechRecognition = class { start() { window.mic = this; } abort() {} };
     });
-    return route.fulfill({json,headers:{'access-control-allow-origin':'*'}});
-   }
-  }
-  return route.fulfill({json:[],headers:{'access-control-allow-origin':'*'}});
- });
- await p.goto('http://localhost/radar/index.html#PENDLE/1h');
- await p.click('#askTHS');
- const run=async q=>{await p.fill('#thsAI input',q);await p.press('#thsAI input','Enter');return p.locator('.ai-reply').last().evaluate(e=>e.firstChild.textContent)};
+    await p.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.host === 'localhost' && !url.port) {
+        const file = url.pathname === '/logo_hs.png' ? path.resolve('logo_hs.png') : path.resolve('radar', path.basename(url.pathname));
+        if (require('node:fs').existsSync(file)) return route.fulfill({ path: file });
+      }
+      if (url.hostname === 'localhost' && url.port === '20128') {
+        if (llmMode === 'abort') return route.abort('connectionrefused');
+        if (llmMode === '429') return route.fulfill({ status: 429, json: { error: 'rate limit' }, headers: { 'access-control-allow-origin': '*' } });
+        return route.fulfill({
+          json: {
+            choices: [{
+              message: {
+                content: JSON.stringify({
+                  reply: 'Тестовый ответ LLM строго по переданному снимку BTC.',
+                  commands: ['Включи Уровни 20']
+                })
+              }
+            }]
+          },
+          headers: { 'access-control-allow-origin': '*' }
+        });
+      }
+      if (url.hostname === 'raw.githubusercontent.com' && url.pathname.endsWith('argus-signals.json')) {
+        return route.fulfill({
+          json: {
+            updatedAt: new Date().toISOString(),
+            universeSize: 100,
+            durationSec: 4,
+            items: [{
+              rank: 1, symbol: 'SOL', price: 150, change24hPct: 4.2, dayVolumeUsd: 120000000, fundingHourlyPct: 0.004,
+              tf: { '4h': { events: [{ system: 'trinity', code: 'TS1', dir: 'LONG', label: 'Trinity', barsAgo: 1 }], tradePlan: { score: 88 } } }
+            }]
+          },
+          headers: { 'access-control-allow-origin': '*' }
+        });
+      }
+      if (route.request().method() === 'POST' && url.hostname === 'api.hyperliquid.xyz') {
+        const { type, req } = route.request().postDataJSON();
+        if (type === 'candleSnapshot') {
+          const { coin: s, interval: i } = req;
+          const step = ({ '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }[i] || 60) * 1000;
+          const json = Array.from({ length: 500 }, (_, n) => {
+            const t = (Math.floor(Date.now() / step) - 499 + n) * step;
+            return { s, i, t, T: t + step - 1, o: '100', h: '103', l: '98', c: String(100 + Math.sin(n)), v: '123', n: 12 };
+          });
+          return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
+        }
+      }
+      return route.fulfill({ json: [], headers: { 'access-control-allow-origin': '*' } });
+    });
 
- const count = async () => [await p.locator('#options input:checked').count(),await p.locator('.u2-ind-card.is-on').count()];
- const context = () => p.locator('.ai-context').textContent();
- await p.waitForFunction(()=>window.__THS_RADAR__.getState().data);
- await p.click('[data-do=mic]');
- await p.evaluate(()=>window.mic.onresult({results:[[{transcript:'Импульсы и системы'}]]}));
- assert.ok(await p.isChecked('#thsP5HtfImpulse'));
- assert.equal(await p.locator('.ai-reply').last().locator('button').count(),5);
- await p.locator('.ai-reply').last().getByText('Harmony Trinity HMS').click();
- await run('Оставь только Тринити и уровни');
- assert.deepEqual(await count(),[1,1]);
- assert.ok(await p.isChecked('#sr'));
- assert.match(await run('Объясни Тринити'),/GAUSS/);
- await run('Верни как было');
- assert.ok(await p.isChecked('#thsP5HtfImpulse'));
- await run('Открой эфир на четырёх часах');
- assert.equal(await context(),'ETH · 4H');
- await p.waitForFunction(()=>window.__THS_RADAR__.getState().data);
- assert.match(await run('Что интересного сейчас?'),/ETH .*UTC.*ADX/);
- await p.locator('.ai-reply').last().locator('button').first().click();
- assert.ok(await p.isChecked('#sr'));
- await run('Чистый график');
- assert.deepEqual(await count(),[0,0]);
- await run('включи уровни и неизвестную команду');
- assert.deepEqual(await count(),[0,0]);
- await p.click('[data-do=mic]');
- await p.evaluate(()=>window.mic.onerror({error:'not-allowed'}));
- assert.match(await p.locator('.ai-status').textContent(),/микрофон/);
- await p.click('[data-do=voice]');
- assert.match(await run('Баланс MAGNET'),/Лонги .*шорты/);
- assert.match(await p.evaluate(()=>window.spoken),/MAGNET/);
- await run('Сводка каждые 5 минут');
- assert.match(await context(),/◷/);
- await p.keyboard.press('Escape');
- assert.ok(await p.isHidden('#thsAI'));
- assert.doesNotMatch(await context(),/◷/);
- await p.click('#askTHS');
- const all=await p.evaluate(()=>[...document.querySelectorAll('.u2-lt-title,.u2-ind-title')].map(e=>e.textContent));
- assert.equal(all.length,35);
- for(const x of all) assert.match(await run('Включи '+x),/Включено/);
- assert.deepEqual(await count(),[30,5]);
- await run('Чистый график');
- for(const width of [1920,1440,1280,1024,768,390,360]){
-   await p.setViewportSize({width,height:850});
-   const [overflow,truncated,covered]=await p.evaluate(()=>{
-     const btn=document.querySelector('#askTHS');
-     const box=document.querySelector('#thsAI [data-do=close]').getBoundingClientRect();
-     return [document.documentElement.scrollWidth-innerWidth,btn.scrollWidth-btn.clientWidth,
-       !document.elementFromPoint(box.x+10,box.y+10)?.closest('[data-do=close]')];
-   });
-   console.log(width,{overflow,truncated,covered});
-   assert.ok(overflow<=1 && truncated<=1 && !covered,'layout '+width);
- }
- assert.deepEqual(errors,[]);
- console.log('THS AI checks passed');
- }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+    await p.goto('http://localhost/radar/index.html#PENDLE/1h');
+    await p.click('#askTHS');
+    const run = async q => {
+      await p.fill('#thsAI form input', q);
+      await p.press('#thsAI form input', 'Enter');
+      return p.locator('.ai-reply').last().evaluate(e => e.firstChild.textContent);
+    };
+    const count = async () => [await p.locator('#options input:checked').count(), await p.locator('.u2-ind-card.is-on').count()];
+    const context = () => p.locator('.ai-context').textContent();
+
+    await p.waitForFunction(() => window.__THS_RADAR__.getState().data);
+
+    // Check single-line header on 1440px
+    const headerH = await p.locator('#thsUi2Top').evaluate(el => el.getBoundingClientRect().height);
+    assert.ok(headerH <= 56, 'Header wrapped at 1440px: height=' + headerH);
+
+    // Original v1 checks
+    await p.click('[data-do=mic]');
+    await p.evaluate(() => window.mic.onresult({ results: [[{ transcript: 'Импульсы и системы' }]] }));
+    assert.ok(await p.isChecked('#thsP5HtfImpulse'));
+    assert.equal(await p.locator('.ai-reply').last().locator('button').count(), 5);
+    await p.locator('.ai-reply').last().getByText('Harmony Trinity HMS').click();
+    await run('Оставь только Тринити и уровни');
+    assert.deepEqual(await count(), [1, 1]);
+    assert.ok(await p.isChecked('#sr'));
+    assert.match(await run('Объясни Тринити'), /GAUSS/);
+    await run('Верни как было');
+    assert.ok(await p.isChecked('#thsP5HtfImpulse'));
+    await run('Открой эфир на четырёх часах');
+    assert.equal(await context(), 'ETH · 4H');
+    await p.waitForFunction(() => window.__THS_RADAR__.getState().data);
+    assert.match(await run('Что интересного сейчас?'), /ETH .*UTC.*ADX/);
+    await p.locator('.ai-reply').last().locator('button').first().click();
+    assert.ok(await p.isChecked('#sr'));
+    await run('Чистый график');
+    assert.deepEqual(await count(), [0, 0]);
+    await run('включи уровни и неизвестную команду');
+    assert.deepEqual(await count(), [0, 0]);
+    await p.click('[data-do=mic]');
+    await p.evaluate(() => window.mic.onerror({ error: 'not-allowed' }));
+    assert.match(await p.locator('.ai-status').textContent(), /микрофон/);
+    await p.click('[data-do=voice]');
+    assert.match(await run('Баланс MAGNET'), /Лонги .*шорты/);
+    assert.match(await p.evaluate(() => window.spoken), /MAGNET/);
+    await run('Сводка каждые 5 минут');
+    assert.match(await context(), /◷/);
+    await p.keyboard.press('Escape');
+    assert.ok(await p.isHidden('#thsAI'));
+    assert.doesNotMatch(await context(), /◷/);
+    await p.click('#askTHS');
+
+    // v2 checks: ticker without verb, compound, integrations, utilities
+    await run('BTC 4h');
+    assert.equal(await context(), 'BTC · 4H');
+    await run('эфир 4 часа');
+    assert.equal(await context(), 'ETH · 4H');
+    await run('Открой SOL 1h и сделай обзор');
+    await p.waitForFunction(() => window.__THS_RADAR__.getState().coin === 'SOL' && window.__THS_RADAR__.getState().data);
+    assert.match(await p.locator('.ai-reply').last().textContent(), /SOL .*UTC.*ADX/);
+    assert.match(await run('Что по флэту?'), /Флэт|флэт/);
+    assert.match(await run('Что с фандингом?'), /Деривативы|ставке/);
+    assert.match(await run('Лесенка хода'), /Лесенка хода|Недостаточно/);
+    assert.match(await run('Тема Бумага'), /Бумага/);
+    assert.equal(await p.getAttribute('body', 'data-ths-theme'), 'paper');
+    await run('Тема Полночь');
+
+    // ARGUS PRO mock
+    await run('Сигналы ARGUS');
+    await p.waitForFunction(() => [...document.querySelectorAll('.ai-reply')].some(e => e.textContent.includes('TS1 LONG')));
+
+    // Hybrid LLM checks: ok + safe command, 429 fallback, abort fallback
+    await p.click('[data-do=settings]');
+    await p.check('[data-set=enabled]');
+    await p.click('[data-set=save]');
+    assert.equal(await p.locator('.ai-mode-badge').textContent(), 'Гибрид');
+    await p.click('[data-do=settings]');
+
+    llmMode = 'ok';
+    await run('Как лучше читать текущую ситуацию?');
+    await p.waitForFunction(() => document.querySelector('.ai-reply.is-llm'));
+    assert.ok(await p.isChecked('#sr'));
+
+    llmMode = '429';
+    await run('Объясни сценарии подробнее');
+    await p.waitForFunction(() => [...document.querySelectorAll('.ai-reply')].some(e => e.textContent.includes('Лимит бесплатной квоты')));
+
+    llmMode = 'abort';
+    await run('Ещё один свободный вопрос');
+    await p.waitForFunction(() => [...document.querySelectorAll('.ai-reply')].some(e => e.textContent.includes('LLM-шлюз недоступен')));
+
+    // Reset back to local mode
+    await p.click('[data-do=settings]');
+    await p.click('[data-set=reset]');
+    await p.click('[data-do=settings]');
+    await run('Чистый график');
+
+    // All 35 layers/systems check
+    const all = await p.evaluate(() => [...document.querySelectorAll('.u2-lt-title,.u2-ind-title')].map(e => e.textContent));
+    assert.equal(all.length, 35);
+    for (const x of all) assert.match(await run('Включи ' + x), /Включено/);
+    assert.deepEqual(await count(), [30, 5]);
+    await run('Чистый график');
+
+    for (const width of [1920, 1440, 1280, 1024, 768, 390, 360]) {
+      await p.setViewportSize({ width, height: 850 });
+      const [overflow, truncated, covered] = await p.evaluate(() => {
+        const btn = document.querySelector('#askTHS');
+        const box = document.querySelector('#thsAI [data-do=close]').getBoundingClientRect();
+        return [
+          document.documentElement.scrollWidth - innerWidth,
+          btn.scrollWidth - btn.clientWidth,
+          !document.elementFromPoint(box.x + 10, box.y + 10)?.closest('[data-do=close]')
+        ];
+      });
+      console.log(width, { overflow, truncated, covered });
+      assert.ok(overflow <= 1 && truncated <= 1 && !covered, 'layout ' + width);
+    }
+    assert.deepEqual(errors, []);
+    console.log('THS AI v2 checks passed');
+  } finally {
+    await browser.close();
+  }
+})().catch(e => { console.error(e); process.exitCode = 1; });

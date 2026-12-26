@@ -1865,6 +1865,11 @@
     mo.observe(freshEl, { childList: true, characterData: true, subtree: true });
   }
 
+  window.__THS_P4_STATE__ = {
+    getSltp: () => lastSafeLevels,
+    computeSltp: (b, d) => (b && b.length >= 25 && d ? computeSafeSLTP(b, d) : null),
+    computeLadder: (b, d) => (b && b.length >= 40 && d ? computeImpulseLadder(b, d) : null)
+  };
   window.addEventListener('ths:painted', onPainted);
   if (getState().bars && getState().bars.length) onPainted();
 })();
