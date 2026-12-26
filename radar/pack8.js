@@ -16,6 +16,29 @@
   const TF_SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
   const RU_MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   const GRID_STEPS = [0.2, 0.25, 0.5, 1, 1.5, 2, 3, 4];
+  const CFG_KEY = 'ths_p8_flat_cfg_v1';
+  const ALERT_KEY = 'ths_p8_flat_alert_v1';
+  const SENS_PRESETS = {
+    strict: { label: 'Строгий', seedLen: 12, minLen: 16, maxSeedAtr: 5.2, maxExpandAtr: 6.8, erMax: 0.46, netRatio: 0.66, minBounces: 3, minLenNoBounce: 22 },
+    balanced: { label: 'Баланс', seedLen: 10, minLen: 12, maxSeedAtr: 6.5, maxExpandAtr: 8.2, erMax: 0.56, netRatio: 0.74, minBounces: 2, minLenNoBounce: 18 },
+    sensitive: { label: 'Чувствит.', seedLen: 8, minLen: 10, maxSeedAtr: 7.8, maxExpandAtr: 9.6, erMax: 0.64, netRatio: 0.80, minBounces: 2, minLenNoBounce: 14 }
+  };
+  const DEFAULT_CFG = { sensitivity: 'balanced', filter: 'all', showGrid: true, showStops: true, showMagnet: true };
+  let cfg = { ...DEFAULT_CFG };
+  let armedAlert = null;
+  let settingsOpen = false;
+  try {
+    const sc = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
+    if (sc && typeof sc === 'object') {
+      if (SENS_PRESETS[sc.sensitivity]) cfg.sensitivity = sc.sensitivity;
+      if (['all', 'mature', 'active'].includes(sc.filter)) cfg.filter = sc.filter;
+      for (const k of ['showGrid', 'showStops', 'showMagnet']) if (typeof sc[k] === 'boolean') cfg[k] = sc[k];
+    }
+    const sa = JSON.parse(localStorage.getItem(ALERT_KEY) || 'null');
+    if (sa && sa.coin && sa.tf && Number.isFinite(sa.hi) && Number.isFinite(sa.lo)) armedAlert = sa;
+  } catch {}
+  const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {} };
+  const saveAlert = () => { try { if (armedAlert) localStorage.setItem(ALERT_KEY, JSON.stringify(armedAlert)); else localStorage.removeItem(ALERT_KEY); } catch {} };
 
   const svgNS = 'http://www.w3.org/2000/svg';
   const overlaySvg = document.createElementNS(svgNS, 'svg');
@@ -27,6 +50,12 @@
   navEl.className = 'ths-p8-nav';
   navEl.hidden = true;
   chartBox.append(navEl);
+
+  // Breakout alert toast banner inside #chart (top center)
+  const toastEl = document.createElement('div');
+  toastEl.className = 'ths-p8-alert-toast';
+  toastEl.hidden = true;
+  chartBox.append(toastEl);
 
   // Hidden anchor series for exact Y-axis auto-framing on focusFlat()
   const LWC = api.L || window.LightweightCharts;
@@ -253,9 +282,10 @@
     let noiseTotal = 0;
     let noiseReturned = 0;
 
-    const seedLen = 10;
+    const pr = SENS_PRESETS[cfg.sensitivity] || SENS_PRESETS.balanced;
+    const seedLen = pr.seedLen;
     let i = 0;
-    while (i <= n - 12) {
+    while (i <= n - pr.minLen) {
       const seedEnd = i + seedLen - 1;
       let hi = -Infinity;
       let lo = Infinity;
@@ -269,7 +299,7 @@
       const span = hi - lo;
       const mid = (hi + lo) / 2;
       const localAtr = Math.max(atrArr[seedEnd] || medAtr, mid * 0.0015);
-      const maxSeedSpan = Math.max(localAtr * 6.5, mid * 0.018);
+      const maxSeedSpan = Math.max(localAtr * pr.maxSeedAtr, mid * 0.018);
       const netMove = Math.abs(closed[seedEnd].close - closed[i].open);
       const er = pathSum > 0 ? netMove / pathSum : 1;
 
@@ -285,8 +315,8 @@
         mid > 0 &&
         span <= maxSeedSpan &&
         span / mid <= 0.16 &&
-        er <= 0.56 &&
-        netMove <= span * 0.74 &&
+        er <= pr.erMax &&
+        netMove <= span * pr.netRatio &&
         aboveMid && belowMid
       );
 
@@ -368,7 +398,7 @@
           const candHi = b.close <= curHi + pad && b.high <= curHi + pad * 1.15 ? Math.max(curHi, b.high) : curHi;
           const candLo = b.close >= curLo - pad && b.low >= curLo - pad * 1.15 ? Math.min(curLo, b.low) : curLo;
           const newSpan = candHi - candLo;
-          if (newSpan <= Math.max(barAtr * 8.2, curMid * 0.16) && newSpan <= initSpan * 1.48) {
+          if (newSpan <= Math.max(barAtr * pr.maxExpandAtr, curMid * 0.16) && newSpan <= initSpan * 1.48) {
             curHi = candHi;
             curLo = candLo;
           }
@@ -376,7 +406,7 @@
         }
       }
 
-      if (endIdx < i + 11) {
+      if (endIdx < i + pr.minLen - 1) {
         i++;
         continue;
       }
@@ -398,7 +428,7 @@
       const len = endIdx - i + 1;
       const bounces = countBounces(closed, i, endIdx, boxHi, boxLo);
 
-      if (len < 12 || !(finalSpan > 0) || (bounces < 2 && len < 18)) {
+      if (len < pr.minLen || !(finalSpan > 0) || (bounces < pr.minBounces && len < pr.minLenNoBounce)) {
         i++;
         continue;
       }
@@ -661,7 +691,7 @@
   function getModel(st) {
     if (!st || !st.bars || st.bars.length < 22) return null;
     const last = st.bars[st.bars.length - 1];
-    const sig = `${st.coin}|${st.tf}|${st.bars.length}|${last.time}|${last.close}|${window.__THS_P6_MAGNET__?.getModel?.()?.nowSnap?.totalShorts || 0}`;
+    const sig = `${st.coin}|${st.tf}|${cfg.sensitivity}|${st.bars.length}|${last.time}|${last.close}|${window.__THS_P6_MAGNET__?.getModel?.()?.nowSnap?.totalShorts || 0}`;
     if (cachedModel && cachedSig === sig) return cachedModel;
     cachedModel = detectFlatModel(st);
     cachedSig = sig;
@@ -670,6 +700,60 @@
       isFocused = false;
     }
     return cachedModel;
+  }
+
+  function getVisibleFlats(model) {
+    if (!model || !model.flats.length) return [];
+    if (cfg.filter === 'active') return model.activeFlat ? [model.activeFlat] : [];
+    if (cfg.filter === 'mature') return model.flats.filter((f) => f.isActive || f.stage !== 'young');
+    return model.flats;
+  }
+
+  function playAlertTone() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.36);
+      setTimeout(() => { try { ctx.close(); } catch {} }, 500);
+    } catch {}
+  }
+
+  function showBreakoutToast(text) {
+    toastEl.innerHTML = `<span>${escHtml(text)}</span><button type="button" class="ths-p8-toast-x" aria-label="Закрыть">✕</button>`;
+    toastEl.hidden = false;
+    toastEl.querySelector('.ths-p8-toast-x').addEventListener('click', () => { toastEl.hidden = true; });
+  }
+
+  function checkBreakoutAlert(model) {
+    if (!armedAlert || !model || !Number.isFinite(model.curPx)) return;
+    if (armedAlert.coin !== model.coin || armedAlert.tf !== model.tf) return;
+    const up = model.curPx > armedAlert.hi;
+    const dn = model.curPx < armedAlert.lo;
+    if (!up && !dn) return;
+    const msg = up
+      ? `⚡ Выход из флэта ${model.coin}/${model.tf}: ▲ выше ВЕРХ ${fmtPx(armedAlert.hi)} (цена ${fmtPx(model.curPx)})`
+      : `⚡ Выход из флэта ${model.coin}/${model.tf}: ▼ ниже НИЗ ${fmtPx(armedAlert.lo)} (цена ${fmtPx(model.curPx)})`;
+    armedAlert = null;
+    saveAlert();
+    lastPanelSig = '';
+    showBreakoutToast(msg);
+    playAlertTone();
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification('THS RADAR · Выход из флэта', { body: msg });
+      }
+    } catch {}
   }
 
   // =========================================================================
@@ -757,8 +841,9 @@
 
     const placedPills = []; // track top pills to prevent horizontal overlap
 
-    // 1. Draw past flats
-    for (const f of model.pastFlats) {
+    // 1. Draw past flats (filtered)
+    const visPast = getVisibleFlats(model).filter((f) => !f.isActive);
+    for (const f of visPast) {
       const x1Raw = logX(f.startIdx);
       const x2Raw = logX(f.endIdx);
       const yTop = pxY(f.hi);
@@ -862,19 +947,21 @@
           }));
 
           // Subtle horizontal grid inside extension
-          const gridCnt = Math.min(an.grid.count, 16);
-          for (let g = 1; g < gridCnt; g++) {
-            const pLine = af.lo + (af.span * g) / gridCnt;
-            const yg = pxY(pLine);
-            if (yg == null || yg <= top + 2 || yg >= bot - 2) continue;
-            gClip.append(mkSvg('line', {
-              x1: xEndBar.toFixed(1),
-              y1: yg.toFixed(1),
-              x2: plotW.toFixed(1),
-              y2: yg.toFixed(1),
-              stroke: light ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 178, 214, 0.13)',
-              'stroke-width': '1'
-            }));
+          if (cfg.showGrid) {
+            const gridCnt = Math.min(an.grid.count, 16);
+            for (let g = 1; g < gridCnt; g++) {
+              const pLine = af.lo + (af.span * g) / gridCnt;
+              const yg = pxY(pLine);
+              if (yg == null || yg <= top + 2 || yg >= bot - 2) continue;
+              gClip.append(mkSvg('line', {
+                x1: xEndBar.toFixed(1),
+                y1: yg.toFixed(1),
+                x2: plotW.toFixed(1),
+                y2: yg.toFixed(1),
+                stroke: light ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 178, 214, 0.13)',
+                'stroke-width': '1'
+              }));
+            }
           }
         }
 
@@ -930,7 +1017,7 @@
         }
 
         // Stop buffer bands + dashed red lines
-        if (yStopHi != null) {
+        if (cfg.showStops && yStopHi != null) {
           const shH = Math.max(1, top - yStopHi);
           gClip.append(mkSvg('rect', {
             x: x1.toFixed(1),
@@ -949,7 +1036,7 @@
             'stroke-dasharray': '4 3'
           }));
         }
-        if (yStopLo != null) {
+        if (cfg.showStops && yStopLo != null) {
           const slH = Math.max(1, yStopLo - bot);
           gClip.append(mkSvg('rect', {
             x: x1.toFixed(1),
@@ -1011,7 +1098,7 @@
         });
 
         // "шум проколов · K из M" compact contrast pill (placed cleanly away from main pill & right tags)
-        if (!isNarrow && an.noiseTotal > 0 && plotW - x1 > 210) {
+        if (cfg.showStops && !isNarrow && an.noiseTotal > 0 && plotW - x1 > 210) {
           const noiseTxt = `шум проколов · ${an.noiseReturned} из ${an.noiseTotal}`;
           const nW = noiseTxt.length * 5.7 + 12;
           const nX = clamp(plotW - Math.max(topTagW, stopHiW) - nW - 14, 8, plotW - nW - 8);
@@ -1032,7 +1119,7 @@
         }
 
         // MAGNET liquidity pills (when available and screen is wide enough)
-        if (!isNarrow && plotW - x1 > 190) {
+        if (cfg.showMagnet && !isNarrow && plotW - x1 > 190) {
           if (an.shortsAboveUsd > 0 && top > 44) {
             const sTxt = `▲ за верхом ${fmtUsdCompact(an.shortsAboveUsd)} шортов`;
             const sW = sTxt.length * 5.9 + 14;
@@ -1084,10 +1171,10 @@
 
         rightTag(top, topTagTxt, '#0284c7', '#f0f9ff');
         rightTag(bot, botTagTxt, '#0284c7', '#f0f9ff');
-        if (!isNarrow && yStopHi != null && Math.abs(yStopHi - top) >= 16) {
+        if (cfg.showStops && !isNarrow && yStopHi != null && Math.abs(yStopHi - top) >= 16) {
           rightTag(yStopHi, stopHiTxt, 'rgba(225, 29, 72, 0.92)', '#fff1f2');
         }
-        if (!isNarrow && yStopLo != null && Math.abs(yStopLo - bot) >= 16) {
+        if (cfg.showStops && !isNarrow && yStopLo != null && Math.abs(yStopLo - bot) >= 16) {
           rightTag(yStopLo, stopLoTxt, 'rgba(225, 29, 72, 0.92)', '#fff1f2');
         }
       }
@@ -1198,8 +1285,8 @@
 
   function stepFlat(dir) {
     const model = getModel(getState ? getState() : null);
-    if (!model || !model.flats.length) return;
-    const list = model.flats;
+    const list = getVisibleFlats(model);
+    if (!list.length) return;
     let curIdx = selectedFlatId ? list.findIndex((f) => f.id === selectedFlatId) : list.length - 1;
     if (curIdx === -1) curIdx = list.length - 1;
     const nextIdx = clamp(curIdx + dir, 0, list.length - 1);
@@ -1208,23 +1295,24 @@
 
   function renderNav(model) {
     const cb = flatCb();
-    const show = !!(cb && cb.checked && model && model.flats.length > 0);
+    const vis = getVisibleFlats(model);
+    const show = !!(cb && cb.checked && vis.length > 0);
     if (!show) {
       navEl.hidden = true;
       lastNavSig = '';
       return;
     }
     navEl.hidden = false;
-    const n = model.flats.length;
-    const selIdx = selectedFlatId ? model.flats.findIndex((f) => f.id === selectedFlatId) : -1;
+    const n = vis.length;
+    const selIdx = selectedFlatId ? vis.findIndex((f) => f.id === selectedFlatId) : -1;
     const compact = (chartBox.clientWidth || 0) < 600;
-    const sig = `${n}|${selIdx}|${compact ? 1 : 0}|${isFocused ? 1 : 0}`;
+    const sig = `${n}|${selIdx}|${cfg.filter}|${cfg.sensitivity}|${compact ? 1 : 0}|${isFocused ? 1 : 0}`;
     if (sig === lastNavSig) return;
     lastNavSig = sig;
 
     let label;
     if (selIdx >= 0) {
-      const f = model.flats[selIdx];
+      const f = vis[selIdx];
       label = compact
         ? `Флэт ${selIdx + 1}/${n}`
         : `Флэт ${selIdx + 1} из ${n} · ${f.durText}`;
@@ -1334,9 +1422,33 @@
     const ft = model.focusTarget;
     const an = model.analytics;
     const active = !!model.activeFlat;
-    const sig = `${model.coin}|${model.tf}|${ft.id}|${ft.len}|${model.curPx.toFixed(4)}|${an.shortsAboveUsd.toFixed(0)}|${an.longsBelowUsd.toFixed(0)}|${selectedFlatId || ''}|${copiedKey || ''}|${active ? 1 : 0}`;
+    const isArmedHere = !!(armedAlert && armedAlert.coin === model.coin && armedAlert.tf === model.tf);
+    const sig = `${model.coin}|${model.tf}|${ft.id}|${ft.len}|${model.curPx.toFixed(4)}|${an.shortsAboveUsd.toFixed(0)}|${an.longsBelowUsd.toFixed(0)}|${selectedFlatId || ''}|${copiedKey || ''}|${active ? 1 : 0}|${settingsOpen ? 1 : 0}|${cfg.sensitivity}|${cfg.filter}|${cfg.showGrid ? 1 : 0}${cfg.showStops ? 1 : 0}${cfg.showMagnet ? 1 : 0}|${isArmedHere ? 1 : 0}`;
     if (sig === lastPanelSig) return;
     lastPanelSig = sig;
+
+    const sensBtns = Object.entries(SENS_PRESETS).map(([k, v]) => (
+      `<button type="button" data-sens="${k}" class="${cfg.sensitivity === k ? 'is-on' : ''}">${escHtml(v.label)}</button>`
+    )).join('');
+    const filtBtns = [['all', 'Все'], ['mature', 'Долгие'], ['active', 'Активный']].map(([k, lbl]) => (
+      `<button type="button" data-filt="${k}" class="${cfg.filter === k ? 'is-on' : ''}">${lbl}</button>`
+    )).join('');
+    const settingsHtml = settingsOpen ? `
+      <div class="ths-p8-settings">
+        <div class="ths-p8-set-row">
+          <span>Чувствительность</span>
+          <div class="ths-p8-seg">${sensBtns}</div>
+        </div>
+        <div class="ths-p8-set-row">
+          <span>На графике</span>
+          <div class="ths-p8-seg">${filtBtns}</div>
+        </div>
+        <div class="ths-p8-toggles">
+          <button type="button" data-tog="showGrid" class="${cfg.showGrid ? 'is-on' : ''}">Сетка</button>
+          <button type="button" data-tog="showStops" class="${cfg.showStops ? 'is-on' : ''}">Стоп-зоны</button>
+          <button type="button" data-tog="showMagnet" class="${cfg.showMagnet ? 'is-on' : ''}">MAGNET</button>
+        </div>
+      </div>` : '';
 
     const badgeCls = active ? `is-${ft.stage}` : 'is-out';
     const badgeTxt = active ? ft.badge : 'ВНЕ ФЛЭТА';
@@ -1376,7 +1488,9 @@
         </button>`;
     }).join('');
 
-    const pastList = model.pastFlats.slice().reverse();
+    const visPastAll = getVisibleFlats(model).filter((f) => !f.isActive);
+    const pastList = visPastAll.slice().reverse();
+    const pastCountTxt = cfg.filter === 'all' ? `${pastList.length}` : `${pastList.length} из ${model.pastFlats.length}`;
     const pastHtml = pastList.length ? pastList.map((f) => {
       const up = f.deltaPct >= 0;
       const isSel = selectedFlatId === f.id;
@@ -1387,7 +1501,7 @@
           <span class="ths-p8-past-del ${up ? 'is-up' : 'is-dn'}">${up ? '▲' : '▼'} ${escHtml(fmtPctRu(f.deltaPct, 1, true))}</span>
           <span class="ths-p8-past-w">${escHtml(f.widthPct.toFixed(1).replace('.', ','))}%</span>
         </button>`;
-    }).join('') : '<div class="ths-p8-empty">Нет прошлых завершённых флэтов в загруженном окне.</div>';
+    }).join('') : `<div class="ths-p8-empty">${cfg.filter === 'active' ? 'Фильтр «Активный» скрывает прошлые флэты.' : 'Нет прошлых завершённых флэтов по текущему фильтру.'}</div>`;
 
     const statsLine = an.totalPast > 0
       ? `<b>${an.falseFirstCount} из ${an.totalPast}</b> первых выходов ложные · ещё на ширину коридора уходят <b>${an.fullWidthPct}%</b> · 3 закрытия за краем — ложных <b>${an.false3Count} из ${an.totalPast}</b>`
@@ -1398,8 +1512,12 @@
     panelEl.innerHTML = `
       <div class="ths-p8-head">
         <div class="ths-p8-title">▭ Флэт · <em>Коридор</em></div>
-        <button type="button" class="ths-p8-hide-btn">Скрыть</button>
+        <div class="ths-p8-head-btns">
+          <button type="button" class="ths-p8-cfg-btn ${settingsOpen ? 'is-open' : ''}" title="Настройки и фильтры флэта" aria-expanded="${settingsOpen}">⚙</button>
+          <button type="button" class="ths-p8-hide-btn">Скрыть</button>
+        </div>
       </div>
+      ${settingsHtml}
       <div class="ths-p8-desc">Наведите на уровень — подсвечу на графике. Нажмите на прошлый флэт — покажу крупно.</div>
 
       <div class="ths-p8-status-row">
@@ -1462,6 +1580,7 @@
       <div class="ths-p8-actions">
         <button type="button" class="ths-p8-act-btn is-primary" data-act="zoom">🔎 Крупно</button>
         <button type="button" class="ths-p8-act-btn" data-act="reset">↺ Весь график</button>
+        <button type="button" class="ths-p8-act-btn ths-p8-alert-btn ${isArmedHere ? 'is-armed' : ''}" data-act="alert">${isArmedHere ? '🔔 Жду выход' : '🔔 О выходе'}</button>
       </div>
 
       <div class="ths-p8-sec">
@@ -1470,12 +1589,48 @@
       </div>
 
       <div class="ths-p8-sec">
-        <div class="ths-p8-sec-title">ПРОШЛЫЕ ФЛЭТЫ <span>${pastList.length} · нажмите — покажу крупно</span></div>
+        <div class="ths-p8-sec-title">ПРОШЛЫЕ ФЛЭТЫ <span>${pastCountTxt} · нажмите — покажу крупно</span></div>
         <div class="ths-p8-past">${pastHtml}</div>
       </div>
     `;
 
     // Bindings
+    panelEl.querySelector('.ths-p8-cfg-btn').addEventListener('click', () => {
+      settingsOpen = !settingsOpen;
+      lastPanelSig = '';
+      scheduleAll();
+    });
+    panelEl.querySelectorAll('[data-sens]').forEach((b) => {
+      b.addEventListener('click', () => {
+        cfg.sensitivity = b.dataset.sens;
+        saveCfg();
+        cachedSig = '';
+        selectedFlatId = null;
+        isFocused = false;
+        clearFocusAnchor();
+        lastPanelSig = '';
+        lastNavSig = '';
+        scheduleAll();
+      });
+    });
+    panelEl.querySelectorAll('[data-filt]').forEach((b) => {
+      b.addEventListener('click', () => {
+        cfg.filter = b.dataset.filt;
+        saveCfg();
+        lastPanelSig = '';
+        lastNavSig = '';
+        scheduleAll();
+      });
+    });
+    panelEl.querySelectorAll('[data-tog]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.tog;
+        cfg[k] = !cfg[k];
+        saveCfg();
+        lastPanelSig = '';
+        scheduleAll();
+      });
+    });
     panelEl.querySelector('.ths-p8-hide-btn').addEventListener('click', () => {
       if (cb) { cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); }
     });
@@ -1486,6 +1641,21 @@
       resetFocusView();
       const resetBtn = byId('reset');
       if (resetBtn) resetBtn.click();
+    });
+    panelEl.querySelector('[data-act="alert"]').addEventListener('click', () => {
+      if (isArmedHere) {
+        armedAlert = null;
+      } else {
+        armedAlert = { coin: model.coin, tf: model.tf, hi: ft.hi, lo: ft.lo, armedAt: Date.now() };
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+        } catch {}
+      }
+      saveAlert();
+      lastPanelSig = '';
+      scheduleAll();
     });
 
     panelEl.querySelectorAll('.ths-p8-lv').forEach((btn) => {
@@ -1547,6 +1717,7 @@
       return;
     }
     const model = getModel(st);
+    checkBreakoutAlert(model);
     syncRightOffset(model);
     renderOverlay(model);
     renderNav(model);
