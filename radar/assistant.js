@@ -10,6 +10,8 @@
 
   const ARGUS_PRO_URL = 'https://raw.githubusercontent.com/chibisov201079-oss/TheHarmonySystems/argus-data/argus-signals.json';
   const LLM_STORE_KEY = 'ths.ai.llm.v1';
+  const TTS_STORE_KEY = 'ths.ai.tts.v1';
+  const TTS_DEFAULTS = { voiceURI: '', rate: 1.12, pitch: 1.08 };
   const LLM_PRESETS = {
     omniroute: {
       label: 'OmniRoute (локальный шлюз · 0 ₽)',
@@ -74,6 +76,26 @@
   }
   let llmCfg = loadLlmCfg();
 
+  function loadTtsCfg() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TTS_STORE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        const rate = Number(saved.rate);
+        const pitch = Number(saved.pitch);
+        return {
+          voiceURI: typeof saved.voiceURI === 'string' ? saved.voiceURI : '',
+          rate: Number.isFinite(rate) ? Math.min(1.45, Math.max(0.85, rate)) : TTS_DEFAULTS.rate,
+          pitch: Number.isFinite(pitch) ? Math.min(1.30, Math.max(0.85, pitch)) : TTS_DEFAULTS.pitch
+        };
+      }
+    } catch {}
+    return { ...TTS_DEFAULTS };
+  }
+  function saveTtsCfg() {
+    try { localStorage.setItem(TTS_STORE_KEY, JSON.stringify(ttsCfg)); } catch {}
+  }
+  let ttsCfg = loadTtsCfg();
+
   // ---- UI MOUNT ----
   const trigger = document.createElement('button');
   trigger.id = 'askTHS';
@@ -96,6 +118,25 @@
       <button type="button" data-do="close" aria-label="Закрыть помощника">×</button>
     </div>
     <div class="ai-settings" hidden>
+      <div class="ai-tts-box">
+        <div class="ai-tts-title">🔊 Голос Астры</div>
+        <div class="ai-set-row">
+          <label for="aiVoiceSel">Голос (автовыбор живого русского голоса)</label>
+          <select id="aiVoiceSel" data-voice="uri"></select>
+        </div>
+        <div class="ai-tts-grid">
+          <div class="ai-set-row">
+            <label for="aiVoiceRate">Темп: <b data-voice="rateVal">1.12×</b></label>
+            <input id="aiVoiceRate" type="range" min="0.85" max="1.45" step="0.01" data-voice="rate">
+          </div>
+          <div class="ai-set-row">
+            <label for="aiVoicePitch">Тон: <b data-voice="pitchVal">1.08</b></label>
+            <input id="aiVoicePitch" type="range" min="0.85" max="1.30" step="0.01" data-voice="pitch">
+          </div>
+        </div>
+        <button type="button" class="ai-tts-test" data-voice="test">▶ Проверить голос</button>
+      </div>
+      <div class="ai-set-sep"></div>
       <label class="ai-set-toggle"><input type="checkbox" data-set="enabled">Гибридный режим (LLM для свободных вопросов)</label>
       <div class="ai-set-row">
         <label for="aiPreset">Провайдер (бесплатные без карты)</label>
@@ -155,6 +196,12 @@
   const setModel = $('[data-set="model"]', settingsEl);
   const setKey = $('[data-set="key"]', settingsEl);
   const setMsg = $('.ai-set-msg', settingsEl);
+  const voiceSel = $('[data-voice="uri"]', settingsEl);
+  const voiceRate = $('[data-voice="rate"]', settingsEl);
+  const voicePitch = $('[data-voice="pitch"]', settingsEl);
+  const voiceRateVal = $('[data-voice="rateVal"]', settingsEl);
+  const voicePitchVal = $('[data-voice="pitchVal"]', settingsEl);
+  const voiceTestBtn = $('[data-voice="test"]', settingsEl);
 
   for (const [id, info] of Object.entries(LLM_PRESETS)) {
     setPreset.add(new Option(info.label, id));
@@ -171,28 +218,177 @@
   }
   syncSettingsUI();
 
-  // ---- VOICE ----
+  // ---- VOICE & SPEECH NORMALIZER ----
   const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const synth = window.speechSynthesis;
   const hint = recognition ? 'Голос может обрабатываться сервисом браузера.' : 'Голосовой ввод недоступен. Введите команду.';
   status.textContent = hint;
   mic.disabled = !recognition;
   voice.disabled = !synth;
+  if (voiceTestBtn) voiceTestBtn.disabled = !synth;
   let listening, speaking = false;
   try { speaking = !!synth && localStorage.getItem('ths.ai.voice') === '1'; } catch {}
   voice.setAttribute('aria-pressed', speaking);
 
-  function silence() { if (speaking) synth?.cancel(); }
-  function speak(text) {
-    if (!speaking || !text) return;
+  function ruVoiceScore(v) {
+    const name = String(v?.name || '').toLowerCase();
+    const lang = String(v?.lang || '').toLowerCase();
+    let score = 0;
+    if (/svetlana/.test(name) && /(natural|online)/.test(name)) score += 100;
+    else if (/dariya/.test(name) && /(natural|online)/.test(name)) score += 95;
+    else if (/dmitry/.test(name) && /(natural|online)/.test(name)) score += 90;
+    else if (/(natural|online)/.test(name) && /^ru/.test(lang)) score += 88;
+    else if (/google/.test(name) && (/(русск|russian)/.test(name) || /^ru/.test(lang))) score += 85;
+    else if (/(neural|natural|enhanced)/.test(name)) score += 60;
+    else if (/(milena|katya|yuri)/.test(name)) score += 40;
+    if (/irina|pavel/.test(name) && !/(natural|online)/.test(name)) score -= 30;
+    if (lang === 'ru-ru') score += 5;
+    return score;
+  }
+
+  function getRussianVoices() {
+    if (!synth || typeof synth.getVoices !== 'function') return [];
+    const list = synth.getVoices() || [];
+    return list
+      .filter(v => /^ru(-|_|$)/i.test(v.lang || '') || /(russian|русск|svetlana|dariya|irina|pavel|dmitry|milena|katya)/i.test(v.name || ''))
+      .sort((a, b) => ruVoiceScore(b) - ruVoiceScore(a));
+  }
+
+  function resolveVoice() {
+    const ru = getRussianVoices();
+    if (!ru.length) return null;
+    if (ttsCfg.voiceURI) {
+      const exact = ru.find(v => v.voiceURI === ttsCfg.voiceURI);
+      if (exact) return exact;
+    }
+    return ru[0];
+  }
+
+  function populateVoiceUI() {
+    if (!voiceSel) return;
+    const ru = getRussianVoices();
+    const prev = ttsCfg.voiceURI;
+    voiceSel.replaceChildren();
+    const autoName = ru[0] ? `Авто (${ru[0].name.replace(/^Microsoft\s+/i, '').replace(/\s*-\s*Russian.*$/i, '')})` : 'Авто (лучший русский голос)';
+    voiceSel.add(new Option(autoName, ''));
+    for (const v of ru) {
+      const short = v.name.replace(/^Microsoft\s+/i, '').replace(/\s*-\s*Russian.*$/i, '');
+      const tag = /(natural|online)/i.test(v.name) ? ' · Natural' : /google/i.test(v.name) ? ' · Google' : '';
+      voiceSel.add(new Option(`${short}${tag}`, v.voiceURI));
+    }
+    voiceSel.value = ru.some(v => v.voiceURI === prev) ? prev : '';
+    voiceRate.value = String(ttsCfg.rate);
+    voicePitch.value = String(ttsCfg.pitch);
+    voiceRateVal.textContent = `${ttsCfg.rate.toFixed(2)}×`;
+    voicePitchVal.textContent = `${ttsCfg.pitch.toFixed(2)}`;
+  }
+
+  function cleanForSpeech(raw) {
+    let s = String(raw || '');
+    // Replace middle-dot separators (U+00B7, U+2022) so Windows TTS never reads "умножить на"
+    s = s.replace(/\s*[·•]\s*/g, ', ');
+    // Replace arrows, math symbols and UI glyphs
+    s = s.replace(/\s*→\s*|\s*->\s*/g, ' к ')
+      .replace(/≥/g, ' не менее ')
+      .replace(/≤/g, ' не более ')
+      .replace(/±/g, ' плюс-минус ')
+      .replace(/×/g, ' на ')
+      .replace(/(\d)\s*[—–]\s*(\d)/g, '$1 до $2')
+      .replace(/\s*[—–]\s*/g, ', ')
+      .replace(/[|]/g, ', ')
+      .replace(/[✦✧▭⚖◇⚡↗↘↙↖△≋◫⌖◉⟁↕▮∿〰≍▤‹›✓✕↻◷🔔🧮🪜▲▼►◄◆■□●○]/g, ' ')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ');
+    // Expand common trading timeframes and abbreviations (Cyrillic-safe boundaries)
+    const exp = (word) => (_, pre) => pre + word;
+    s = s.replace(/(^|[\s,(])15[mм](?=[\s.,;:!?)]|$)/gi, exp('15 минут'))
+      .replace(/(^|[\s,(])48[hч](?=[\s.,;:!?)]|$)/gi, exp('48 часов'))
+      .replace(/(^|[\s,(])24[hч](?=[\s.,;:!?)]|$)/gi, exp('24 часа'))
+      .replace(/(^|[\s,(])4[hч](?=[\s.,;:!?)]|$)/gi, exp('4 часа'))
+      .replace(/(^|[\s,(])1[hч](?=[\s.,;:!?)]|$)/gi, exp('1 час'))
+      .replace(/(^|[\s,(])1[dд](?=[\s.,;:!?)]|$)/gi, exp('1 день'))
+      .replace(/\bUTC\b/gi, 'ю ти си')
+      .replace(/\bARGUS\s+PRO\b/gi, 'Аргус Про')
+      .replace(/\bARGUS\b/gi, 'Аргус')
+      .replace(/\bTHS\b/gi, 'Ти Эйч Эс')
+      .replace(/\bMAGNET\b/gi, 'Магнет')
+      .replace(/\bADX\b/gi, 'а дэ икс')
+      .replace(/\bATR\b/gi, 'а тэ эр')
+      .replace(/\bCVD\b/gi, 'си ви ди')
+      .replace(/\bVWAP\b/gi, 'ви вап')
+      .replace(/\bEMA\b/gi, 'е эм а')
+      .replace(/\bBSL\b/gi, 'би эс эл')
+      .replace(/\bSSL\b/gi, 'эс эс эл')
+      .replace(/\bSL\s*\/\s*TP\b/gi, 'стоп и тейк')
+      .replace(/\bSL\b/g, 'стоп')
+      .replace(/\bTP\b/g, 'тейк')
+      .replace(/\bL2\b/gi, 'эль два')
+      .replace(/\bOI\b/gi, 'открытый интерес')
+      .replace(/(^|[\s,(])ОИ(?=[\s.,;:!?)]|$)/gi, exp('открытый интерес'))
+      .replace(/(^|[\s,(])св\.(?=[\s.,;:!?)]|$)/gi, exp('свечей'))
+      .replace(/(^|[\s,(])млн(?=[\s.,;:!?)]|$)/gi, exp('миллионов'))
+      .replace(/(^|[\s,(])млрд(?=[\s.,;:!?)]|$)/gi, exp('миллиардов'))
+      .replace(/(^|[\s,(])тыс(?=[\s.,;:!?)]|$)/gi, exp('тысяч'));
+    // Clean punctuation artifacts
+    s = s.replace(/\s*\n+\s*/g, '. ')
+      .replace(/,\s*,+/g, ', ')
+      .replace(/\.\s*\./g, '.')
+      .replace(/,\s*\./g, '.')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s,.:;]+|[\s,]+$/g, '')
+      .trim();
+    return s;
+  }
+
+  populateVoiceUI();
+  if (synth) {
+    if (typeof synth.addEventListener === 'function') synth.addEventListener('voiceschanged', populateVoiceUI);
+    else synth.onvoiceschanged = populateVoiceUI;
+  }
+
+  if (voiceSel) {
+    voiceSel.addEventListener('change', () => {
+      ttsCfg.voiceURI = voiceSel.value;
+      saveTtsCfg();
+    });
+  }
+  if (voiceRate) {
+    voiceRate.addEventListener('input', () => {
+      ttsCfg.rate = Number(voiceRate.value) || TTS_DEFAULTS.rate;
+      voiceRateVal.textContent = `${ttsCfg.rate.toFixed(2)}×`;
+      saveTtsCfg();
+    });
+  }
+  if (voicePitch) {
+    voicePitch.addEventListener('input', () => {
+      ttsCfg.pitch = Number(voicePitch.value) || TTS_DEFAULTS.pitch;
+      voicePitchVal.textContent = `${ttsCfg.pitch.toFixed(2)}`;
+      saveTtsCfg();
+    });
+  }
+
+  function silence() { synth?.cancel(); }
+  function speak(text, force = false) {
+    if (!synth || (!speaking && !force) || !text) return;
+    const cleaned = cleanForSpeech(text);
+    if (!cleaned) return;
     silence();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(cleaned);
     utterance.lang = 'ru-RU';
+    const picked = resolveVoice();
+    if (picked) utterance.voice = picked;
+    utterance.rate = ttsCfg.rate;
+    utterance.pitch = ttsCfg.pitch;
     utterance.onerror = e => {
       if (!['interrupted', 'canceled'].includes(e.error)) status.textContent = 'Браузер не смог озвучить ответ.';
     };
     synth.speak(utterance);
   }
+  if (voiceTestBtn) {
+    voiceTestBtn.addEventListener('click', () => {
+      speak('THS · BTC · 4h · UTC · OI · ADX 24. Голос Астры звучит живо и без лишних символов!', true);
+    });
+  }
+  window.__THS_AI_CLEAN_SPEECH__ = cleanForSpeech;
   function message(text, user = false, isLlm = false) {
     const item = document.createElement('div');
     item.className = user ? 'ai-user' : ('ai-reply' + (isLlm ? ' is-llm' : ''));
@@ -1444,7 +1640,7 @@
         const show = settingsEl.hidden;
         settingsEl.hidden = !show;
         settingsBtn.setAttribute('aria-expanded', String(show));
-        if (show) syncSettingsUI();
+        if (show) { populateVoiceUI(); syncSettingsUI(); }
         break;
       }
       case 'mic': listen(); break;

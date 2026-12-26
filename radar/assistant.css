@@ -253,6 +253,55 @@ body[data-ths-theme="gold"] #thsAI .ai-user {
 }
 #thsAI .ai-set-msg.is-warn { color: var(--ai-warn); }
 
+/* Voice (TTS) settings block inside .ai-settings */
+#thsAI .ai-tts-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#thsAI .ai-tts-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ai-accent);
+  letter-spacing: 0.03em;
+}
+#thsAI .ai-tts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#thsAI .ai-tts-grid input[type=range] {
+  width: 100%;
+  min-height: 20px;
+  padding: 0;
+  accent-color: var(--ai-accent);
+  cursor: pointer;
+}
+#thsAI .ai-tts-grid b {
+  color: var(--ai-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#thsAI .ai-tts-test {
+  width: 100%;
+  background: var(--ai-accent-soft);
+  border: 1px solid var(--ai-accent);
+  color: var(--ai-accent);
+  font-size: 11px;
+  font-weight: 600;
+  min-height: 28px;
+  border-radius: 7px;
+}
+#thsAI .ai-tts-test:hover:enabled {
+  background: var(--ai-accent);
+  color: var(--ai-bg);
+}
+#thsAI .ai-set-sep {
+  height: 1px;
+  background: var(--ai-line);
+  margin: 2px 0;
+}
+
 #thsAI .ai-log {
   position: relative;
   min-height: 0;
