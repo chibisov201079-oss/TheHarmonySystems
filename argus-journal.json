@@ -25,6 +25,29 @@
       "status": "OPEN",
       "resultR": 0,
       "resultDepPct": 0
+    },
+    {
+      "id": "WLD|4h|1798372800",
+      "symbol": "WLD",
+      "tf": "4h",
+      "direction": "LONG",
+      "trendLabel": "ПО ТРЕНДУ",
+      "score": 85,
+      "systemsText": "TRAP⚡ + SW + SWEEP↓",
+      "entry": 0.25345,
+      "sl": 0.2450053762254829,
+      "be": 0.25370345,
+      "tp1": 0.27128442202818537,
+      "tp2": 0.2787838713235513,
+      "rr1": 2.11,
+      "rr2": 3,
+      "riskDepPct": 1,
+      "safeLeverage": 9,
+      "barTimeSec": 1798372800,
+      "openedAtMs": 1798387215538,
+      "status": "OPEN",
+      "resultR": 0,
+      "resultDepPct": 0
     }
   ]
 }
