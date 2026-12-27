@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "venue": "Hyperliquid",
-  "collected_at": "2026-12-27T06:30:30.642206+00:00",
+  "collected_at": "2026-12-27T07:00:30.059263+00:00",
   "watchlist": [
     "BTC",
     "ETH",
@@ -27,162 +27,162 @@
   "rows": [
     {
       "symbol": "BTC",
-      "mark_usd": 49243.0,
-      "change_pct": 0.62735,
-      "volume_usd": 1365995185.6,
-      "oi_usd": 2524774836.46,
+      "mark_usd": 49326.0,
+      "change_pct": 0.778425,
+      "volume_usd": 1379109421.94,
+      "oi_usd": 2514553631.06,
       "funding_hourly_pct": 0.00125
     },
     {
       "symbol": "ETH",
-      "mark_usd": 1577.4,
-      "change_pct": 1.238688,
-      "volume_usd": 230979701.49,
-      "oi_usd": 1032974680.93,
-      "funding_hourly_pct": 0.00016731
+      "mark_usd": 1582.1,
+      "change_pct": 1.527305,
+      "volume_usd": 229492977.64,
+      "oi_usd": 1035843227.88,
+      "funding_hourly_pct": 0.00026084
     },
     {
       "symbol": "SOL",
-      "mark_usd": 59.868,
-      "change_pct": -0.003341,
-      "volume_usd": 105644080.24,
-      "oi_usd": 290320840.3,
-      "funding_hourly_pct": 6.044e-05
+      "mark_usd": 60.066,
+      "change_pct": 0.451535,
+      "volume_usd": 108494575.63,
+      "oi_usd": 290508334.44,
+      "funding_hourly_pct": 0.00125
     },
     {
       "symbol": "HYPE",
-      "mark_usd": 68.829,
-      "change_pct": -0.268062,
-      "volume_usd": 73830170.49,
-      "oi_usd": 1308510989.17,
+      "mark_usd": 68.9284,
+      "change_pct": -0.245448,
+      "volume_usd": 78320823.32,
+      "oi_usd": 1310440942.28,
       "funding_hourly_pct": 0.00125
     },
     {
       "symbol": "XRP",
-      "mark_usd": 0.80165,
-      "change_pct": -0.211614,
-      "volume_usd": 14220906.43,
-      "oi_usd": 70662574.39,
-      "funding_hourly_pct": -0.00134258
+      "mark_usd": 0.80295,
+      "change_pct": 0.099732,
+      "volume_usd": 14168259.1,
+      "oi_usd": 70764987.19,
+      "funding_hourly_pct": -0.00023077
     },
     {
       "symbol": "NEAR",
-      "mark_usd": 2.2329,
-      "change_pct": -1.599683,
-      "volume_usd": 8487568.64,
-      "oi_usd": 65887630.35,
+      "mark_usd": 2.2404,
+      "change_pct": -0.893568,
+      "volume_usd": 8750125.0,
+      "oi_usd": 65617167.23,
       "funding_hourly_pct": 0.00125
     },
     {
       "symbol": "UNI",
-      "mark_usd": 4.5508,
-      "change_pct": 3.347413,
-      "volume_usd": 3000705.5,
-      "oi_usd": 16695815.76,
+      "mark_usd": 4.5748,
+      "change_pct": 3.859426,
+      "volume_usd": 3075012.48,
+      "oi_usd": 16805309.12,
       "funding_hourly_pct": 0.00125
     },
     {
       "symbol": "AAVE",
-      "mark_usd": 94.939,
-      "change_pct": 1.816719,
-      "volume_usd": 2723279.15,
-      "oi_usd": 41853740.43,
-      "funding_hourly_pct": -0.00025654
+      "mark_usd": 95.262,
+      "change_pct": 2.012144,
+      "volume_usd": 2729016.72,
+      "oi_usd": 42003896.52,
+      "funding_hourly_pct": -0.00263368
     },
     {
       "symbol": "ADA",
-      "mark_usd": 0.12655,
-      "change_pct": -0.93158,
-      "volume_usd": 2505771.78,
-      "oi_usd": 17687189.63,
-      "funding_hourly_pct": -0.0044848
+      "mark_usd": 0.12717,
+      "change_pct": -0.609613,
+      "volume_usd": 2506887.91,
+      "oi_usd": 17786612.72,
+      "funding_hourly_pct": -0.00479535
     },
     {
       "symbol": "DOGE",
-      "mark_usd": 0.048516,
-      "change_pct": -1.364182,
-      "volume_usd": 2441172.99,
-      "oi_usd": 16186229.19,
-      "funding_hourly_pct": -0.00044672
+      "mark_usd": 0.04863,
+      "change_pct": -1.142462,
+      "volume_usd": 2462691.09,
+      "oi_usd": 16216686.17,
+      "funding_hourly_pct": -0.00107234
     },
     {
       "symbol": "BNB",
-      "mark_usd": 467.93,
-      "change_pct": 1.241913,
-      "volume_usd": 1893310.08,
-      "oi_usd": 20349137.69,
-      "funding_hourly_pct": 0.00123949
-    },
-    {
-      "symbol": "SUI",
-      "mark_usd": 0.56865,
-      "change_pct": -1.472754,
-      "volume_usd": 1582732.15,
-      "oi_usd": 13014730.99,
-      "funding_hourly_pct": -0.00256863
-    },
-    {
-      "symbol": "AVAX",
-      "mark_usd": 5.7441,
-      "change_pct": 0.097586,
-      "volume_usd": 1154818.38,
-      "oi_usd": 9556156.92,
-      "funding_hourly_pct": -0.00094419
-    },
-    {
-      "symbol": "LINK",
-      "mark_usd": 7.78816,
-      "change_pct": 0.093305,
-      "volume_usd": 1070390.61,
-      "oi_usd": 26640072.62,
+      "mark_usd": 469.71,
+      "change_pct": 1.541355,
+      "volume_usd": 1947193.8,
+      "oi_usd": 20480593.22,
       "funding_hourly_pct": 0.00125
     },
     {
+      "symbol": "SUI",
+      "mark_usd": 0.57003,
+      "change_pct": -1.118859,
+      "volume_usd": 1569706.0,
+      "oi_usd": 13046288.58,
+      "funding_hourly_pct": -0.00284444
+    },
+    {
+      "symbol": "AVAX",
+      "mark_usd": 5.7499,
+      "change_pct": -0.327624,
+      "volume_usd": 1277028.91,
+      "oi_usd": 9741891.81,
+      "funding_hourly_pct": 0.00114351
+    },
+    {
       "symbol": "LTC",
-      "mark_usd": 41.87,
-      "change_pct": 0.417306,
-      "volume_usd": 963158.18,
-      "oi_usd": 13665336.32,
-      "funding_hourly_pct": -0.00047883
+      "mark_usd": 41.9543,
+      "change_pct": 0.749964,
+      "volume_usd": 1151324.43,
+      "oi_usd": 13652132.28,
+      "funding_hourly_pct": 0.00125
+    },
+    {
+      "symbol": "LINK",
+      "mark_usd": 7.80291,
+      "change_pct": -0.066469,
+      "volume_usd": 1088881.52,
+      "oi_usd": 26682470.54,
+      "funding_hourly_pct": 0.00125
     },
     {
       "symbol": "INJ",
-      "mark_usd": 5.1875,
-      "change_pct": -0.19048,
-      "volume_usd": 834177.52,
-      "oi_usd": 2444760.85,
-      "funding_hourly_pct": -0.00067725
+      "mark_usd": 5.1784,
+      "change_pct": -0.15425,
+      "volume_usd": 839138.49,
+      "oi_usd": 2439316.39,
+      "funding_hourly_pct": -0.00064728
     },
     {
       "symbol": "TRX",
-      "mark_usd": 0.28642,
-      "change_pct": 0.094356,
-      "volume_usd": 566229.72,
-      "oi_usd": 7471011.93,
+      "mark_usd": 0.28641,
+      "change_pct": 0.076872,
+      "volume_usd": 566246.02,
+      "oi_usd": 7470931.53,
       "funding_hourly_pct": 0.00125
     },
     {
       "symbol": "DOT",
-      "mark_usd": 0.53929,
-      "change_pct": -1.169205,
-      "volume_usd": 460198.2,
-      "oi_usd": 4147345.57,
-      "funding_hourly_pct": -0.00292283
+      "mark_usd": 0.54077,
+      "change_pct": -0.821641,
+      "volume_usd": 461556.89,
+      "oi_usd": 4159068.45,
+      "funding_hourly_pct": -0.00367842
     },
     {
       "symbol": "BCH",
-      "mark_usd": 185.76,
-      "change_pct": 1.049883,
-      "volume_usd": 442392.71,
-      "oi_usd": 3101993.98,
-      "funding_hourly_pct": -0.00177117
+      "mark_usd": 186.15,
+      "change_pct": 1.168478,
+      "volume_usd": 442015.49,
+      "oi_usd": 3108215.05,
+      "funding_hourly_pct": -0.00040486
     },
     {
       "symbol": "ATOM",
-      "mark_usd": 0.9352,
-      "change_pct": -1.640724,
-      "volume_usd": 275882.16,
-      "oi_usd": 2049834.82,
+      "mark_usd": 0.9372,
+      "change_pct": -1.170516,
+      "volume_usd": 275628.57,
+      "oi_usd": 2053711.25,
       "funding_hourly_pct": 0.00125
     }
   ]
