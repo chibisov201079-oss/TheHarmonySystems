@@ -75,6 +75,29 @@
       "status": "OPEN",
       "resultR": 0,
       "resultDepPct": 0
+    },
+    {
+      "id": "XRP|4h|1798545600",
+      "symbol": "XRP",
+      "tf": "4h",
+      "direction": "SHORT",
+      "trendLabel": "ПО ТРЕНДУ",
+      "score": 75,
+      "systemsText": "S 100 + AE S",
+      "entry": 0.74936,
+      "sl": 0.77914827628233,
+      "be": 0.74861064,
+      "tp1": 0.7016987579482721,
+      "tp2": 0.6599951711530102,
+      "rr1": 1.6,
+      "rr2": 3,
+      "riskDepPct": 1,
+      "safeLeverage": 7,
+      "barTimeSec": 1798545600,
+      "openedAtMs": 1798569769876,
+      "status": "OPEN",
+      "resultR": 0,
+      "resultDepPct": 0
     }
   ]
 }
