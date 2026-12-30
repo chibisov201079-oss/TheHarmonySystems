@@ -72,9 +72,11 @@
       "safeLeverage": 8,
       "barTimeSec": 1798401600,
       "openedAtMs": 1798419290946,
-      "status": "OPEN",
-      "resultR": 0,
-      "resultDepPct": 0
+      "status": "LOSS",
+      "resultR": -1.04,
+      "resultDepPct": -1.04,
+      "closedAtMs": 1798631999999,
+      "costR": 0.041
     },
     {
       "id": "XRP|4h|1798545600",
