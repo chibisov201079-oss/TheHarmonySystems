@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-31T03:03:55.753892Z",
-  "next_update_at": "2026-12-31T03:33:55.753892Z",
-  "forex_updated_at": "2026-12-31T03:03:55.753892Z",
+  "updated_at": "2026-12-31T10:43:30.107494Z",
+  "next_update_at": "2026-12-31T11:13:30.107494Z",
+  "forex_updated_at": "2026-12-31T10:43:30.107494Z",
   "fx_attempts": {
-    "XAU": "2026-12-31T03:03:55.753892Z",
-    "EURUSD": "2026-12-31T03:03:55.753892Z"
+    "XAU": "2026-12-31T10:43:30.107494Z",
+    "EURUSD": "2026-12-31T10:43:30.107494Z"
   },
   "assets": {
     "BTC": {
@@ -37,12 +37,12 @@
         "prev_day_high": 50150.0,
         "prev_day_low": 47703.3,
         "session_high": 51691.63,
-        "session_low": 47703.3
+        "session_low": 48198.09
       },
       "symbol": "BTCUSDT",
       "data_kind": "closed_crypto_daily",
       "candle_date": "2026-12-30",
-      "updated_at": "2026-12-31T03:03:55.753892Z"
+      "updated_at": "2026-12-31T10:43:30.107494Z"
     },
     "ETH": {
       "score": 80,
@@ -74,12 +74,12 @@
         "prev_day_high": 1603.3,
         "prev_day_low": 1533.89,
         "session_high": 1659.9,
-        "session_low": 1533.89
+        "session_low": 1549.73
       },
       "symbol": "ETHUSDT",
       "data_kind": "closed_crypto_daily",
       "candle_date": "2026-12-30",
-      "updated_at": "2026-12-31T03:03:55.753892Z"
+      "updated_at": "2026-12-31T10:43:30.107494Z"
     },
     "XAU": {
       "score": 0,
@@ -116,7 +116,7 @@
       "source": "Dukascopy BID",
       "method": "D1 closed; MACD/ADX/RSI/BB (4 factors); MFI excluded",
       "candle_date": "2026-12-30",
-      "updated_at": "2026-12-31T03:03:55.753892Z",
+      "updated_at": "2026-12-31T10:43:30.107494Z",
       "data_kind": "closed_daily"
     },
     "EURUSD": {
@@ -154,7 +154,7 @@
       "source": "Dukascopy BID",
       "method": "D1 closed; MACD/ADX/RSI/BB (4 factors); MFI excluded",
       "candle_date": "2026-12-30",
-      "updated_at": "2026-12-31T03:03:55.753892Z",
+      "updated_at": "2026-12-31T10:43:30.107494Z",
       "data_kind": "closed_daily"
     }
   },
@@ -164,29 +164,29 @@
     "updated_at": "2026-12-31T00:00:00Z"
   },
   "market_analytics": {
-    "total_market_cap_usd": 1862134856663.822,
-    "market_cap_change_24h_pct": 1.48,
-    "total_volume_24h_usd": 72477987624.6976,
-    "btc_dominance_pct": 54.83,
-    "eth_dominance_pct": 10.78,
+    "total_market_cap_usd": 1870705737860.6418,
+    "market_cap_change_24h_pct": 2.22,
+    "total_volume_24h_usd": 72325014910.04765,
+    "btc_dominance_pct": 54.91,
+    "eth_dominance_pct": 10.7,
     "top_volume_distribution": [
       {
         "symbol": "BTC",
-        "volume_24h_usd": 31312773916.953278,
-        "share_pct": 70.5
+        "volume_24h_usd": 29536446768.628002,
+        "share_pct": 70.1
       },
       {
         "symbol": "ETH",
-        "volume_24h_usd": 10709205741.447645,
-        "share_pct": 24.1
+        "volume_24h_usd": 10235596092.281702,
+        "share_pct": 24.3
       },
       {
         "symbol": "SOL",
-        "volume_24h_usd": 2383522084.9540777,
-        "share_pct": 5.4
+        "volume_24h_usd": 2338190043.7770624,
+        "share_pct": 5.6
       }
     ],
-    "updated_at": "2026-12-31T03:03:55.753892Z"
+    "updated_at": "2026-12-31T10:43:30.107494Z"
   },
   "capital_flows": {
     "universe_version": "sui-v1",
@@ -194,54 +194,54 @@
       "low": [
         {
           "symbol": "ETH",
-          "tvl_usd": 33675176411.0,
-          "change_7d_pct": 3.33,
-          "change_30d_pct": -6.92
+          "tvl_usd": 33661450959.0,
+          "change_7d_pct": 3.28,
+          "change_30d_pct": -6.96
         },
         {
           "symbol": "SOL",
-          "tvl_usd": 3893223915.0,
-          "change_7d_pct": -3.17,
-          "change_30d_pct": -16.94
+          "tvl_usd": 3880914889.0,
+          "change_7d_pct": -3.48,
+          "change_30d_pct": -17.2
         }
       ],
       "medium": [
         {
           "symbol": "HYPE",
-          "tvl_usd": 2320510115.0,
-          "change_7d_pct": 0.45,
-          "change_30d_pct": -1.93
+          "tvl_usd": 2328994197.0,
+          "change_7d_pct": 0.82,
+          "change_30d_pct": -1.57
         },
         {
           "symbol": "TON",
-          "tvl_usd": 29384670.0,
-          "change_7d_pct": -2.43,
-          "change_30d_pct": -43.18
+          "tvl_usd": 29597036.0,
+          "change_7d_pct": -1.72,
+          "change_30d_pct": -42.77
         },
         {
           "symbol": "MNT",
-          "tvl_usd": 51907946.0,
-          "change_7d_pct": 13.26,
-          "change_30d_pct": -34.52
+          "tvl_usd": 51745925.0,
+          "change_7d_pct": 12.9,
+          "change_30d_pct": -34.72
         }
       ],
       "high": [
         {
           "symbol": "SUI",
-          "tvl_usd": 392153635.0,
-          "change_7d_pct": 1.54,
-          "change_30d_pct": -3.82
+          "tvl_usd": 389678785.0,
+          "change_7d_pct": 0.9,
+          "change_30d_pct": -4.43
         },
         {
           "symbol": "ENA",
-          "tvl_usd": 5413377341.67973,
-          "change_7d_pct": 1.1,
-          "change_30d_pct": 4.84
+          "tvl_usd": 5421563908.87087,
+          "change_7d_pct": 1.25,
+          "change_30d_pct": 5.0
         }
       ]
     },
-    "dex_volume_24h_usd": 6526933718.629997,
-    "stablecoin_mcap_usd": 278701637451.42,
-    "updated_at": "2026-12-31T03:03:55.753892Z"
+    "dex_volume_24h_usd": 6428138072.969999,
+    "stablecoin_mcap_usd": 278634679333.17,
+    "updated_at": "2026-12-31T10:43:30.107494Z"
   }
 }
